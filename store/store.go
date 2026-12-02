@@ -47,6 +47,7 @@ type Job struct {
 	Tickers   []string `json:"tickers,omitempty"`
 	Status    string   `json:"status"`
 	Err       string   `json:"err,omitempty"`
+	FileCount int      `json:"file_count"`
 }
 
 // Open prepares the database (WAL) at path, creating parent dirs.
@@ -73,7 +74,7 @@ var (
 	acctRe   = regexp.MustCompile(`U\d{6,10}`)
 	ymdRe    = regexp.MustCompile(`20\d\d\d\d\d\d`)
 	ymRe     = regexp.MustCompile(`20\d\d0\d|20\d\d1[0-2]`)
-	targetRe = regexp.MustCompile(`^[a-z-]+(\?[a-z0-9.,=%-]+)?$`)
+	targetRe = regexp.MustCompile(`^[a-z-]+(\?[a-z0-9.,%&=-]+)?$`)
 )
 
 // findBounded returns matches of re that are not glued to surrounding
@@ -247,7 +248,8 @@ func (s *Store) Accounts() ([]string, error) {
 
 // Jobs lists import jobs, newest first; empty account lists all.
 func (s *Store) Jobs(account string) ([]Job, error) {
-	q := `SELECT id, account_id, created_at, targets, tickers, status, err
+	q := `SELECT id, account_id, created_at, targets, tickers, status, err,
+	        (SELECT COUNT(*) FROM files f WHERE f.job_id = jobs.id)
 	      FROM jobs`
 	args := []any{}
 	if account != "" {
@@ -265,7 +267,7 @@ func (s *Store) Jobs(account string) ([]Job, error) {
 		var j Job
 		var tj, tk string
 		if err := rows.Scan(&j.ID, &j.AccountID, &j.CreatedAt, &tj, &tk,
-			&j.Status, &j.Err); err != nil {
+			&j.Status, &j.Err, &j.FileCount); err != nil {
 			return nil, err
 		}
 		json.Unmarshal([]byte(tj), &j.Targets)

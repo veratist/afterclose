@@ -110,7 +110,8 @@ func TestImportMonthlyFamily(t *testing.T) {
 func TestImportDailyAndKnobs(t *testing.T) {
 	s := open(t)
 	files := fixture(t, "U63921102_20220803.csv", "U63921102_20220804.csv")
-	targets := []string{"nav-series", "quality", "risk-ratios?rf=0.04"}
+	targets := []string{"nav-series", "quality", "risk-ratios?rf=0.04",
+		"tail-risk?rf=0.04&alpha=0.95&horizon=10"}
 	job, err := s.Import(files, targets, nil)
 	if err != nil {
 		t.Fatal(err)
