@@ -1,0 +1,287 @@
+
+/* Fonts embedded (latin subset, data URIs): the mockup must render its own
+   faces offline and on any network. Body Plex Sans; table headers and card captions Barlow Semi Condensed. */
+@font-face {
+  font-family: 'IBM Plex Sans';
+  font-style: normal;
+  font-weight: 400 700;
+  font-stretch: 100%;
+  font-display: swap;
+  src: url('fonts/ibm-plex-sans-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Barlow Semi Condensed';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('fonts/barlow-semi-condensed-600-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Barlow Semi Condensed';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('fonts/barlow-semi-condensed-700-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+
+  /* scrubbed */
+  :root{
+    color-scheme:dark;
+    --bg:#242019; --panel:#2C2820; --groove:#211D16;
+    --inset:#1A1710; --cut:#12100A; --raise:#474035;
+    --text-1:#EDE6D7; --text-2:#A89E8B;
+    --edge:#3F3A30;
+    --accent:#3FC7B8;
+    --ok:#5ECFC2; --warn:#D9A15C; --bad:#F28B82;
+    --fill-ok:rgba(94,207,194,.14); --fill-warn:rgba(217,161,92,.14); --fill-bad:rgba(242,139,130,.14);
+    --rule:rgba(255,255,255,.07);   /* catch-lip on a cut edge */
+    --cast:rgba(0,0,0,.5);          /* what a raised tile falls on */
+    --scale:16px;
+    --ctl-h:36px;          /* declared, so height is not a by-product of type size */
+    /* The raised-tile recipe every control wears: rest, then hover. A press
+       gives the depth back with the cut colour. */
+    --tile:0 0 0 1px var(--cast), 0 3px 8px -3px var(--cast), inset 0 1px 0 var(--rule);
+    --tile-hi:0 0 0 1px var(--cast), 0 5px 12px -4px var(--cast), inset 0 1px 0 var(--rule);
+    --hov:var(--panel);
+    --fui:'IBM Plex Sans','Segoe UI','Noto Sans',sans-serif;
+    --flab:'Barlow Semi Condensed','Segoe UI','Noto Sans',sans-serif;
+    /* Stroked lucide chevron, masked into the current ink: selects draw their
+       own, carrying no band the buttons don't have. */
+    --chev:url('data:image/svg+xml;utf8,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22m6 9 6 6 6-6%22/%3E%3C/svg%3E');
+  }
+  html[data-theme="light"]{
+    color-scheme:light;
+    --bg:#F3EEE2; --panel:#FCF9F3; --groove:#F7F2E6;
+    --inset:#EFE7D6; --cut:#E4D9C1; --raise:#FFFDF8;
+    --text-1:#292724; --text-2:#6B675E;
+    --edge:#E3D9C6;
+    --accent:#0F766E;
+    --ok:#0F6B52; --warn:#8A4A06; --bad:#B3261E;
+    --fill-ok:rgba(15,107,82,.12); --fill-warn:rgba(138,74,6,.12); --fill-bad:rgba(179,38,30,.12);
+    --rule:rgba(255,255,255,.95);
+    --cast:rgba(66,54,34,.28);
+    --hov:var(--inset);
+  }
+  html[data-scale="lg"]{ --scale:18px; }
+
+  *{ box-sizing:border-box; }
+  html{ background-color:var(--bg); scrollbar-color:var(--raise) var(--bg);
+        font-size:var(--scale); }
+  body{
+    margin:0; background-color:var(--bg); color:var(--text-1);
+    font-family:var(--fui); font-size:1rem; line-height:1.5;
+    font-variant-numeric:lining-nums tabular-nums; -webkit-font-smoothing:antialiased;
+  }
+  :focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+
+  .shell{ display:grid; grid-template-columns:236px minmax(0,1fr); min-height:100vh; }
+
+  /* Rail = the cut column: the same depth scale as a field well, read large.
+     Children below sit on the rail's own groove — none repaints it. */
+  .rail{ background-color:var(--groove); color:var(--text-2);
+         display:flex; flex-direction:column; position:sticky; top:0; height:100vh;
+         border-right:1px solid var(--edge); }
+  .mark{ font-size:1.02rem; letter-spacing:.18em; text-transform:uppercase;
+         color:var(--text-1); padding:22px 20px 18px; border-bottom:1px solid var(--edge); }
+  .acct{ padding:14px 20px; border-bottom:1px solid var(--edge); position:relative; }
+  .acct select{ width:100%; font:inherit; font-size:.86rem; }
+  .acct::after, .selw::after{ content:""; position:absolute; right:5px; top:50%; width:14px; height:14px;
+                transform:translateY(-50%); pointer-events:none; background-color:var(--text-2);
+                -webkit-mask:var(--chev) center/contain no-repeat; mask:var(--chev) center/contain no-repeat; }
+  .acct::after{ right:25px; }
+  .nav{ padding:10px 8px 0; flex:1 1 auto; overflow:auto; }
+  /* Rainbow rail: every destination owns a hue, revealed on hover and while
+     selected; the page caption carries the colour of its nav counterpart.
+     --hue is the section palette shared with the broadsheet face — the
+     HUE_D/HUE_N table in build_hnw2.py (home=front, positions=book,
+     income=cash, cost=fin, trades=trade), with Data as a
+     magenta sibling of the same family. Wash appears on hover and,
+     strongest, on the selected destination; each theme carries its own cut. */
+  .nav button[data-v="home"]{ --hue:#5289F4; }
+  .nav button[data-v="positions"]{ --hue:#52F4C3; }
+  .nav button[data-v="perf"]{ --hue:#52D9F4; }
+  .nav button[data-v="income"]{ --hue:#B0F452; }
+  .nav button[data-v="cost"]{ --hue:#52F452; }
+  .nav button[data-v="tax"]{ --hue:#F47252; }
+  .nav button[data-v="trades"]{ --hue:#F4C352; }
+  .nav button[data-v="data"]{ --hue:#F452C3; }
+  html[data-theme="light"] .nav button[data-v="home"]{ --hue:#113888; }
+  html[data-theme="light"] .nav button[data-v="positions"]{ --hue:#118864; }
+  html[data-theme="light"] .nav button[data-v="perf"]{ --hue:#117588; }
+  html[data-theme="light"] .nav button[data-v="income"]{ --hue:#578811; }
+  html[data-theme="light"] .nav button[data-v="cost"]{ --hue:#118811; }
+  html[data-theme="light"] .nav button[data-v="tax"]{ --hue:#882911; }
+  html[data-theme="light"] .nav button[data-v="trades"]{ --hue:#886411; }
+  html[data-theme="light"] .nav button[data-v="data"]{ --hue:#881164; }
+  .nav button, .icobtn{ cursor:pointer; background-color:transparent; color:var(--text-2);
+                        border-radius:8px; }
+  .icobtn:hover{ background-color:var(--hov); color:var(--text-1); }
+  .nav button{ display:flex; align-items:center; gap:9px; width:100%; text-align:left;
+               font:inherit; font-size:.94rem; border:none; padding:9px 12px; margin:1px 0; }
+  .nav button:hover{ background-color:color-mix(in srgb, var(--hue) 26%, transparent);
+                     color:var(--text-1); }
+  /* Selected destination: strongest wash plus weight — hover is not selection. */
+  .nav button[aria-current="true"]{
+      background-color:color-mix(in srgb, var(--hue) 32%, transparent);
+      color:var(--hue); font-weight:650; }
+  /* Tab mode shows .lb-short instead of .lb-full; the tooltip keeps the full name. */
+  .nav .lb-short{ display:none; }
+  .cov{ padding:14px 20px 18px; border-top:1px solid var(--edge);
+        font-size:.84rem; line-height:1.85; color:var(--text-2); }
+  .cov b{ color:var(--text-1); font-weight:500; }
+
+  main{ min-width:0; padding:0 30px 90px; max-width:1180px; }
+  .top{ display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+        padding:22px 0 14px; border-bottom:1px solid var(--edge); margin-bottom:22px; }
+  .top h1{ display:inline-flex; align-items:center; gap:10px; margin:0 8px 0 0;
+           font-size:1.34rem; font-weight:600; letter-spacing:-.01em;
+           --hue:#5289F4; color:var(--hue); }
+  /* The page caption wears the hue of its nav counterpart — the script
+     copies the active button's --hue onto the title. The glyph rides the ink. */
+  .top h1 .i{ color:inherit; }
+  html[data-theme="light"] .top h1{ --hue:#113888; }
+
+  /* A select wears the raised tile, so it never reads as a well pressed into
+     the surface. The native dropdown chrome is switched off; the page draws
+     its own chevron. Keyboard focus uses the page outline. */
+  select{ appearance:none; -webkit-appearance:none;
+          font-family:var(--fui); font-size:1rem; color:var(--text-1);
+          background-color:var(--raise); border:1px solid transparent;
+          height:var(--ctl-h); border-radius:8px; padding:0 24px 0 10px; cursor:pointer;
+          box-shadow:var(--tile); }
+  select:hover{ background-color:var(--inset); box-shadow:var(--tile-hi); }
+  select:focus{ outline:none; }
+  select:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+
+  .icobtn{ display:inline-flex; align-items:center; justify-content:center;
+           width:var(--ctl-h); height:var(--ctl-h); padding:0;
+           border:1px solid transparent; }
+  .icobtn:active{ background-color:var(--cut); color:var(--text-1); }
+  .icobtn .i{ width:1.2em; height:1.2em; }
+  .aGlyph{ font-family:var(--fui); font-weight:650; line-height:1; font-size:.78rem; }
+  html[data-scale="lg"] .aGlyph{ font-size:1.2rem; }
+  .selw{ position:relative; display:inline-flex; }
+  #periodSel{ min-width:5.5em; }
+  .tools{ margin-left:auto; display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+
+  section{ margin:0 0 34px; }
+  section[hidden]{ display:none; }
+  .shead{ display:flex; align-items:baseline; gap:12px; flex-wrap:wrap; margin:0 0 12px; }
+  .shead h2{ margin:0; font-family:var(--flab); font-size:1.06rem; font-weight:600; letter-spacing:-.01em; }
+  .src,.src b{ font-size:.82rem; color:var(--text-2); font-weight:500; }
+  .note{ font-size:.9rem; color:var(--text-2); margin:2px 0 12px; max-width:92ch; }
+  .panel{ background-color:var(--panel); border:1px solid var(--edge); border-radius:8px;
+          padding:16px 18px; box-shadow:0 1px 3px var(--cast); }
+  .grid{ display:grid; gap:14px; }
+  .g2{ grid-template-columns:repeat(auto-fit,minmax(330px,1fr)); }
+  .g4{ grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); }
+  .big{ font-size:1.72rem; line-height:1.1; letter-spacing:-.02em; }
+  .sub{ font-size:.84rem; color:var(--text-2); margin-top:5px; }
+
+  table{ border-collapse:collapse; width:100%; font-size:.9rem; }
+  caption{ text-align:left; font-size:.86rem; color:var(--text-2); padding-bottom:8px; }
+  th{ text-align:left; font-family:var(--flab); font-size:.82rem; font-weight:650; color:var(--text-2);
+      text-transform:uppercase; letter-spacing:.05em;
+      border-bottom:1px solid var(--edge); padding:0 10px 6px 0; vertical-align:bottom; }
+  td{ border-bottom:1px solid var(--edge); padding:7px 10px 7px 0; vertical-align:top; }
+  th.r,td.r{ text-align:right; }
+  th:last-child,td:last-child{ padding-right:0; }  /* edge flush only for the true last column */
+  tbody tr:hover{ background-color:var(--groove); }
+  tfoot td{ border-top:2px solid var(--edge); border-bottom:none; font-weight:600; padding-top:8px; }
+  .bar{ display:block; height:7px; background-color:var(--accent); border-radius:2px; min-width:2px; }
+  .bar.short{ background-color:var(--bad); }
+  .barwrap{ background-color:var(--inset); border-radius:2px; width:100%; display:block; }
+  /* Cells default to vertical-align:top; the bar must sit at the row's middle. */
+  td:has(.barwrap){ vertical-align:middle; }
+
+  .notes{ margin:12px 0 0; padding:0; list-style:none; font-size:.88rem; color:var(--text-2); }
+  .notes li{ padding:4px 0 4px 14px; position:relative; }
+  .notes li::before{ content:""; position:absolute; left:2px; top:13px; width:5px; height:5px;
+                     background-color:var(--warn); border-radius:1px; }
+  /* State, not data: tinted micro-caps, no border. A border would make it read
+     as a field name, and nothing here is a field name. */
+  .flag{ display:inline-flex; align-items:center; height:20px; padding:0 6px; border-radius:5px;
+         font-size:.78rem; font-weight:650;
+         letter-spacing:.02em; text-transform:uppercase; line-height:1; white-space:nowrap; }
+  .flag.ok{ background-color:var(--fill-ok); color:var(--ok); }
+  .flag.bad{ background-color:var(--fill-bad); color:var(--bad); }
+  .flag.warn{ background-color:var(--fill-warn); color:var(--warn); }
+  /* Provenance badge: posted is the default and wears no badge; a fetched
+     figure is dashed-outlined and names its source. It never sums into a
+     posted total. */
+  .flag.fetch{ border:1px dashed var(--accent); color:var(--accent); }
+  figure{ margin:0; }
+  figcaption{ font-size:.88rem; color:var(--text-2); margin-top:6px; }
+  svg{ display:block; width:100%; height:auto; }
+
+  /* Lucide glyphs, inlined as static SVG: no icon script, no CDN, offline-safe.
+     Sized in em so a glyph tracks the text beside it and the page's own
+     type-scale control; 1.75 stroke keeps 15px glyphs open.
+     Colour is inherited (stroke=currentColor), so icons add no new ink.
+     display:inline-block overrides the block display the chart rule gives every
+     svg, so a heading icon stays on its text's line and the vertical-align bites. */
+  .i{ display:inline-block; width:1.05em; height:1.05em; flex:none; stroke-width:1.75; vertical-align:-0.16em; }
+  .nav button .i{ width:1.15em; height:1.15em; opacity:.72; }
+  .nav button[aria-current="true"] .i{ opacity:1; }
+  h2 .i{ opacity:.5; margin-right:7px; }
+
+  @media (max-width:960px){
+    .shell{ grid-template-columns:1fr; }
+    .rail{ position:static; height:auto; min-width:0; }
+    .nav{ display:flex; flex-wrap:nowrap; padding:8px; overflow-x:auto; scrollbar-width:none; }
+    .nav::-webkit-scrollbar{ display:none; }
+    .nav button{ width:auto; flex:none; border-radius:8px; white-space:nowrap; }
+    .nav .lb-full{ display:none; } .nav .lb-short{ display:inline; }
+    main{ padding:0 16px 60px; }
+  }
+  /* Print follows the medium: ink on white paper, chrome gone. The ground flips
+     for both themes because neither screen ground prints usefully. */
+  @media print{
+    :root{ --bg:#FFFFFF; --panel:#FFFFFF; --groove:#FFFFFF; --inset:#FFFFFF; --cut:#FFFFFF;
+           --raise:#FFFFFF; --text-1:#1A1710; --text-2:#6B675E; --edge:#E3D9C6;
+           --accent:#0F766E; --ok:#0F6B52; --warn:#8A4A06; --bad:#B3261E;
+           --fill-ok:transparent; --fill-warn:transparent; --fill-bad:transparent;
+           --rule:transparent; --cast:transparent; }
+    #viewTitle{ color:#1A1710; }
+    .rail,.tools{ display:none; }
+    section{ display:block !important; page-break-inside:avoid; }
+    .shell{ grid-template-columns:1fr; }
+  }
+
+
+/* Anchor card: the decision card of each view carries its section hue (left
+   surface wash, head ink). Hue tables mirror the rainbow rail's [data-v]
+   tables above; keep the three in sync. Washes are token-based, so one
+   rule serves both editions. */
+@media screen{
+  #v-home{ --hue:#5289F4; }
+  #v-positions{ --hue:#52F4C3; }
+  #v-perf{ --hue:#52D9F4; }
+  #v-income{ --hue:#B0F452; }
+  #v-cost{ --hue:#52F452; }
+  #v-tax{ --hue:#F47252; }
+  #v-trades{ --hue:#F4C352; }
+  #v-data{ --hue:#F452C3; }
+  html[data-theme="light"] #v-home{ --hue:#113888; }
+  html[data-theme="light"] #v-positions{ --hue:#118864; }
+  html[data-theme="light"] #v-perf{ --hue:#117588; }
+  html[data-theme="light"] #v-income{ --hue:#578811; }
+  html[data-theme="light"] #v-cost{ --hue:#118811; }
+  html[data-theme="light"] #v-tax{ --hue:#882911; }
+  html[data-theme="light"] #v-trades{ --hue:#886411; }
+  html[data-theme="light"] #v-data{ --hue:#881164; }
+
+  .panel.lead{
+    border-left:4px solid var(--hue);
+    background-color:color-mix(in srgb, var(--hue) 8%, var(--panel)); }
+  .panel.lead .shead h2{ color:var(--hue); }
+}
+@media print{
+  .panel.lead{ border-left:1px solid var(--edge); background:none; }
+  .panel.lead .shead h2{ color:inherit; }
+}
