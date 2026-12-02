@@ -1,0 +1,23 @@
+# private: plans, mockups, notes — never publish
+internal/
+
+# statementkit checkout + static lib (see make native)
+native/
+
+# Go
+dist/
+bin/
+tmp/
+data/
+data-dev/
+*.db
+*.db-wal
+*.db-shm
+
+# frontend
+web/node_modules/
+web/build/
+web/frontend_dist/
+web/.svelte-kit/
+
+.DS_Store
