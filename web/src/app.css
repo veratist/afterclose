@@ -1,13 +1,15 @@
 
-/* Fonts embedded (latin subset, data URIs): the mockup must render its own
-   faces offline and on any network. Body Plex Sans; table headers and card captions Barlow Semi Condensed. */
+/* Fonts: latin-subset woff2 webfonts served from /fonts (web/static/fonts),
+   the same faces the design-spec mockups use. Body Plex Sans; table headers
+   and card captions Barlow Semi Condensed. Paths are absolute: built CSS
+   lives under /_app/immutable/assets, so relative urls would 404. */
 @font-face {
   font-family: 'IBM Plex Sans';
   font-style: normal;
   font-weight: 400 700;
   font-stretch: 100%;
   font-display: swap;
-  src: url('fonts/ibm-plex-sans-normal.woff2') format('woff2');
+  src: url('/fonts/ibm-plex-sans-normal.woff2') format('woff2');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
@@ -16,7 +18,7 @@
   font-style: normal;
   font-weight: 600;
   font-display: swap;
-  src: url('fonts/barlow-semi-condensed-600-normal.woff2') format('woff2');
+  src: url('/fonts/barlow-semi-condensed-600-normal.woff2') format('woff2');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 @font-face {
@@ -24,7 +26,7 @@
   font-style: normal;
   font-weight: 700;
   font-display: swap;
-  src: url('fonts/barlow-semi-condensed-700-normal.woff2') format('woff2');
+  src: url('/fonts/barlow-semi-condensed-700-normal.woff2') format('woff2');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
@@ -102,31 +104,32 @@
      income=cash, cost=fin, trades=trade), with Data as a
      magenta sibling of the same family. Wash appears on hover and,
      strongest, on the selected destination; each theme carries its own cut. */
-  .nav button[data-v="home"]{ --hue:#5289F4; }
-  .nav button[data-v="positions"]{ --hue:#52F4C3; }
-  .nav button[data-v="perf"]{ --hue:#52D9F4; }
-  .nav button[data-v="income"]{ --hue:#B0F452; }
-  .nav button[data-v="cost"]{ --hue:#52F452; }
-  .nav button[data-v="tax"]{ --hue:#F47252; }
-  .nav button[data-v="trades"]{ --hue:#F4C352; }
-  .nav button[data-v="data"]{ --hue:#F452C3; }
-  html[data-theme="light"] .nav button[data-v="home"]{ --hue:#113888; }
-  html[data-theme="light"] .nav button[data-v="positions"]{ --hue:#118864; }
-  html[data-theme="light"] .nav button[data-v="perf"]{ --hue:#117588; }
-  html[data-theme="light"] .nav button[data-v="income"]{ --hue:#578811; }
-  html[data-theme="light"] .nav button[data-v="cost"]{ --hue:#118811; }
-  html[data-theme="light"] .nav button[data-v="tax"]{ --hue:#882911; }
-  html[data-theme="light"] .nav button[data-v="trades"]{ --hue:#886411; }
-  html[data-theme="light"] .nav button[data-v="data"]{ --hue:#881164; }
-  .nav button, .icobtn{ cursor:pointer; background-color:transparent; color:var(--text-2);
+  .nav a[data-v="home"], .top h1[data-v="home"]{ --hue:#5289F4; }
+  .nav a[data-v="positions"], .top h1[data-v="positions"]{ --hue:#52F4C3; }
+  .nav a[data-v="perf"], .top h1[data-v="perf"]{ --hue:#52D9F4; }
+  .nav a[data-v="income"], .top h1[data-v="income"]{ --hue:#B0F452; }
+  .nav a[data-v="cost"], .top h1[data-v="cost"]{ --hue:#52F452; }
+  .nav a[data-v="tax"], .top h1[data-v="tax"]{ --hue:#F47252; }
+  .nav a[data-v="trades"], .top h1[data-v="trades"]{ --hue:#F4C352; }
+  .nav a[data-v="data"], .top h1[data-v="data"]{ --hue:#F452C3; }
+  html[data-theme="light"] .nav a[data-v="home"], html[data-theme="light"] .top h1[data-v="home"]{ --hue:#113888; }
+  html[data-theme="light"] .nav a[data-v="positions"], html[data-theme="light"] .top h1[data-v="positions"]{ --hue:#118864; }
+  html[data-theme="light"] .nav a[data-v="perf"], html[data-theme="light"] .top h1[data-v="perf"]{ --hue:#117588; }
+  html[data-theme="light"] .nav a[data-v="income"], html[data-theme="light"] .top h1[data-v="income"]{ --hue:#578811; }
+  html[data-theme="light"] .nav a[data-v="cost"], html[data-theme="light"] .top h1[data-v="cost"]{ --hue:#118811; }
+  html[data-theme="light"] .nav a[data-v="tax"], html[data-theme="light"] .top h1[data-v="tax"]{ --hue:#882911; }
+  html[data-theme="light"] .nav a[data-v="trades"], html[data-theme="light"] .top h1[data-v="trades"]{ --hue:#886411; }
+  html[data-theme="light"] .nav a[data-v="data"], html[data-theme="light"] .top h1[data-v="data"]{ --hue:#881164; }
+  .nav a, .icobtn{ cursor:pointer; background-color:transparent; color:var(--text-2);
                         border-radius:8px; }
   .icobtn:hover{ background-color:var(--hov); color:var(--text-1); }
-  .nav button{ display:flex; align-items:center; gap:9px; width:100%; text-align:left;
-               font:inherit; font-size:.94rem; border:none; padding:9px 12px; margin:1px 0; }
-  .nav button:hover{ background-color:color-mix(in srgb, var(--hue) 26%, transparent);
+  .nav a{ display:flex; align-items:center; gap:9px; width:100%; text-align:left;
+               font:inherit; font-size:.94rem; border:none; padding:9px 12px; margin:1px 0;
+               text-decoration:none; }
+  .nav a:hover{ background-color:color-mix(in srgb, var(--hue) 26%, transparent);
                      color:var(--text-1); }
   /* Selected destination: strongest wash plus weight — hover is not selection. */
-  .nav button[aria-current="true"]{
+  .nav a[aria-current="true"]{
       background-color:color-mix(in srgb, var(--hue) 32%, transparent);
       color:var(--hue); font-weight:650; }
   /* Tab mode shows .lb-short instead of .lb-full; the tooltip keeps the full name. */
@@ -140,11 +143,10 @@
         padding:22px 0 14px; border-bottom:1px solid var(--edge); margin-bottom:22px; }
   .top h1{ display:inline-flex; align-items:center; gap:10px; margin:0 8px 0 0;
            font-size:1.34rem; font-weight:600; letter-spacing:-.01em;
-           --hue:#5289F4; color:var(--hue); }
-  /* The page caption wears the hue of its nav counterpart — the script
-     copies the active button's --hue onto the title. The glyph rides the ink. */
+           color:var(--hue); }
+  /* The page caption wears the hue of its nav counterpart via the shared
+     [data-v] table above. The glyph rides the ink. */
   .top h1 .i{ color:inherit; }
-  html[data-theme="light"] .top h1{ --hue:#113888; }
 
   /* A select wears the raised tile, so it never reads as a well pressed into
      the surface. The native dropdown chrome is switched off; the page draws
@@ -226,8 +228,8 @@
      display:inline-block overrides the block display the chart rule gives every
      svg, so a heading icon stays on its text's line and the vertical-align bites. */
   .i{ display:inline-block; width:1.05em; height:1.05em; flex:none; stroke-width:1.75; vertical-align:-0.16em; }
-  .nav button .i{ width:1.15em; height:1.15em; opacity:.72; }
-  .nav button[aria-current="true"] .i{ opacity:1; }
+  .nav a .i{ width:1.15em; height:1.15em; opacity:.72; }
+  .nav a[aria-current="true"] .i{ opacity:1; }
   h2 .i{ opacity:.5; margin-right:7px; }
 
   @media (max-width:960px){
@@ -235,7 +237,7 @@
     .rail{ position:static; height:auto; min-width:0; }
     .nav{ display:flex; flex-wrap:nowrap; padding:8px; overflow-x:auto; scrollbar-width:none; }
     .nav::-webkit-scrollbar{ display:none; }
-    .nav button{ width:auto; flex:none; border-radius:8px; white-space:nowrap; }
+    .nav a{ width:auto; flex:none; border-radius:8px; white-space:nowrap; }
     .nav .lb-full{ display:none; } .nav .lb-short{ display:inline; }
     main{ padding:0 16px 60px; }
   }

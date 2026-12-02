@@ -1,12 +1,9 @@
 <script>
 	import { importFiles } from '$lib/api.js';
 	import { goto } from '$app/navigation';
+	import { settings } from '$lib/settings.svelte.js';
 
 	let files = $state([]);
-	let rf = $state('0.04');
-	let alpha = $state('0.95');
-	let horizon = $state('10');
-	let tickers = $state('');
 	let busy = $state(false);
 	let err = $state('');
 	let over = $state(false);
@@ -32,8 +29,8 @@
 		err = '';
 		try {
 			const job = await importFiles(files, {
-				targets: allTargets(rf, alpha, horizon),
-				tickers: tickers.trim()
+				targets: allTargets(settings.rf, settings.alpha, settings.horizon),
+				tickers: settings.tickers.trim()
 			});
 			goto(`/jobs/${job.id}`);
 		} catch (e) {
@@ -76,13 +73,6 @@
 			{/each}
 		</ul>
 	{/if}
-	<fieldset>
-		<legend>Analysis options</legend>
-		<label>risk-free rate<input type="text" bind:value={rf} placeholder="0.04" /></label>
-		<label>tail confidence<input type="text" bind:value={alpha} placeholder="0.95" /></label>
-		<label>tail horizon (days)<input type="text" bind:value={horizon} placeholder="10" /></label>
-		<label>ticker filter<input type="text" bind:value={tickers} placeholder="blank = all" /></label>
-	</fieldset>
 	{#if err}<p class="err">{err}</p>{/if}
 	<button class="go" type="submit" disabled={!files.length || busy}>
 		{busy ? 'Parsing…' : `Parse ${files.length || ''} file${files.length === 1 ? '' : 's'}`}
@@ -130,34 +120,6 @@
 		background: none;
 		color: var(--text-2);
 		cursor: pointer;
-	}
-	fieldset {
-		border: 1px solid var(--edge);
-		border-radius: 8px;
-		display: flex;
-		flex-wrap: wrap;
-		gap: 14px;
-	}
-	legend {
-		font-family: var(--flab);
-		letter-spacing: 0.04em;
-		text-transform: uppercase;
-		font-size: 0.72rem;
-		color: var(--text-2);
-	}
-	label {
-		display: grid;
-		gap: 4px;
-		font-size: 0.8rem;
-		color: var(--text-2);
-	}
-	input[type='text'] {
-		width: 9ch;
-		background: var(--inset);
-		color: var(--text-1);
-		border: 1px solid var(--edge);
-		border-radius: 6px;
-		padding: 6px 8px;
 	}
 	.err {
 		color: var(--bad);

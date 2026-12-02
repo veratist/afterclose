@@ -1,16 +1,38 @@
 <script>
 	import '../app.css';
 	import { page } from '$app/state';
+	import Icon from '$lib/Icon.svelte';
+	import { views } from '$lib/views.js';
 
-	// Rail shell: brand + primary nav; job pages add their own tab bar.
+	// Rail shell mirrors the mockup's rainbow rail: every destination owns a
+	// hue via [data-v] (tables in app.css); links, not buttons.
 	let { children } = $props();
+
+	// Route key the URL belongs to; job reports map through their ?tab= param.
+	let here = $derived.by(() => {
+		const p = page.url.pathname;
+		if (p === '/data') return 'data';
+		if (p.startsWith('/jobs/')) return page.url.searchParams.get('tab') || 'summary';
+		const m = /^\/view\/([\w-]+)(?:\/|$)/.exec(p);
+		return m ? m[1] : '';
+	});
 </script>
 
 <div class="shell">
 	<aside class="rail">
-		<div class="mark"><a href="/">Tapehouse</a></div>
+		<div class="mark"><a href="/data">Tapehouse</a></div>
 		<nav class="nav">
-			<a href="/" aria-current={page.url.pathname === '/' ? 'true' : undefined}>Statements</a>
+			{#each views as x (x.v)}
+				<a data-v={x.v} href={x.href} title={x.short ? x.full : undefined}
+					aria-current={here === x.tab ? 'true' : undefined}>
+					<Icon name={x.v}/>
+					{#if x.short}
+						<span class="lb lb-full">{x.full}</span><span class="lb lb-short">{x.short}</span>
+					{:else}
+						{x.full}
+					{/if}
+				</a>
+			{/each}
 		</nav>
 		<div class="railfoot">
 			<span class="sub">IBKR CSV → reports, locally</span>
@@ -22,33 +44,10 @@
 </div>
 
 <style>
-	/* .shell/.rail/.mark/.nav come from app.css (design tokens). */
-	main {
-		padding-top: 22px;
-	}
+	/* .shell/.rail/.mark/.nav hues come from app.css (design tokens). */
 	.mark a {
 		color: var(--text-1);
 		text-decoration: none;
-	}
-	.rail .nav a {
-		display: flex;
-		gap: 9px;
-		align-items: center;
-		padding: 9px 12px;
-		margin: 1px 0;
-		border-radius: 8px;
-		color: var(--text-2);
-		text-decoration: none;
-		font-size: 0.94rem;
-	}
-	.rail .nav a:hover {
-		background-color: var(--hov);
-		color: var(--text-1);
-	}
-	.rail .nav a[aria-current] {
-		background-color: var(--panel);
-		color: var(--text-1);
-		font-weight: 650;
 	}
 	.railfoot {
 		margin-top: auto;

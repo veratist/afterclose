@@ -2,6 +2,8 @@
 	import { jget, jsend } from '$lib/api.js';
 	import Upload from '$lib/Upload.svelte';
 	import Panel from '$lib/Panel.svelte';
+	import Settings from '$lib/Settings.svelte';
+	import Title from '$lib/Title.svelte';
 
 	let jobs = $state([]);
 	let err = $state('');
@@ -29,8 +31,8 @@
 	}
 </script>
 
-<h1>Statements</h1>
-<p class="sub">Parse IBKR activity-statement CSVs with statementkit; browse the reports. Everything stays on this machine.</p>
+<Title v="data" label="Data"/>
+<p class="sub">Upload IBKR activity-statement CSVs; statementkit parses them locally and every analysis tab reads from the latest import.</p>
 {#if err}<p class="err">{err}</p>{/if}
 
 <div class="cols">
@@ -74,14 +76,13 @@
 				</table>
 			{/if}
 		</Panel>
+		<Panel title="Analysis settings" src="applied to every import">
+			<Settings />
+		</Panel>
 	</div>
 </div>
 
 <style>
-	h1 {
-		font-size: 1.3rem;
-		margin: 0 0 4px;
-	}
 	.cols {
 		display: grid;
 		grid-template-columns: minmax(340px, 460px) 1fr;

@@ -1,21 +1,34 @@
 <script>
 	import { page } from '$app/state';
+	import { goto } from '$app/navigation';
 	import { jget } from '$lib/api.js';
 	import Panel from '$lib/Panel.svelte';
 	import Table from '$lib/Table.svelte';
+	import Title from '$lib/Title.svelte';
+	import { viewOf } from '$lib/views.js';
 	import { money, cell } from '$lib/fmt.js';
 
 	const id = page.params.id;
 	let job = $state(null);
 	let view = $state({});
 	let err = $state('');
-	let tab = $state('summary');
 
 	const tabs = [
 		['summary', 'Summary'], ['holdings', 'Holdings'], ['perf', 'Performance'],
 		['income', 'Income'], ['costs', 'Costs'], ['tax', 'Tax'],
 		['trading', 'Trading'], ['data', 'Data']
 	];
+
+	// URL carries the tab so the rail can deep-link into a job's report.
+	let tab = $derived(tabFromUrl());
+	let cur = $derived(viewOf(tab));
+	function tabFromUrl() {
+		const t = page.url.searchParams.get('tab');
+		return tabs.some(([k]) => k === t) ? t : 'summary';
+	}
+	function pick(k) {
+		goto(`?tab=${k}`, { keepfocus: true, noscroll: true, replaceState: true });
+	}
 
 	$effect(() => {
 		(async () => {
@@ -40,14 +53,14 @@
 
 {#if err}<p class="err">{err}</p>{/if}
 {#if job}
-	<header>
-		<h1>{job.job.account_id} <span class="sub">import #{job.job.id}</span></h1>
+	<Title v={cur.v} label={cur.full}>
 		<div class="tabs">
 			{#each tabs as [k, label]}
-				<button class={tab === k ? 'on' : ''} onclick={() => (tab = k)}>{label}</button>
+				<button class={tab === k ? 'on' : ''} onclick={() => pick(k)}>{label}</button>
 			{/each}
 		</div>
-	</header>
+	</Title>
+	<p class="sub">{job.job.account_id} · import #{job.job.id}</p>
 
 	{#if tab === 'summary'}
 		{@const nav = last(recs('nav-series'))}
@@ -250,17 +263,6 @@
 {/if}
 
 <style>
-	header {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: baseline;
-		gap: 16px;
-		margin-bottom: 14px;
-	}
-	h1 {
-		font-size: 1.25rem;
-		margin: 0;
-	}
 	.tabs {
 		display: flex;
 		gap: 6px;
