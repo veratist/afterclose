@@ -21,6 +21,10 @@ func New(st *store.Store) http.Handler {
 		accs, err := st.Accounts()
 		writeJSON(w, map[string]any{"accounts": accs}, err)
 	})
+	m.HandleFunc("GET /api/jobs", func(w http.ResponseWriter, r *http.Request) {
+		jobs, err := st.Jobs("")
+		writeJSON(w, map[string]any{"jobs": jobs}, err)
+	})
 	m.HandleFunc("GET /api/accounts/{id}/jobs", func(w http.ResponseWriter, r *http.Request) {
 		jobs, err := st.Jobs(r.PathValue("id"))
 		writeJSON(w, map[string]any{"jobs": jobs}, err)
@@ -123,7 +127,8 @@ func importHandler(w http.ResponseWriter, r *http.Request, st *store.Store) {
 	}
 	job, err := st.Import(files, targets, tickers)
 	if err != nil {
-		http.Error(w, err.Error(), 400)
+		w.WriteHeader(400)
+		writeJSON(w, map[string]string{"err": err.Error()}, nil)
 		return
 	}
 	code := 200
