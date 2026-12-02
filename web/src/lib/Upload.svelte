@@ -3,7 +3,11 @@
 	import { goto } from '$app/navigation';
 	import { settings } from '$lib/settings.svelte.js';
 
-	let files = $state([]);
+	// The upload card wears the shared shimmer-slab recipe (app.css): drop
+	// CSVs anywhere on the band, or click it to pick files — either starts
+	// the import right away. `first` re-labels the band for an empty database.
+	let { first = false } = $props();
+
 	let busy = $state(false);
 	let err = $state('');
 	let over = $state(false);
@@ -20,15 +24,13 @@
 		'subset-ledger', 'subset-calendar', 'income'
 	];
 
-	function add(list) {
-		files = [...files, ...[...list].filter((f) => f.name.endsWith('.csv'))];
-	}
-
-	async function go() {
+	async function go(list) {
+		const csvs = [...list].filter((f) => f.name.endsWith('.csv'));
+		if (!csvs.length || busy) return;
 		busy = true;
 		err = '';
 		try {
-			const job = await importFiles(files, {
+			const job = await importFiles(csvs, {
 				targets: allTargets(settings.rf, settings.alpha, settings.horizon),
 				tickers: settings.tickers.trim()
 			});
@@ -40,102 +42,38 @@
 	}
 </script>
 
-<form
-	class="drop{over ? ' over' : ''}"
+<label
+	class="slab{over ? ' over' : ''}"
+	data-v="data"
 	on:dragover|preventDefault={() => (over = true)}
 	on:dragleave={() => (over = false)}
 	on:drop|preventDefault={(e) => {
 		over = false;
-		add(e.dataTransfer.files);
+		go(e.dataTransfer.files);
 	}}
-	on:submit|preventDefault={go}
 >
-	<div class="dz">
-		<p class="big">Drop IBKR activity statement CSVs</p>
-		<p class="sub">
-			One import = one account family, parsed in a single local session.
-			Nothing leaves this machine.
-		</p>
-		<input
-			type="file"
-			accept=".csv"
-			multiple
-			on:change={(e) => add(e.currentTarget.files)}
-		/>
-	</div>
-	{#if files.length}
-		<ul class="files">
-			{#each files as f, i}
-				<li>
-					{f.name} <span class="sub">{(f.size / 1024).toFixed(0)} KB</span>
-					<button type="button" class="x" on:click={() => (files = files.filter((_, j) => j !== i))}>×</button>
-				</li>
-			{/each}
-		</ul>
-	{/if}
-	{#if err}<p class="err">{err}</p>{/if}
-	<button class="go" type="submit" disabled={!files.length || busy}>
-		{busy ? 'Parsing…' : `Parse ${files.length || ''} file${files.length === 1 ? '' : 's'}`}
-	</button>
-</form>
+	<span class="t">
+		{busy ? 'Parsing…' : first ? 'Drop Your First IBKR Activity Statement CSV Here' : 'Drop IBKR Activity Statement CSVs'}
+		<span class="s">One import = one account family, parsed in a single local session. Nothing leaves this machine.</span>
+	</span>
+	<span class="go">
+		<svg class="i" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" x2="12" y1="3" y2="15"></line></svg>
+		Choose CSVs
+	</span>
+	<input
+		type="file"
+		accept=".csv"
+		multiple
+		hidden
+		disabled={busy}
+		on:change={(e) => go(e.currentTarget.files)}
+	/>
+</label>
+{#if err}<p class="err">{err}</p>{/if}
 
 <style>
-	.drop {
-		display: grid;
-		gap: 14px;
-	}
-	.dz {
-		border: 1.5px dashed var(--edge);
-		border-radius: 10px;
-		padding: 28px;
-		text-align: center;
-		background: var(--inset);
-	}
-	.dz.over,
-	.drop.over .dz {
-		border-color: var(--accent);
-	}
-	.dz .big {
-		font-size: 1.15rem;
-		font-weight: 600;
-	}
-	.files {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-		display: grid;
-		gap: 6px;
-	}
-	.files li {
-		display: flex;
-		gap: 10px;
-		align-items: baseline;
-		background: var(--panel);
-		border-radius: 6px;
-		padding: 7px 12px;
-	}
-	.files .x {
-		margin-left: auto;
-		border: 0;
-		background: none;
-		color: var(--text-2);
-		cursor: pointer;
-	}
 	.err {
 		color: var(--bad);
-	}
-	.go {
-		justify-self: start;
-		background: var(--accent);
-		color: var(--cut);
-		border: 0;
-		border-radius: 8px;
-		padding: 10px 22px;
-		font-weight: 600;
-		cursor: pointer;
-	}
-	.go:disabled {
-		opacity: 0.5;
-		cursor: default;
+		margin-top: 10px;
 	}
 </style>

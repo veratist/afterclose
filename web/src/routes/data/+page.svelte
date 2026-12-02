@@ -38,7 +38,7 @@
 <div class="cols">
 	<div class="col">
 		<Panel title="New import" src="one account family per import">
-			<Upload />
+			<Upload first={!jobs.length} />
 		</Panel>
 	</div>
 	<div class="col">

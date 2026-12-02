@@ -104,22 +104,22 @@
      income=cash, cost=fin, trades=trade), with Data as a
      magenta sibling of the same family. Wash appears on hover and,
      strongest, on the selected destination; each theme carries its own cut. */
-  .nav a[data-v="home"], .top h1[data-v="home"]{ --hue:#5289F4; }
-  .nav a[data-v="positions"], .top h1[data-v="positions"]{ --hue:#52F4C3; }
-  .nav a[data-v="perf"], .top h1[data-v="perf"]{ --hue:#52D9F4; }
-  .nav a[data-v="income"], .top h1[data-v="income"]{ --hue:#B0F452; }
-  .nav a[data-v="cost"], .top h1[data-v="cost"]{ --hue:#52F452; }
-  .nav a[data-v="tax"], .top h1[data-v="tax"]{ --hue:#F47252; }
-  .nav a[data-v="trades"], .top h1[data-v="trades"]{ --hue:#F4C352; }
-  .nav a[data-v="data"], .top h1[data-v="data"]{ --hue:#F452C3; }
-  html[data-theme="light"] .nav a[data-v="home"], html[data-theme="light"] .top h1[data-v="home"]{ --hue:#113888; }
-  html[data-theme="light"] .nav a[data-v="positions"], html[data-theme="light"] .top h1[data-v="positions"]{ --hue:#118864; }
-  html[data-theme="light"] .nav a[data-v="perf"], html[data-theme="light"] .top h1[data-v="perf"]{ --hue:#117588; }
-  html[data-theme="light"] .nav a[data-v="income"], html[data-theme="light"] .top h1[data-v="income"]{ --hue:#578811; }
-  html[data-theme="light"] .nav a[data-v="cost"], html[data-theme="light"] .top h1[data-v="cost"]{ --hue:#118811; }
-  html[data-theme="light"] .nav a[data-v="tax"], html[data-theme="light"] .top h1[data-v="tax"]{ --hue:#882911; }
-  html[data-theme="light"] .nav a[data-v="trades"], html[data-theme="light"] .top h1[data-v="trades"]{ --hue:#886411; }
-  html[data-theme="light"] .nav a[data-v="data"], html[data-theme="light"] .top h1[data-v="data"]{ --hue:#881164; }
+  [data-v="home"]{ --hue:#5289F4; }
+  [data-v="positions"]{ --hue:#52F4C3; }
+  [data-v="perf"]{ --hue:#52D9F4; }
+  [data-v="income"]{ --hue:#B0F452; }
+  [data-v="cost"]{ --hue:#52F452; }
+  [data-v="tax"]{ --hue:#F47252; }
+  [data-v="trades"]{ --hue:#F4C352; }
+  [data-v="data"]{ --hue:#F452C3; }
+  html[data-theme="light"] [data-v="home"]{ --hue:#113888; }
+  html[data-theme="light"] [data-v="positions"]{ --hue:#118864; }
+  html[data-theme="light"] [data-v="perf"]{ --hue:#117588; }
+  html[data-theme="light"] [data-v="income"]{ --hue:#578811; }
+  html[data-theme="light"] [data-v="cost"]{ --hue:#118811; }
+  html[data-theme="light"] [data-v="tax"]{ --hue:#882911; }
+  html[data-theme="light"] [data-v="trades"]{ --hue:#886411; }
+  html[data-theme="light"] [data-v="data"]{ --hue:#881164; }
   .nav a, .icobtn{ cursor:pointer; background-color:transparent; color:var(--text-2);
                         border-radius:8px; }
   .icobtn:hover{ background-color:var(--hov); color:var(--text-1); }
@@ -287,3 +287,35 @@
   .panel.lead{ border-left:1px solid var(--edge); background:none; }
   .panel.lead .shead h2{ color:inherit; }
 }
+
+/* Shimmer slab: shared launch-band recipe — the empty-tab CTA and the Data
+   upload card. The band rides the destination hue via [data-v]; a periodic
+   light pass does the prompting (killed under reduced motion). Light theme
+   lightens the gradient so the dark ink keeps contrast. */
+@media screen{
+  .slab{ display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:18px;
+    width:100%; text-decoration:none; border-radius:14px; padding:20px 24px; position:relative; overflow:hidden;
+    background:linear-gradient(100deg, var(--hue), color-mix(in srgb, var(--hue) 55%, #F4C352));
+    box-shadow:0 0 0 1px color-mix(in srgb, var(--hue) 55%, black),
+               0 12px 30px -10px color-mix(in srgb, var(--hue) 65%, transparent);
+    color:#181410; cursor:pointer; }
+  html[data-theme="light"] .slab{
+    background:linear-gradient(100deg, color-mix(in srgb, var(--hue) 55%, #FFF3D9),
+                               color-mix(in srgb, var(--hue) 42%, #F4C352));
+    box-shadow:0 0 0 1px color-mix(in srgb, var(--hue) 40%, transparent),
+               0 12px 30px -12px color-mix(in srgb, var(--hue) 45%, transparent); }
+  .slab::after{ content:""; position:absolute; top:0; bottom:0; width:42%; left:-60%;
+    background:linear-gradient(105deg, transparent, rgba(255,255,255,.5), transparent);
+    animation:slab-sweep 3.4s ease-in-out infinite; }
+  @keyframes slab-sweep{ 0%{ left:-60%; } 55%,100%{ left:130%; } }
+  @media (prefers-reduced-motion: reduce){ .slab::after{ display:none; } }
+  .slab .t{ font-family:var(--flab); font-weight:700; font-size:1.3rem; letter-spacing:.015em; }
+  .slab .s{ display:block; font-family:var(--fui); font-weight:400; font-size:.84rem; opacity:.75; margin-top:2px; }
+  .slab .go{ flex:none; display:inline-flex; align-items:center; gap:8px; padding:9px 16px; border-radius:9px;
+    background:rgba(24,20,16,.16); font-weight:650; font-size:.92rem; }
+  .slab .go .i{ width:1.1em; height:1.1em; }
+  /* Drop-target state: inset dashed landing ring. */
+  .slab.over::before{ content:""; position:absolute; inset:6px; border:1.5px dashed rgba(24,20,16,.55);
+    border-radius:10px; pointer-events:none; }
+}
+@media print{ .slab{ display:none; } }
