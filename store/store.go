@@ -1,0 +1,365 @@
+// Package store persists import jobs, their statement files, and the
+// statementkit reports they produced in one SQLite database.
+package store
+
+import (
+	"crypto/sha256"
+	"database/sql"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"regexp"
+	"time"
+
+	"github.com/heshiming/tapehouse/parse"
+	_ "modernc.org/sqlite"
+)
+
+const schema = `
+CREATE TABLE IF NOT EXISTS accounts(
+  id TEXT PRIMARY KEY, first_seen TEXT);
+CREATE TABLE IF NOT EXISTS jobs(
+  id INTEGER PRIMARY KEY, account_id TEXT, created_at TEXT,
+  targets TEXT, tickers TEXT, status TEXT, err TEXT);
+CREATE TABLE IF NOT EXISTS files(
+  id INTEGER PRIMARY KEY, job_id INTEGER, name TEXT, sha256 TEXT,
+  bytes INTEGER, kind TEXT, period_start TEXT, period_end TEXT, blob BLOB);
+CREATE TABLE IF NOT EXISTS reports(
+  job_id INTEGER, target TEXT, report TEXT,
+  PRIMARY KEY (job_id, target));
+`
+
+type Store struct{ db *sql.DB }
+
+type File struct {
+	Name string
+	Data []byte
+}
+
+type Job struct {
+	ID        int64    `json:"id"`
+	AccountID string   `json:"account_id"`
+	CreatedAt string   `json:"created_at"`
+	Targets   []string `json:"targets"`
+	Tickers   []string `json:"tickers,omitempty"`
+	Status    string   `json:"status"`
+	Err       string   `json:"err,omitempty"`
+}
+
+// Open prepares the database (WAL) at path, creating parent dirs.
+func Open(path string) (*Store, error) {
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return nil, err
+	}
+	db, err := sql.Open("sqlite", path)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := db.Exec(schema); err != nil {
+		return nil, err
+	}
+	if _, err := db.Exec("PRAGMA journal_mode=WAL"); err != nil {
+		return nil, err
+	}
+	return &Store{db}, nil
+}
+
+func (s *Store) Close() error { return s.db.Close() }
+
+var (
+	acctRe   = regexp.MustCompile(`U\d{6,10}`)
+	ymdRe    = regexp.MustCompile(`20\d\d\d\d\d\d`)
+	ymRe     = regexp.MustCompile(`20\d\d0\d|20\d\d1[0-2]`)
+	targetRe = regexp.MustCompile(`^[a-z-]+(\?[a-z0-9.,=%-]+)?$`)
+)
+
+// findBounded returns matches of re that are not glued to surrounding
+// digits (RE2 lacks lookarounds); isAlnum additionally guards account
+// tokens against letter prefixes.
+func findBounded(re *regexp.Regexp, s string, alnum bool) [][]string {
+	var out [][]string
+	for _, m := range re.FindAllStringIndex(s, -1) {
+		okPre, okPost := true, true
+		if m[0] > 0 {
+			c := s[m[0]-1]
+			okPre = c < '0' || c > '9'
+			if alnum {
+				okPre = okPre && !(('a' <= c && c <= 'z') || ('A' <= c && c <= 'Z'))
+			}
+		}
+		if m[1] < len(s) {
+			c := s[m[1]]
+			okPost = c < '0' || c > '9'
+		}
+		if okPre && okPost {
+			out = append(out, []string{s[m[0]:m[1]]})
+		}
+	}
+	return out
+}
+
+// detectAccount finds the account id in file names, else file contents.
+func detectAccount(files []File) string {
+	for _, f := range files {
+		if m := findBounded(acctRe, f.Name, true); len(m) > 0 {
+			return m[0][0]
+		}
+	}
+	for _, f := range files {
+		head := f.Data
+		if len(head) > 8192 {
+			head = head[:8192]
+		}
+		if m := findBounded(acctRe, string(head), true); len(m) > 0 {
+			return m[0][0]
+		}
+	}
+	return "unknown"
+}
+
+// periodFromName classifies the IBKR filename period:
+// one yyyymmdd = daily, two = annual/range, yyyymm = monthly.
+func periodFromName(name string) (kind, start, end string) {
+	d := findBounded(ymdRe, name, false)
+	m := findBounded(ymRe, name, false)
+	switch {
+	case len(d) >= 2:
+		s, e := d[0][0], d[len(d)-1][0]
+		dash := func(t string) string { return t[:4] + "-" + t[4:6] + "-" + t[6:] }
+		sd, ed := dash(s), dash(e)
+		if sd[:4] == ed[:4] && sd[5:] == "01-01" && ed[5:] == "12-31" {
+			return "annual", sd, ed
+		}
+		return "range", sd, ed
+	case len(d) == 1:
+		t := d[0][0]
+		s := t[:4] + "-" + t[4:6] + "-" + t[6:]
+		return "daily", s, s
+	case len(m) >= 1:
+		dash := func(t string) string { return t[:4] + "-" + t[4:] + "-01" }
+		return "monthly", dash(m[0][0]), dash(m[len(m)-1][0])
+	}
+	return "unknown", "", ""
+}
+
+// Import runs one statementkit session over files and stores every
+// target report. A failed parse is stored as an error job.
+func (s *Store) Import(files []File, targets, tickers []string) (*Job, error) {
+	if len(files) == 0 {
+		return nil, fmt.Errorf("no files")
+	}
+	for _, t := range targets {
+		if !targetRe.MatchString(t) {
+			return nil, fmt.Errorf("bad target: %s", t)
+		}
+	}
+	tx, err := s.db.Begin()
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+	now := time.Now().UTC().Format(time.RFC3339)
+	acct := detectAccount(files)
+	if _, err := tx.Exec(
+		`INSERT INTO accounts(id, first_seen) VALUES(?, ?)
+		 ON CONFLICT(id) DO NOTHING`, acct, now); err != nil {
+		return nil, err
+	}
+	tj, _ := json.Marshal(targets)
+	tk, _ := json.Marshal(tickers)
+	res, err := tx.Exec(`INSERT INTO jobs(account_id, created_at, targets,
+	  tickers, status, err) VALUES(?,?,?,?, 'pending','')`,
+		acct, now, tj, tk)
+	if err != nil {
+		return nil, err
+	}
+	job := &Job{CreatedAt: now, AccountID: acct, Targets: targets,
+		Tickers: tickers, Status: "pending"}
+	if job.ID, err = res.LastInsertId(); err != nil {
+		return nil, err
+	}
+	for _, f := range files {
+		kind, start, end := periodFromName(f.Name)
+		sum := sha256.Sum256(f.Data)
+		if _, err := tx.Exec(`INSERT INTO files(job_id, name, sha256, bytes,
+		  kind, period_start, period_end, blob) VALUES(?,?,?,?,?,?,?,?)`,
+			job.ID, filepath.Base(f.Name), hex.EncodeToString(sum[:]),
+			len(f.Data), kind, start, end, f.Data); err != nil {
+			return nil, err
+		}
+	}
+	res2, perr := parse.Run(filesToBytes(files), targets, tickers)
+	if perr != nil {
+		job.Status, job.Err = "error", perr.Error()
+		if _, err := tx.Exec(`UPDATE jobs SET status='error', err=? WHERE id=?`,
+			job.Err, job.ID); err != nil {
+			return nil, err
+		}
+		return job, tx.Commit()
+	}
+	for target, raw := range res2.Targets {
+		if _, err := tx.Exec(`INSERT INTO reports(job_id, target, report)
+		  VALUES(?,?,?)`, job.ID, target, string(raw)); err != nil {
+			return nil, err
+		}
+	}
+	job.Status = "done"
+	if _, err := tx.Exec(`UPDATE jobs SET status='done' WHERE id=?`,
+		job.ID); err != nil {
+		return nil, err
+	}
+	return job, tx.Commit()
+}
+
+func filesToBytes(fs []File) [][]byte {
+	out := make([][]byte, len(fs))
+	for i, f := range fs {
+		out[i] = f.Data
+	}
+	return out
+}
+
+// Accounts lists known account ids.
+func (s *Store) Accounts() ([]string, error) {
+	rows, err := s.db.Query(`SELECT id FROM accounts ORDER BY first_seen`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []string
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		out = append(out, id)
+	}
+	return out, rows.Err()
+}
+
+// Jobs lists import jobs, newest first; empty account lists all.
+func (s *Store) Jobs(account string) ([]Job, error) {
+	q := `SELECT id, account_id, created_at, targets, tickers, status, err
+	      FROM jobs`
+	args := []any{}
+	if account != "" {
+		q += ` WHERE account_id=?`
+		args = append(args, account)
+	}
+	q += ` ORDER BY id DESC`
+	rows, err := s.db.Query(q, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []Job
+	for rows.Next() {
+		var j Job
+		var tj, tk string
+		if err := rows.Scan(&j.ID, &j.AccountID, &j.CreatedAt, &tj, &tk,
+			&j.Status, &j.Err); err != nil {
+			return nil, err
+		}
+		json.Unmarshal([]byte(tj), &j.Targets)
+		json.Unmarshal([]byte(tk), &j.Tickers)
+		out = append(out, j)
+	}
+	return out, rows.Err()
+}
+
+// FileMeta describes one stored file of a job.
+type FileMeta struct {
+	Name        string `json:"name"`
+	Sha256      string `json:"sha256"`
+	Bytes       int    `json:"bytes"`
+	Kind        string `json:"kind"`
+	PeriodStart string `json:"period_start,omitempty"`
+	PeriodEnd   string `json:"period_end,omitempty"`
+}
+
+// Files lists stored file metadata for a job (revisions share a name).
+func (s *Store) Files(jobID int64) ([]FileMeta, error) {
+	rows, err := s.db.Query(`SELECT name, sha256, bytes, kind, period_start,
+	  period_end FROM files WHERE job_id=? ORDER BY id`, jobID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []FileMeta
+	for rows.Next() {
+		var f FileMeta
+		if err := rows.Scan(&f.Name, &f.Sha256, &f.Bytes, &f.Kind,
+			&f.PeriodStart, &f.PeriodEnd); err != nil {
+			return nil, err
+		}
+		out = append(out, f)
+	}
+	return out, rows.Err()
+}
+
+// Report returns one target's stored report JSON.
+func (s *Store) Report(jobID int64, target string) (json.RawMessage, error) {
+	var raw string
+	err := s.db.QueryRow(`SELECT report FROM reports WHERE job_id=? AND
+	  target=?`, jobID, target).Scan(&raw)
+	if err == sql.ErrNoRows {
+		return nil, fmt.Errorf("no report %q for job %d", target, jobID)
+	}
+	if err != nil {
+		return nil, err
+	}
+	return json.RawMessage(raw), nil
+}
+
+// View joins all stored reports of a job into {target: report}.
+func (s *Store) View(jobID int64) (map[string]json.RawMessage, error) {
+	rows, err := s.db.Query(`SELECT target, report FROM reports WHERE job_id=?`,
+		jobID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[string]json.RawMessage{}
+	for rows.Next() {
+		var t, r string
+		if err := rows.Scan(&t, &r); err != nil {
+			return nil, err
+		}
+		out[t] = json.RawMessage(r)
+	}
+	return out, rows.Err()
+}
+
+// DeleteJob drops a job's rows (and its stored statement bytes).
+func (s *Store) DeleteJob(jobID int64) error {
+	for _, q := range []string{
+		`DELETE FROM reports WHERE job_id=?`,
+		`DELETE FROM files WHERE job_id=?`,
+		`DELETE FROM jobs WHERE id=?`} {
+		if _, err := s.db.Exec(q, jobID); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// Periods counts stored files by period kind for the Coverage card.
+func (s *Store) Periods() (map[string]int, error) {
+	rows, err := s.db.Query(`SELECT kind, COUNT(*) FROM files GROUP BY kind`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[string]int{}
+	for rows.Next() {
+		var k string
+		var n int
+		if err := rows.Scan(&k, &n); err != nil {
+			return nil, err
+		}
+		out[k] = n
+	}
+	return out, rows.Err()
+}
