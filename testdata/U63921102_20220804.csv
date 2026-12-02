@@ -1,0 +1,814 @@
+﻿Statement,Header,Field Name,Field Value
+Statement,Data,BrokerName,Interactive Brokers LLC
+Statement,Data,BrokerAddress,"Two Pickwick Plaza, Greenwich, CT 06830"
+Statement,Data,Title,Activity Statement
+Statement,Data,Period,"August 4, 2022"
+Statement,Data,WhenGenerated,"2022-10-16, 23:06:58 EDT"
+Disclaimer,Header,Field Name,Field Value
+Disclaimer,Data,Disclaimer,"This combined statement of your securities and/or commodities accounts at Interactive Brokers LLC (“IB”) and your digital asset (cryptocurrency) account at Paxos Trust Company, N.A. (“Paxos”) is being provided solely for your convenience and may include assets that may not be held by Interactive Brokers LLC. This summary statement does not replace any other statement(s) you may receive from other financial institutions that hold your assets. IB is not party to any transactions in digital assets, and do not custody digital assets on your behalf.  Paxos is your counterparty to any transactions in digital assets, and any positions in digital assets are custodied solely with Paxos and held in an account in your name outside of IB.  Paxos is a national trust bank and is regulated by the Office of the Comptroller of the Currency (OCC). Although IB is a member of SIPC, digital assets held with Paxos are not protected by SIPC. For your convenience, IB provides consolidated trade confirmations and account statements for the activity in your Paxos account and your IB brokerage account.  Positions held at, and activity occurring in, your Paxos account can be identified in each section under the heading “Carried by Paxos”, or in line items labeled “at Paxos”. None of the other information or footnotes in this document apply in any way to the digital asset portions of this document.  Please review the “Paxos Exchange Terms and Conditions”, the “Supplement to Interactive Brokers LLC Client Agreement in Connection with Trading Digital Assets with Paxos Trust Company, N.A. Through IB's Platform” and the “Disclosure of Risks of Trading Digital Assets” for additional information."
+Account Information,Header,Field Name,Field Value
+Account Information,Data,Name,Demo Master LLC
+Account Information,Data,Account Alias,C2 - Main
+Account Information,Data,Account,U63921102 (Custom Consolidated)
+Account Information,Data,Accounts Included,"U63921102, U63921102-P (Paxos)"
+Account Information,Data,Master Name,Demo Master LLC
+Account Information,Data,Account Type,Institution Client
+Account Information,Data,Customer Type,Limited Liability Company
+Account Information,Data,Account Capabilities,Portfolio Margin
+Account Information,Data,Base Currency,USD
+Net Asset Value,Header,Asset Class,Prior Total,Current Long,Current Short,Current Total,Change
+Net Asset Value,Data,Cash ,1996582.063920682,1224294.904346817,-15203.477514846,1209091.426831971,421600.78974326
+Net Asset Value,Data,    Broker Cash,1996578.363920682,1224292.144346817,-15202.567514846,1209089.576831971,421600.78974326
+Net Asset Value,Data,    Insured Bank Deposit Sweep Program,8.10,2.76,0,2.76,-2.58
+Net Asset Value,Data,    Insured Bank Deposit Redemption,-4.4,0,-0.91,-0.91,2.58
+Net Asset Value,Data,Stock,344167.22,181443.11,-202284,-20840.89,-385849.0
+Net Asset Value,Data,Options,2789.28,1020.42,0,1020.42,-748.44
+Net Asset Value,Data,Interest Accruals,4344.1139236,2309.78,-57.4008222,2252.3791778,160.644432
+Net Asset Value,Data,Dividend Accruals,17.0,8.5,0,8.5,0
+Net Asset Value,Data,Total,2347899.677844282,1409076.714346817,-217544.878337046,1191531.836009771,35163.99417526
+Net Asset Value,Header,Time Weighted Rate of Return
+Net Asset Value,Data,1.497678734%
+Change in Combined NAV,Header,Field Name,Field Value
+Change in NAV,Data,Starting Value,1173949.838922141
+Change in NAV,Data,Mark-to-Market,18505.7984123
+Change in NAV,Data,Change in Interest Accruals,80.3339438
+Change in NAV,Data,Commissions,-1004.12354067
+Change in NAV,Data,Other FX Translations,-0.0117278
+Change in NAV,Data,Ending Value,1191531.836009771
+Mark-to-Market Performance Summary,Header,Asset Category,Symbol,Prior Quantity,Current Quantity,Prior Price,Current Price,Mark-to-Market P/L Position,Mark-to-Market P/L Transaction,Mark-to-Market P/L Commissions,Mark-to-Market P/L Other,Mark-to-Market P/L Total,Code
+Mark-to-Market Performance Summary,Data,Stocks,AAPL,0,0,--,309.3800,0,1.7098,-1.49782492,0,0.21197508,
+Mark-to-Market Performance Summary,Data,Stocks,AHCO,0,0,--,6.7100,0,925.7350,-140.8016716,0,784.9333284,
+Mark-to-Market Performance Summary,Data,Stocks,AMD,0,0,--,518.5800,0,91.9514,-13.64426610,0,78.30713390,
+Mark-to-Market Performance Summary,Data,Stocks,FIS,0,0,--,44.2600,0,623.1250,-7.05440488,0,616.07059512,
+Mark-to-Market Performance Summary,Data,Stocks,GOOGL,0,0,--,377.6500,0,-3.150,-1.55963194,0,-4.70963194,
+Mark-to-Market Performance Summary,Data,Stocks,GRO,31125,31125,4.2800,2.1300,-622.50,0,0,0,-622.50,
+Mark-to-Market Performance Summary,Data,Stocks,IMVT,-90,-90,77.0200,39.3600,-153.0,0,0,0,-153.0,
+Mark-to-Market Performance Summary,Data,Stocks,INSP,0,0,--,64.1400,0,1115.6,-9.08831384,0,1106.51168616,
+Mark-to-Market Performance Summary,Data,Stocks,INTC,54,54,182.0000,100.8600,1064.88,0,0,0,1064.88,
+Mark-to-Market Performance Summary,Data,Stocks,LITE,13,13,1559.7800,849.4700,1809.08,0,0,0,1809.08,
+Mark-to-Market Performance Summary,Data,Stocks,MAN,-135,-135,108.2000,54.8000,-189.0,0,0,0,-189.0,
+Mark-to-Market Performance Summary,Data,Stocks,META,0,0,--,587.9400,0,-12.8894,-11.39161392,0,-24.28101392,
+Mark-to-Market Performance Summary,Data,Stocks,MSTR,0,0,--,97.6500,0,143.5756,-16.31631252,0,127.25928748,
+Mark-to-Market Performance Summary,Data,Stocks,MU,8,8,1659.0000,892.6700,1010.72,0,0,0,1010.72,
+Mark-to-Market Performance Summary,Data,Stocks,NFLX,0,0,--,73.5700,0,-2.9636,-1.53183376,0,-4.49543376,
+Mark-to-Market Performance Summary,Data,Stocks,NVD,16925,16925,9.4000,4.4700,-7785.50,0,0,0,-7785.50,
+Mark-to-Market Performance Summary,Data,Stocks,NVDA,0,0,--,211.9400,0,33.466,-4.63370242,0,28.83229758,
+Mark-to-Market Performance Summary,Data,Stocks,ORCL,0,0,--,145.7400,0,79.1754,-4.7469274,0,74.4284726,
+Mark-to-Market Performance Summary,Data,Stocks,PLTR,0,-1080,--,162.6600,0,-5273.3570,-84.16835662,0,-5357.52535662,
+Mark-to-Market Performance Summary,Data,Stocks,PSN,9,9,95.2200,48.5900,17.64,0,0,0,17.64,
+Mark-to-Market Performance Summary,Data,Stocks,SLV,0,0,--,53.8400,0,22.936,-27.13685968,0,-4.20085968,
+Mark-to-Market Performance Summary,Data,Stocks,SNDK,4,4,"1,288.0300","1,427.6200",1116.72,0,0,0,1116.72,
+Mark-to-Market Performance Summary,Data,Stocks,SOXS,0.025,0.025,106.1600,42.3300,-0.54,0,0,0,-0.54,
+Mark-to-Market Performance Summary,Data,Stocks,STX,5,5,1662.1200,845.3500,142.90,0,0,0,142.90,
+Mark-to-Market Performance Summary,Data,Stocks,TSLA,0,0,--,327.3500,0,7.36,-6.06118058,0,1.29881942,
+Mark-to-Market Performance Summary,Data,Stocks,USO,0,0,--,115.7800,0,-112.5522,-27.80946890,0,-140.36166890,
+Mark-to-Market Performance Summary,Data,Stocks,W,0,-135,--,116.0800,0,31.58,-39.24751946,0,-7.66751946,
+Mark-to-Market Performance Summary,Data,Stocks,WDC,10,10,1054.4400,548.5600,426.8,0,0,0,426.8,
+Mark-to-Market Performance Summary,Data,Stocks,XLK,0,0,--,186.9000,0,10.5490,-6.0371928,0,4.5118072,
+Mark-to-Market Performance Summary,Data,Total,,,,,,-3161.8,-2318.1490,-402.72708134,0,-5882.67608134,
+Mark-to-Market Performance Summary,Data,Equity and Index Options,XSP 18SEP26 737 P,2,2,13.9464,5.1021,-748.44,0,0,0,-748.44,
+Mark-to-Market Performance Summary,Data,Total,,,,,,-748.44,0,0,0,-748.44,
+Mark-to-Market Performance Summary,Data,Futures,MNQU6,0,0,--,"29,863.5000",0,43076,-1605.52,0,41470.48,
+Mark-to-Market Performance Summary,Data,Total,,,,,,0,43076,-1605.52,0,41470.48,
+Mark-to-Market Performance Summary,Data,Forex,AUD,-3571.31,-3571.31,1.40016,0.70463,-32.4989210,0,0,0,-32.4989210,
+Mark-to-Market Performance Summary,Data,Forex,CAD,-4312.68197307,-4312.68197307,1.42384,0.71114,6.72778388,0,0,0,6.72778388,
+Mark-to-Market Performance Summary,Data,Forex,CHF,-0.000034752,-0.000034752,2.4680,1.2361,-1.4E-7,0,0,0,-1.4E-7,
+Mark-to-Market Performance Summary,Data,Forex,EUR,830.68,830.68,2.3016,1.1532,3.987264,0,0,0,3.987264,
+Mark-to-Market Performance Summary,Data,Forex,GBP,-1035.51,-1035.51,2.6866,1.3452,-3.934938,0,0,0,-3.934938,
+Mark-to-Market Performance Summary,Data,Forex,JPY,-1297655.350461004,-1297655.350461004,0.012724,0.0063393,58.91355290,0,0,0,58.91355290,
+Mark-to-Market Performance Summary,Data,Forex,MXN,-0.000499165,-0.000499165,0.115406,0.057942,-2.4E-7,0,0,0,-2.4E-7,
+Mark-to-Market Performance Summary,Data,Forex,NOK,-0.00003969,-0.00003969,0.20956,0.10481,0,0,0,0,0,
+Mark-to-Market Performance Summary,Data,Forex,NZD,27827.89,27827.89,1.17418,0.58944,130.7910830,0,0,0,130.7910830,
+Mark-to-Market Performance Summary,Data,Forex,SEK,0.00022438,0.00022438,0.20922,0.10506,2E-7,0,0,0,2E-7,
+Mark-to-Market Performance Summary,Data,Forex,SGD,0.00006083,0.00006083,1.55964,0.7799,0,0,0,0,0,
+Mark-to-Market Performance Summary,Data,Forex,USD,996214.780658879,1206933.182618202,2.0000,1.0000,0,0,0,0,0,
+Mark-to-Market Performance Summary,Data,Total,,,,,,163.9858246,0,0,0,163.9858246,
+Mark-to-Market Performance Summary,Data,Total (All Assets),,,,,,-3746.2541754,40757.8510,-2008.24708134,0,35003.34974326,
+Realized & Unrealized Performance Summary,Header,Asset Category,Symbol,Cost Adj.,Realized S/T Profit,Realized S/T Loss,Realized L/T Profit,Realized L/T Loss,Realized Total,Unrealized S/T Profit,Unrealized S/T Loss,Unrealized L/T Profit,Unrealized L/T Loss,Unrealized Total,Total,Code
+Realized & Unrealized Performance Summary,Data,Stocks,AAPL,0,0,0.21197510,0,0,0.21197510,0,0,0,0,0,0.21197510,
+Realized & Unrealized Performance Summary,Data,Stocks,AHCO,0,784.9333284,0,0,0,784.9333284,0,0,0,0,0,784.9333284,
+Realized & Unrealized Performance Summary,Data,Stocks,AMD,0,79.90901038,-1.60187646,0,0,78.30713392,0,0,0,0,0,78.30713392,
+Realized & Unrealized Performance Summary,Data,Stocks,FIS,0,616.07059512,0,0,0,616.07059512,0,0,0,0,0,616.07059512,
+Realized & Unrealized Performance Summary,Data,Stocks,GOOGL,0,0,-4.70963194,0,0,-4.70963194,0,0,0,0,0,-4.70963194,
+Realized & Unrealized Performance Summary,Data,Stocks,GRO,0,0,0,0,0,0,0,-101013.166508,0,0,-101013.166508,-101013.166508,
+Realized & Unrealized Performance Summary,Data,Stocks,IMVT,0,0,0,0,0,0,102.66808,-137.057088,0,0,-34.389008,-34.389008,
+Realized & Unrealized Performance Summary,Data,Stocks,INSP,0,1106.51168618,0,0,0,1106.51168618,0,0,0,0,0,1106.51168618,
+Realized & Unrealized Performance Summary,Data,Stocks,INTC,0,0,0,0,0,0,0,-3746.44178,0,0,-3746.44178,-3746.44178,
+Realized & Unrealized Performance Summary,Data,Stocks,LITE,0,0,0,0,0,0,0,-198.903792,0,0,-198.903792,-198.903792,
+Realized & Unrealized Performance Summary,Data,Stocks,MAN,0,0,0,0,0,0,0,-400.280164,0,0,-400.280164,-400.280164,
+Realized & Unrealized Performance Summary,Data,Stocks,META,0,0.84893544,-25.12994938,0,0,-24.28101394,0,0,0,0,0,-24.28101394,
+Realized & Unrealized Performance Summary,Data,Stocks,MSTR,0,131.85377150,-4.59448402,0,0,127.25928748,0,0,0,0,0,127.25928748,
+Realized & Unrealized Performance Summary,Data,Stocks,MU,0,0,0,0,0,0,0,-4955.503762,0,0,-4955.503762,-4955.503762,
+Realized & Unrealized Performance Summary,Data,Stocks,NFLX,0,0,-4.49543376,0,0,-4.49543376,0,0,0,0,0,-4.49543376,
+Realized & Unrealized Performance Summary,Data,Stocks,NVD,0,0,0,0,0,0,0,-169149.844906,0,0,-169149.844906,-169149.844906,
+Realized & Unrealized Performance Summary,Data,Stocks,NVDA,0,26.30591924,2.52637834,0,0,28.83229758,0,0,0,0,0,28.83229758,
+Realized & Unrealized Performance Summary,Data,Stocks,ORCL,0,80.37723886,-5.94876626,0,0,74.4284726,0,0,0,0,0,74.4284726,
+Realized & Unrealized Performance Summary,Data,Stocks,PLTR,0,555.29286554,43.05106004,0,0,598.34392558,1709.302092,-7665.171364,0,0,-5955.869272,-5357.52534642,
+Realized & Unrealized Performance Summary,Data,Stocks,PSN,0,0,0,0,0,0,73.606650,0,0,0,73.606650,73.606650,
+Realized & Unrealized Performance Summary,Data,Stocks,SLV,0,4.33840944,-8.53926912,0,0,-4.20085968,0,0,0,0,0,-4.20085968,
+Realized & Unrealized Performance Summary,Data,Stocks,SNDK,0,0,0,0,0,0,0,-7041.762036,0,0,-7041.762036,-7041.762036,
+Realized & Unrealized Performance Summary,Data,Stocks,SOXS,0,0,0,0,0,0,0,-17.479698,0,0,-17.479698,-17.479698,
+Realized & Unrealized Performance Summary,Data,Stocks,STX,0,0,0,0,0,0,0,-500.569852,0,0,-500.569852,-500.569852,
+Realized & Unrealized Performance Summary,Data,Stocks,TSLA,0,0.0063462,1.2924732,0,0,1.2988194,0,0,0,0,0,1.2988194,
+Realized & Unrealized Performance Summary,Data,Stocks,USO,0,1.67082662,-142.03249552,0,0,-140.36166890,0,0,0,0,0,-140.36166890,
+Realized & Unrealized Performance Summary,Data,Stocks,W,0,424.32527414,-113.41942282,0,0,310.90585132,2.518934,-321.092306,0,0,-318.573372,-7.66752068,
+Realized & Unrealized Performance Summary,Data,Stocks,WDC,0,0,0,0,0,0,0,-2065.608758,0,0,-2065.608758,-2065.608758,
+Realized & Unrealized Performance Summary,Data,Stocks,XLK,0,0.63615496,3.87565226,0,0,4.51180722,0,0,0,0,0,4.51180722,
+Realized & Unrealized Performance Summary,Data,Total,,0,3813.08036202,-259.51379034,0,0,3553.56657168,1888.095756,-297212.882014,0,0,-295324.786258,-291771.21968632,
+Realized & Unrealized Performance Summary,Data,Equity and Index Options,XSP 18SEP26 737 P,0,0,0,0,0,0,0,-6020.1630,0,0,-6020.1630,-6020.1630,
+Realized & Unrealized Performance Summary,Data,Total,,0,0,0,0,0,0,0,-6020.1630,0,0,-6020.1630,-6020.1630,
+Realized & Unrealized Performance Summary,Data,Futures,MNQU6,0,108206.88,-66736.4,0,0,41470.48,0,0,0,0,0,41470.48,
+Realized & Unrealized Performance Summary,Data,Total,,0,108206.88,-66736.4,0,0,41470.48,0,0,0,0,0,41470.48,
+Realized & Unrealized Performance Summary,Data,Forex,AUD,0,0,0,0,0,0,11.506394,-69.806742,0,0,-58.300348,-58.300348,
+Realized & Unrealized Performance Summary,Data,Forex,CAD,0,0,0,0,0,0,156.069904,-0.183582,0,0,155.886322,155.886322,
+Realized & Unrealized Performance Summary,Data,Forex,EUR,0,0,0,0,0,0,0,-14.464868,0,0,-14.464868,-14.464868,
+Realized & Unrealized Performance Summary,Data,Forex,GBP,0,0,0,0,0,0,1.641156,-37.22314,0,0,-35.581984,-35.581984,
+Realized & Unrealized Performance Summary,Data,Forex,JPY,0,0,0,0,0,0,0,-3.382274,0,0,-3.382274,-3.382274,
+Realized & Unrealized Performance Summary,Data,Forex,NZD,0,0,0,0,0,0,201.025510,0,0,0,201.025510,201.025510,
+Realized & Unrealized Performance Summary,Data,Total,,0,0,0,0,0,0,370.242966,-125.060646,0,0,245.18232,245.18232,
+Realized & Unrealized Performance Summary,Data,Total (All Assets),,0,112019.96036202,-66995.91379034,0,0,45024.04657168,2258.338722,-303358.10566,0,0,-301099.766938,-256075.72036632,
+Cash Report,Header,Currency Summary,Currency,Total,Securities,Futures,Paxos,
+Cash Report,Data,Starting Cash,Base Currency Summary,1996582.063920682,1996582.073920682,-0.010,0,
+Cash Report,Data,Commissions,Base Currency Summary,-2008.24708134,-402.72708134,-1605.52,0,
+Cash Report,Data,Internal Transfers,Base Currency Summary,0,-1605.52,1605.52,0,
+Cash Report,Data,Cash Settling MTM,Base Currency Summary,43076,0,43076,0,
+Cash Report,Data,Trades (Sales),Base Currency Summary,2301909.2288,2301909.2288,0,0,
+Cash Report,Data,Trades (Purchase),Base Currency Summary,-1921540.1778,-1921540.1778,0,0,
+Cash Report,Data,Cash FX Translation Gain/Loss,Base Currency Summary,81.9929123,81.9929123,0,
+Cash Report,Data,Ending Cash,Base Currency Summary,2418182.853663942,2375106.863663942,43075.990,0,
+Cash Report,Data,Ending Settled Cash,Base Currency Summary,1994737.802663942,1994737.812663942,-0.010,0,
+Cash Report,Data,Starting Cash,AUD,-7142.62,-7142.62,0,0,
+Cash Report,Data,Ending Cash,AUD,-7142.62,-7142.62,0,0,
+Cash Report,Data,Ending Settled Cash,AUD,-7142.62,-7142.62,0,0,
+Cash Report,Data,Starting Cash,CAD,-8625.36394614,-8625.36394614,0,0,
+Cash Report,Data,Ending Cash,CAD,-8625.36394614,-8625.36394614,0,0,
+Cash Report,Data,Ending Settled Cash,CAD,-8625.36394614,-8625.36394614,0,0,
+Cash Report,Data,Starting Cash,EUR,1661.36,1661.36,0,0,
+Cash Report,Data,Ending Cash,EUR,1661.36,1661.36,0,0,
+Cash Report,Data,Ending Settled Cash,EUR,1661.36,1661.36,0,0,
+Cash Report,Data,Starting Cash,GBP,-2071.02,-2071.02,0,0,
+Cash Report,Data,Ending Cash,GBP,-2071.02,-2071.02,0,0,
+Cash Report,Data,Ending Settled Cash,GBP,-2071.02,-2071.02,0,0,
+Cash Report,Data,Starting Cash,JPY,-2595310.700922008,-2595310.700922008,0,0,
+Cash Report,Data,Ending Cash,JPY,-2595310.700922008,-2595310.700922008,0,0,
+Cash Report,Data,Ending Settled Cash,JPY,-2595310.700922008,-2595310.700922008,0,0,
+Cash Report,Data,Starting Cash,NZD,55655.78,55655.78,0,0,
+Cash Report,Data,Ending Cash,NZD,55655.78,55655.78,0,0,
+Cash Report,Data,Ending Settled Cash,NZD,55655.78,55655.78,0,0,
+Cash Report,Data,Starting Cash,USD,1992429.561317758,1992429.571317758,-0.010,0,
+Cash Report,Data,Commissions,USD,-2008.24708134,-402.72708134,-1605.52,0,
+Cash Report,Data,Internal Transfers,USD,0,-1605.52,1605.52,0,
+Cash Report,Data,Cash Settling MTM,USD,43076,0,43076,0,
+Cash Report,Data,Trades (Sales),USD,2301909.2288,2301909.2288,0,0,
+Cash Report,Data,Trades (Purchase),USD,-1921540.1778,-1921540.1778,0,0,
+Cash Report,Data,Ending Cash,USD,2413866.365236404,2370790.375236404,43075.990,0,
+Cash Report,Data,Ending Settled Cash,USD,1990421.314236404,1990421.324236404,-0.010,0,
+Insured Bank Deposit Sweep Program - By Bank,Header,Currency,Program Bank,Interest Rate (%),Transfers,Balance,Interest Accrual
+Insured Bank Deposit Sweep Program - By Bank,Data,USD,U63921102,CITIUS,3.13,-1.29,2.76,0
+Insured Bank Deposit Sweep Program - By Bank,Data,USD,,Total,,-1.29,2.76,0
+Insured Bank Deposit Sweep Program - By Bank,Disclaimer,"Eligible funds are swept to a Program Bank on the business day following the date the funds are credited to your account and until swept to a Program Bank, funds are covered by SIPC, up to applicable limits. You are responsible for monitoring your total assets at each Program Bank listed on your statement. Failure to account for non-Program deposits (i.e., your own account(s) or deposits established through a separate sweep program) at the same Program Bank held in the same account ownership category may void insurance on any portion of your deposits in excess of the FDIC limit. Balances held by the Program Bank(s) listed above are not covered by the Securities Investor Protection (SIPC) protection applicable to your brokerage account. For additional information, please refer to the Insured Bank Deposit Sweep Program Disclosure Statement."
+Open Positions,Header,DataDiscriminator,Asset Category,Currency,Symbol,Quantity,Mult,Cost Price,Cost Basis,Close Price,Value,Unrealized P/L,Code
+Open Positions,Data,Summary,Stocks,USD,GRO,31125,1,7.50540294,233605.666508,4.26,132592.50,-101013.166508,
+Open Positions,Data,Summary,Stocks,USD,IMVT,-90,1,78.337899912,-7050.410992,78.72,-7084.8,-34.389008,
+Open Positions,Data,Summary,Stocks,USD,INTC,54,1,271.098551482,14639.32178,201.72,10892.88,-3746.44178,
+Open Positions,Data,Summary,Stocks,USD,LITE,13,1,1714.240291692,22285.123792,1698.94,22086.22,-198.903792,
+Open Positions,Data,Summary,Stocks,USD,MAN,-135,1,106.634961748,-14395.719836,109.6,-14796,-400.280164,
+Open Positions,Data,Summary,Stocks,USD,MU,8,1,2404.777970250,19238.223762,1785.34,14282.72,-4955.503762,
+Open Positions,Data,Summary,Stocks,USD,NVD,16925,1,18.934082416,320459.344906,8.94,151309.50,-169149.844906,
+Open Positions,Data,Summary,Stocks,USD,PLTR,-1080,1,319.805306230,-345389.730728,325.32,-351345.6,-5955.869272,
+Open Positions,Data,Summary,Stocks,USD,PSN,9,1,89.001483334,801.013350,97.18,874.62,73.606650,
+Open Positions,Data,Summary,Stocks,USD,SNDK,4,1,4615.6805090,18462.722036,2855.24,11420.96,-7041.762036,
+Open Positions,Data,Summary,Stocks,USD,SOXS,0.025,1,783.98792,19.599698,84.66,2.12,-17.479698,
+Open Positions,Data,Summary,Stocks,USD,STX,5,1,1790.8139704,8954.069852,1690.70,8453.50,-500.569852,
+Open Positions,Data,Summary,Stocks,USD,W,-135,1,229.800197244,-31023.026628,232.16,-31341.6,-318.573372,
+Open Positions,Data,Summary,Stocks,USD,WDC,10,1,1303.6808758,13036.808758,1097.12,10971.2,-2065.608758,
+Open Positions,Total,,Stocks,USD,,,,,126821.503129,,-20840.89,-147662.393129,
+Open Positions,Header,DataDiscriminator,Asset Category,Currency,Symbol,Quantity,Mult,Cost Price,Cost Basis,Close Price,Value,Unrealized P/L,Code
+Open Positions,Data,Summary,Equity and Index Options,USD,XSP 18SEP26 737 P,2,100,40.3050150,8061.0030,10.2042,2040.84,-6020.1630,
+Open Positions,Total,,Equity and Index Options,USD,,,,,4030.5015,,1020.42,-3010.0815,
+Forex Balances,Header,Asset Category,Currency,Description,Quantity,Cost Price,Cost Basis in USD,Close Price,Value in USD,Unrealized P/L in USD,Code
+Forex Balances,Data,Forex,USD,AUD,-3571.31,1.39293536,4974.603982,1.40926,-5032.904330,-58.300348,
+Forex Balances,Data,Forex,USD,CAD,-4312.681973,1.458426028,6289.727638,1.42228,-6133.841316,155.886322,
+Forex Balances,Data,Forex,USD,EUR,830.68,2.323813286,-1930.34522,2.3064,1915.880352,-14.464868,
+Forex Balances,Data,Forex,USD,GBP,-1035.51,2.656038204,2750.35412,2.6904,-2785.936104,-35.581984,
+Forex Balances,Data,Forex,USD,JPY,-1297655.350461,0.012675994,16449.070854,0.0126786,-16452.453130,-3.382274,
+Forex Balances,Data,Forex,USD,NZD,27827.89,1.171656114,-32604.717450,1.17888,32805.742962,201.025510,
+Forex Balances,Data,Forex,USD,USD,1206933.182618202,0,-2413866.365236404,2,2413866.365236404,0,
+Forex Balances,Data,Total,,,,,-2417937.671338404,,2418182.853662404,245.18232,
+Net Stock Position Summary,Header,Asset Category,Currency,Symbol,Description,Shares at IB,Shares Borrowed,Shares Lent,Net Shares
+Net Stock Position Summary,Data,Stocks,USD,GRO,BRAZIL POTASH CORP,31125,0,0,31125
+Net Stock Position Summary,Data,Stocks,USD,IMVT,IMMUNOVANT INC,-90,0,0,-90
+Net Stock Position Summary,Data,Stocks,USD,INTC,INTEL CORP,54,0,0,54
+Net Stock Position Summary,Data,Stocks,USD,LITE,LUMENTUM HOLDINGS INC,13,0,0,13
+Net Stock Position Summary,Data,Stocks,USD,MAN,MANPOWERGROUP INC,-135,0,0,-135
+Net Stock Position Summary,Data,Stocks,USD,MU,MICRON TECHNOLOGY INC,8,0,0,8
+Net Stock Position Summary,Data,Stocks,USD,NVD,GRANITESH 2XSHT NVDA ETF-USD,16925,0,0,16925
+Net Stock Position Summary,Data,Stocks,USD,PLTR,PALANTIR TECHNOLOGIES INC-A,-1080,0,0,-1080
+Net Stock Position Summary,Data,Stocks,USD,PSN,PARSONS CORP,9,0,0,9
+Net Stock Position Summary,Data,Stocks,USD,SNDK,SANDISK CORP,4,0,0,4
+Net Stock Position Summary,Data,Stocks,USD,SOXS,DIREX DAI SEMI BE 3X ETF-USD,0.025,0,0,0.025
+Net Stock Position Summary,Data,Stocks,USD,STX,SEAGATE TECHNOLOGY HOLDINGS,5,0,0,5
+Net Stock Position Summary,Data,Stocks,USD,W,WAYFAIR INC- CLASS A,-135,0,0,-135
+Net Stock Position Summary,Data,Stocks,USD,WDC,WESTERN DIGITAL CORP,10,0,0,10
+Trades,Header,DataDiscriminator,Asset Category,Currency,Account,Symbol,Date/Time,Quantity,T. Price,C. Price,Proceeds,Comm/Fee,Basis,Realized P/L,MTM P/L,Code
+Trades,Data,Order,Stocks,USD,U63921102,AAPL,"2018-08-04, 10:17:00",7,612.667742858,618.76,-4288.6742,-0.70335650,4289.37755650,4.2150,42.6458,IM;O;P
+Trades,Data,Order,Stocks,USD,U63921102,AAPL,"2018-08-04, 10:31:03",-7,612.912,618.76,4290.384,-0.794468410,-4293.592556,-4.003024,-40.936,C
+Trades,SubTotal,,Stocks,USD,AAPL,,,0,,,0.8549,-0.748912455,-2.10749975,0.105988,0.8549,
+Trades,Data,Order,Stocks,USD,U63921102,AHCO,"2018-08-04, 09:30:02","1,350",13.38,13.42,-18063.0,-6.495045750,18069.495045750,0,54,O
+Trades,Data,Order,Stocks,USD,U63921102,AHCO,"2018-08-04, 09:44:16",450,13.250666666,13.42,-5962.8,-6.035015250,5968.835015250,0,76.2,O;P
+Trades,Data,Order,Stocks,USD,U63921102,AHCO,"2018-08-04, 09:44:27",900,13.16,13.42,-11844,-6.67003050,11850.67003050,0,234,O
+Trades,Data,Order,Stocks,USD,U63921102,AHCO,"2018-08-04, 09:54:08",900,13.04,13.42,-11736,-6.67003050,11742.67003050,0,342,O
+Trades,Data,Order,Stocks,USD,U63921102,AHCO,"2018-08-04, 09:57:35",413,12.840387410,13.42,-5303.08,-4.938802884,5308.018802884,0,239.38,O;P
+Trades,Data,Order,Stocks,USD,U63921102,AHCO,"2018-08-04, 09:57:41",487,12.86,13.42,-6262.82,-3.609227614,6266.429227614,0,272.72,O
+Trades,Data,Order,Stocks,USD,U63921102,AHCO,"2018-08-04, 10:07:27",900,12.76,13.42,-11484,-4.33003050,11488.33003050,0,594,O
+Trades,Data,Order,Stocks,USD,U63921102,AHCO,"2018-08-04, 10:12:14",900,12.62,13.42,-11358,-4.33003050,11362.33003050,0,720,O;P
+Trades,Data,Order,Stocks,USD,U63921102,AHCO,"2018-08-04, 10:15:19","1,800",12.390555556,13.42,-22303.0,-13.3400610,22316.3400610,0,1853.0,O;P
+Trades,Data,Order,Stocks,USD,U63921102,AHCO,"2018-08-04, 10:15:38",900,12.397316666,13.42,-11157.5850,-6.67003050,11164.25503050,0,920.4150,O;P
+Trades,Data,Order,Stocks,USD,U63921102,AHCO,"2018-08-04, 10:26:42","-1,800",12.730,13.42,22914,-14.5140894,-24038.33006,0.000002,-1242,C
+Trades,Data,Order,Stocks,USD,U63921102,AHCO,"2018-08-04, 10:43:31","-1,800",12.86,13.42,23148,-9.8389098,-24732.184210,0.000002,-1008,C;P
+Trades,Data,Order,Stocks,USD,U63921102,AHCO,"2018-08-04, 10:43:52","-1,800",12.957777778,13.42,23324,-14.5225354,-24656.80118,-0,-832,C;P
+Trades,Data,Order,Stocks,USD,U63921102,AHCO,"2018-08-04, 10:44:27","-2,700",12.965496296,13.42,35006.84,-21.784232404,-35414.839090,124.235516,-1227.16,C;P
+Trades,Data,Order,Stocks,USD,U63921102,AHCO,"2018-08-04, 11:14:32",-450,13.10,13.42,5895.0,-1.831952250,-5724.871852,168.2962,-144,C
+Trades,Data,Order,Stocks,USD,U63921102,AHCO,"2018-08-04, 13:09:17",450,12.630,13.42,-5683.50,-3.335015250,5686.835015250,0.863466,355.50,O;P
+Trades,Data,Order,Stocks,USD,U63921102,AHCO,"2018-08-04, 13:09:29",450,12.630,13.42,-5683.50,-3.335015250,5686.835015250,0,355.50,O;P
+Trades,Data,Order,Stocks,USD,U63921102,AHCO,"2018-08-04, 13:13:21",-900,12.90,13.42,11610,-4.92019650,-11292.255222,312.824586,-468,C
+Trades,Data,Order,Stocks,USD,U63921102,AHCO,"2018-08-04, 13:35:12",-450,13.042622222,13.42,5869.18,-3.631420358,-5686.835014,178.713566,-169.82,C;P
+Trades,SubTotal,,Stocks,USD,AHCO,,,0,,,462.8675,-70.400835805,-2317.536646251,392.466669,462.8675,
+Trades,Data,Order,Stocks,USD,U63921102,AMD,"2018-08-04, 09:30:00",5,1009.18,1037.16,-5045.90,-0.71754450,5046.61754450,0,139.90,O
+Trades,Data,Order,Stocks,USD,U63921102,AMD,"2018-08-04, 09:30:37",-5,1013.68,1037.16,5068.4,-0.79590354,-5046.617544,20.986552,-117.4,C
+Trades,Data,Order,Stocks,USD,U63921102,AMD,"2018-08-04, 09:33:00",4,1013.830,1037.16,-4055.32,-0.70213850,4056.02213850,0,93.32,O
+Trades,Data,Order,Stocks,USD,U63921102,AMD,"2018-08-04, 09:38:35",-4,1018.2410,1037.16,4072.964,-0.787601558,-4056.022138,16.15426,-75.676,C;IA
+Trades,Data,Order,Stocks,USD,U63921102,AMD,"2018-08-04, 10:04:00",6,1030.44,1037.16,-6182.64,-0.73895050,6183.37895050,0,40.32,O
+Trades,Data,Order,Stocks,USD,U63921102,AMD,"2018-08-04, 10:09:05",-6,1030.510,1037.16,6183.06,-0.832661536,-6183.378950,-1.151612,-39.90,C
+Trades,Data,Order,Stocks,USD,U63921102,AMD,"2018-08-04, 10:53:00",5,1036.33984,1037.16,-5181.6992,-0.70254450,5182.40174450,0.959676,4.1008,IM;O;P
+Trades,Data,Order,Stocks,USD,U63921102,AMD,"2018-08-04, 11:04:58",-5,1035.8410,1037.16,5179.2050,-0.811186122,-5183.36142,-4.967608,-6.5950,C;IA
+Trades,Data,Order,Stocks,USD,U63921102,AMD,"2018-08-04, 13:05:00",4,1051.3668,1037.16,-4205.4672,-0.70213850,4206.16933850,3.453186,-56.8272,IM;O;P
+Trades,Data,Order,Stocks,USD,U63921102,AMD,"2018-08-04, 13:05:56",-4,1051.1210,1037.16,4204.484,-0.790310870,-4209.622522,-5.928834,55.844,C;IA
+Trades,Data,Order,Stocks,USD,U63921102,AMD,"2018-08-04, 13:27:00",4,1052.3348,1037.16,-4209.3392,-0.70213850,4210.04133850,4.767692,-60.6992,IM;O;P
+Trades,Data,Order,Stocks,USD,U63921102,AMD,"2018-08-04, 13:29:36",-4,1051.5010,1037.16,4206.004,-0.790342182,-4214.809030,-9.595372,57.364,C;IA
+Trades,Data,Order,Stocks,USD,U63921102,AMD,"2018-08-04, 13:39:00",5,1053.130,1037.16,-5265.650,-0.70254450,5266.35254450,10.227446,-79.850,O
+Trades,Data,Order,Stocks,USD,U63921102,AMD,"2018-08-04, 13:49:53",-5,1058.5410,1037.16,5292.7050,-0.813524222,-5276.579992,15.311486,106.9050,C;IA
+Trades,Data,Order,Stocks,USD,U63921102,AMD,"2018-08-04, 13:49:53",-5,1058.2810,1037.16,5291.4050,-0.813497442,-5290.591502558,0,105.6050,IA;O
+Trades,Data,Order,Stocks,USD,U63921102,AMD,"2018-08-04, 13:52:31",5,1053.12,1037.16,-5265.6,-0.70254450,5290.591502,24.288958,-79.8,C
+Trades,Data,Order,Stocks,USD,U63921102,AMD,"2018-08-04, 14:46:01",6,1054.56,1037.16,-6327.36,-0.70295050,6328.06295050,2.235428,-104.4,O
+Trades,Data,Order,Stocks,USD,U63921102,AMD,"2018-08-04, 14:52:08",-6,1055.450,1037.16,6332.70,-0.83574412,-6330.298378,1.565878,109.74,C
+Trades,SubTotal,,Stocks,USD,AMD,,,0,,,45.9757,-6.822133046,-10.821712279,39.153568,45.9757,
+Trades,Data,Order,Stocks,USD,U63921102,FIS,"2018-08-04, 09:38:29",450,79.4,88.52,-35730,-2.255015250,35732.255015250,0,4104,O
+Trades,Data,Order,Stocks,USD,U63921102,FIS,"2018-08-04, 09:43:14",-225,80.522222222,88.52,18117.50,-2.668478126,-17866.127506,248.704016,-1799.50,C;P
+Trades,Data,Order,Stocks,USD,U63921102,FIS,"2018-08-04, 09:43:25",-225,81.047222222,88.52,18235.6250,-2.13091150,-17866.127508,367.366582,-1681.3750,C;IM;P
+Trades,SubTotal,,Stocks,USD,FIS,,,0,,,311.5625,-3.527202438,0.000000625,308.035299,311.5625,
+Trades,Data,Order,Stocks,USD,U63921102,GOOGL,"2018-08-04, 10:37:01",7,750.72,755.30,-5255.04,-0.74535650,5255.78535650,26.953068,32.06,O
+Trades,Data,Order,Stocks,USD,U63921102,GOOGL,"2018-08-04, 10:39:12",-7,750.270,755.30,5251.890,-0.814275434,-5282.738424,-31.66270,-35.210,C
+Trades,SubTotal,,Stocks,USD,GOOGL,,,0,,,-1.575,-0.779815967,-13.47653375,-2.354816,-1.575,
+Trades,Data,Order,Stocks,USD,U63921102,INSP,"2018-08-04, 09:39:33",-216,127.0,128.28,27432,-1.73174652,-27430.26825348,0,-276.48,O
+Trades,Data,Order,Stocks,USD,U63921102,INSP,"2018-08-04, 09:40:15",108,125.4,128.28,-13543.2,-0.54120366,13715.134126,171.392924,311.04,C
+Trades,Data,Order,Stocks,USD,U63921102,INSP,"2018-08-04, 09:41:00",108,122.637037038,128.28,-13244.8,-0.80040366,13715.134126,469.533722,609.44,C;P
+Trades,Data,Order,Stocks,USD,U63921102,INSP,"2018-08-04, 09:41:23",-90,122.50,128.28,11025.0,-0.78326950,-11024.21673050,0,-520.2,O;P
+Trades,Data,Order,Stocks,USD,U63921102,INSP,"2018-08-04, 09:41:24",81,123.04,128.28,-9966.24,-0.73340050,9921.725006,-45.248394,424.44,C
+Trades,Data,Order,Stocks,USD,U63921102,INSP,"2018-08-04, 09:41:32",9,122.84,128.28,-1105.56,-0.70416850,1102.491724,-3.772444,48.96,C
+Trades,Data,Order,Stocks,USD,U63921102,INSP,"2018-08-04, 09:42:44",-180,124.74,128.28,22453.2,-1.43474202,-22451.76525798,49.020838,-637.2,O
+Trades,Data,Order,Stocks,USD,U63921102,INSP,"2018-08-04, 09:56:54",-90,126.330,128.28,11369.70,-1.00637032,-11368.69362968,0,-175.50,O
+Trades,Data,Order,Stocks,USD,U63921102,INSP,"2018-08-04, 10:48:18",135,123.50,128.28,-16672.50,-0.676504576,16813.68108,140.504578,645.30,C;P
+Trades,Data,Order,Stocks,USD,U63921102,INSP,"2018-08-04, 10:54:14",135,123.2,128.28,-16632,-0.676504574,16957.756968,325.080464,685.8,C;P
+Trades,SubTotal,,Stocks,USD,INSP,,,0,,,557.8,-4.544156915,-24.51042082,553.255844,557.8,
+Trades,Data,Order,Stocks,USD,U63921102,META,"2018-08-04, 09:31:01",4,1161.690,1175.88,-4646.76,-0.70213850,4647.46213850,11.159828,56.76,O
+Trades,Data,Order,Stocks,USD,U63921102,META,"2018-08-04, 09:35:24",-4,1163.9010,1175.88,4655.604,-0.799603942,-4658.621964,-3.817570,-47.916,C;IA
+Trades,Data,Order,Stocks,USD,U63921102,META,"2018-08-04, 10:31:00",5,1168.36,1175.88,-5841.8,-0.70254450,5842.50254450,7.304824,37.6,O
+Trades,Data,Order,Stocks,USD,U63921102,META,"2018-08-04, 11:53:34",-5,1166.88032,1175.88,5834.4016,-0.824683172,-5849.807366,-16.230454,-44.9984,C;IM;P
+Trades,Data,Order,Stocks,USD,U63921102,META,"2018-08-04, 11:54:00",4,1167.0,1175.88,-4668,-0.70213850,4668.70213850,14.351606,35.52,O
+Trades,Data,Order,Stocks,USD,U63921102,META,"2018-08-04, 12:01:22",-4,1166.36,1175.88,4665.44,-0.799806564,-4683.053742,-18.413548,-38.08,C;P
+Trades,Data,Order,Stocks,USD,U63921102,META,"2018-08-04, 12:01:24",-4,1165.58,1175.88,4662.32,-0.799742292,-4661.520257708,0.271586,-41.2,O
+Trades,Data,Order,Stocks,USD,U63921102,META,"2018-08-04, 12:01:24",-4,1165.58,1175.88,4662.32,-0.799742292,-4661.520257708,11.935976,-41.2,O
+Trades,Data,Order,Stocks,USD,U63921102,META,"2018-08-04, 12:04:08",8,1166.96,1175.88,-9335.68,-0.70376250,9310.832952,-25.550810,71.36,C
+Trades,Data,Order,Stocks,USD,U63921102,META,"2018-08-04, 12:51:00",5,1160.50,1175.88,-5802.50,-0.70254450,5803.20254450,20.292396,76.90,O
+Trades,Data,Order,Stocks,USD,U63921102,META,"2018-08-04, 12:56:26",-5,1161.430,1175.88,5807.150,-0.824121790,-5823.494942,-17.169064,-72.250,C;P
+Trades,Data,Order,Stocks,USD,U63921102,META,"2018-08-04, 13:17:00",4,1172.44,1175.88,-4689.76,-0.70213850,4690.46213850,16.054986,13.76,O
+Trades,Data,Order,Stocks,USD,U63921102,META,"2018-08-04, 13:19:42",-4,1171.38,1175.88,4685.52,-0.800220212,-4706.517122,-21.797344,-18,C;P
+Trades,Data,Order,Stocks,USD,U63921102,META,"2018-08-04, 15:10:00",5,1178.750,1175.88,-5893.750,-0.70254450,5894.45254450,22.911422,-14.350,O
+Trades,Data,Order,Stocks,USD,U63921102,META,"2018-08-04, 15:12:10",-5,1178.5210,1175.88,5892.6050,-0.825882162,-5917.363968,-25.584850,13.2050,C;IA
+Trades,SubTotal,,Stocks,USD,META,,,0,,,-6.4447,-5.695806963,-52.141309208,-12.140508,-6.4447,
+Trades,Data,Order,Stocks,USD,U63921102,MSTR,"2018-08-04, 09:30:00",36,187.4,195.30,-6746.4,-0.82313050,6747.22313050,17.187522,284.4,O
+Trades,Data,Order,Stocks,USD,U63921102,MSTR,"2018-08-04, 09:31:00",41,189.3990,195.30,-7765.3590,-0.71716050,7766.07616050,0,241.9410,IA;O
+Trades,Data,Order,Stocks,USD,U63921102,MSTR,"2018-08-04, 09:38:00",25,189.570,195.30,-4739.250,-0.71066450,4739.96066450,0,143.250,O
+Trades,Data,Order,Stocks,USD,U63921102,MSTR,"2018-08-04, 09:41:00",-41,190.170,195.30,7796.970,-0.893768082,-7711.493110,84.58312,-210.330,C
+Trades,Data,Order,Stocks,USD,U63921102,MSTR,"2018-08-04, 09:44:40",-25,189.74,195.30,4743.50,-0.8181306,-4735.412292,7.269576,-139.0,C
+Trades,Data,Order,Stocks,USD,U63921102,MSTR,"2018-08-04, 09:45:00",-25,189.4010,195.30,4735.0250,-0.817956016,-4737.95938,-3.222028,-147.4750,C;IA
+Trades,Data,Order,Stocks,USD,U63921102,MSTR,"2018-08-04, 09:45:39",-25,189.0010,195.30,4725.0250,-0.817750014,-4732.061350112,-7.85410,-157.4750,C;IA;O;P
+Trades,Data,Order,Stocks,USD,U63921102,MSTR,"2018-08-04, 09:45:39",-25,189.0010,195.30,4725.0250,-0.817750014,-4724.207249986,0,-157.4750,IA;O
+Trades,Data,Order,Stocks,USD,U63921102,MSTR,"2018-08-04, 09:49:45",39,188.7790,195.30,-7362.3810,-0.71634850,7370.155598,7.058250,254.3190,C;IA
+Trades,Data,Order,Stocks,USD,U63921102,MSTR,"2018-08-04, 11:42:00",19,191.627336842,195.30,-3640.9194,-0.70822850,3641.62762850,6.792074,69.7806,IM;O;P
+Trades,Data,Order,Stocks,USD,U63921102,MSTR,"2018-08-04, 11:53:24",-19,192.970,195.30,3666.430,-0.791166958,-3648.419702,17.219132,-44.270,C
+Trades,Data,Order,Stocks,USD,U63921102,MSTR,"2018-08-04, 12:28:00",25,192.46,195.30,-4811.50,-0.71066450,4812.21066450,4.284054,71.0,O
+Trades,Data,Order,Stocks,USD,U63921102,MSTR,"2018-08-04, 13:06:06",-25,192.34,195.30,4808.50,-0.8194696,-4816.49472,-8.814188,-74,C
+Trades,Data,Order,Stocks,USD,U63921102,MSTR,"2018-08-04, 13:06:11",-25,192.32,195.30,4808,-0.81945930,-4807.18054070,0,-74.50,O
+Trades,Data,Order,Stocks,USD,U63921102,MSTR,"2018-08-04, 13:09:10",25,192.870,195.30,-4821.750,-0.71066450,4807.18054,-15.280124,60.750,C
+Trades,Data,Order,Stocks,USD,U63921102,MSTR,"2018-08-04, 13:33:00",34,193.430,195.30,-6576.62,-0.71431850,6577.33431850,8.814188,63.58,O;P
+Trades,Data,Order,Stocks,USD,U63921102,MSTR,"2018-08-04, 13:38:29",-34,193.370,195.30,6574.58,-0.863014848,-6586.148508,-12.431524,-65.62,C
+Trades,Data,Order,Stocks,USD,U63921102,MSTR,"2018-08-04, 13:40:02",23,193.62,195.30,-4453.26,-0.70985250,4453.96985250,11.125434,38.64,O
+Trades,Data,Order,Stocks,USD,U63921102,MSTR,"2018-08-04, 13:44:27",-23,193.4,195.30,4448.2,-0.81045542,-4465.095286,-17.705742,-43.70,C;IM;P
+Trades,Data,Order,Stocks,USD,U63921102,MSTR,"2018-08-04, 14:46:01",24,193.910,195.30,-4653.84,-0.71025850,4654.55025850,13.118658,33.36,O
+Trades,Data,Order,Stocks,USD,U63921102,MSTR,"2018-08-04, 14:58:33",-24,195.150,195.30,4683.6,-0.81610066,-4667.668916,15.114986,-3.6,C
+Trades,SubTotal,,Stocks,USD,MSTR,,,0,,,71.7878,-8.158156256,-30.926119399,63.629644,71.7878,
+Trades,Data,Order,Stocks,USD,U63921102,NFLX,"2018-08-04, 10:49:01",31,146.5766,147.14,-4543.8746,-0.71310050,4544.58770050,6.42854,17.4654,O
+Trades,Data,Order,Stocks,USD,U63921102,NFLX,"2018-08-04, 13:54:35",-31,146.4810,147.14,4540.9110,-0.818733266,-4551.01624,-10.923974,-20.4290,C;IA
+Trades,SubTotal,,Stocks,USD,NFLX,,,0,,,-1.4818,-0.765916883,-3.21426975,-2.247717,-1.4818,
+Trades,Data,Order,Stocks,USD,U63921102,NVDA,"2018-08-04, 09:58:00",11,418.86,423.88,-4607.46,-0.70498050,4608.16498050,2.48066,55.22,O
+Trades,Data,Order,Stocks,USD,U63921102,NVDA,"2018-08-04, 10:09:30",-11,420.48,423.88,4625.28,-0.870551268,-4610.64564,13.763808,-37.4,C
+Trades,Data,Order,Stocks,USD,U63921102,NVDA,"2018-08-04, 10:22:00",14,418.54,423.88,-5859.56,-0.70619850,5860.26619850,0.225514,74.76,O
+Trades,Data,Order,Stocks,USD,U63921102,NVDA,"2018-08-04, 10:24:29",-14,418.56,423.88,5859.84,-0.832371204,-5860.491714,-1.484084,-74.48,C;IA
+Trades,Data,Order,Stocks,USD,U63921102,NVDA,"2018-08-04, 12:35:00",12,420.030,423.88,-5040.36,-0.70538650,5041.06538650,1.304288,46.2,O
+Trades,Data,Order,Stocks,USD,U63921102,NVDA,"2018-08-04, 12:55:04",-12,421.31050,423.88,5055.726,-0.814214456,-5042.369674,12.542110,-30.834,C;IM;P
+Trades,SubTotal,,Stocks,USD,NVDA,,,0,,,16.733,-2.316851214,-2.00523125,14.416148,16.733,
+Trades,Data,Order,Stocks,USD,U63921102,ORCL,"2018-08-04, 09:57:01",20,284.96,291.48,-5699.2,-0.82863450,5700.02863450,5.856870,130.4,O
+Trades,Data,Order,Stocks,USD,U63921102,ORCL,"2018-08-04, 10:03:36",-20,289.26,291.48,5785.2,-0.78760962,-5705.885504,78.526886,-44.4,C
+Trades,Data,Order,Stocks,USD,U63921102,ORCL,"2018-08-04, 13:38:00",18,296.54,291.48,-5337.72,-0.70062250,5338.42062250,0.515636,-91.08,O
+Trades,Data,Order,Stocks,USD,U63921102,ORCL,"2018-08-04, 13:43:22",-18,296.72,291.48,5340.96,-0.868866276,-5338.936256,1.154876,94.32,C;P
+Trades,Data,Order,Stocks,USD,U63921102,ORCL,"2018-08-04, 13:51:00",22,295.518181818,291.48,-6501.4,-0.70944650,6502.10944650,0.69548,-88.84,O;P
+Trades,Data,Order,Stocks,USD,U63921102,ORCL,"2018-08-04, 13:55:08",-22,295.06070,291.48,6491.3354,-0.851748010,-6502.804924,-12.321274,78.7754,C;IM;P
+Trades,SubTotal,,Stocks,USD,ORCL,,,0,,,39.5877,-2.373463703,-3.53399025,37.214237,39.5877,
+Trades,Data,Order,Stocks,USD,U63921102,PLTR,"2018-08-04, 09:30:02",15,290,325.32,-4350,-0.75160450,4350.75160450,12.514184,529.8,O
+Trades,Data,Order,Stocks,USD,U63921102,PLTR,"2018-08-04, 09:36:04",-15,301.9010,325.32,4528.5150,-0.805741908,-4363.265782,164.443464,-351.2850,C;IA
+Trades,Data,Order,Stocks,USD,U63921102,PLTR,"2018-08-04, 09:44:00",19,303.3990,325.32,-5764.5810,-0.70822850,5765.28922850,9.601356,416.4990,IA;O
+Trades,Data,Order,Stocks,USD,U63921102,PLTR,"2018-08-04, 09:50:32",-44,302.630,325.32,13315.72,-1.009842332,-13314.710157668,45.740212,-998.36,O
+Trades,Data,Order,Stocks,USD,U63921102,PLTR,"2018-08-04, 09:50:32",-19,302.68,325.32,5750.92,-0.834107452,-5774.890586,-24.804692,-430.16,C
+Trades,Data,Order,Stocks,USD,U63921102,PLTR,"2018-08-04, 09:53:44",-27,305.0010,325.32,8235.0270,-0.891648056,-8234.135351944,0,-548.6130,IA;O
+Trades,Data,Order,Stocks,USD,U63921102,PLTR,"2018-08-04, 10:00:16",-45,308.74,325.32,13893.30,-1.02253648,-13892.27746352,0,-746.10,O
+Trades,Data,Order,Stocks,USD,U63921102,PLTR,"2018-08-04, 10:01:50",-19,307.30,325.32,5838.70,-0.83591572,-5837.86408428,0,-342.38,IM;O;P
+Trades,Data,Order,Stocks,USD,U63921102,PLTR,"2018-08-04, 10:10:20",-45,309.3410,325.32,13920.3450,-1.023093608,-13919.321906392,0,-719.0550,IA;O
+Trades,Data,Order,Stocks,USD,U63921102,PLTR,"2018-08-04, 10:17:41",-45,312.34,325.32,14055.30,-1.02587368,-14054.27412632,0,-584.10,O
+Trades,Data,Order,Stocks,USD,U63921102,PLTR,"2018-08-04, 10:18:48",-45,312.432,325.32,14059.44,-1.025958964,-14058.414041036,0,-579.96,O
+Trades,Data,Order,Stocks,USD,U63921102,PLTR,"2018-08-04, 10:20:57",-90,313.268,325.32,28194.12,-1.352953372,-28192.767046628,0,-1084.68,O;P
+Trades,Data,Order,Stocks,USD,U63921102,PLTR,"2018-08-04, 10:23:59",-90,313.3210,325.32,28198.890,-1.353051634,-28197.536948366,0,-1079.910,IA;O
+Trades,Data,Order,Stocks,USD,U63921102,PLTR,"2018-08-04, 10:24:46",-90,313.42,325.32,28207.8,-1.35323518,-28206.44676482,0,-1071.0,O;P
+Trades,Data,Order,Stocks,USD,U63921102,PLTR,"2018-08-04, 10:28:08",-90,315.66,325.32,28409.4,-1.35738814,-28408.04261186,0,-869.4,O;P
+Trades,Data,Order,Stocks,USD,U63921102,PLTR,"2018-08-04, 10:29:18",-90,315.916444444,325.32,28432.48,-1.357863588,-28431.122136412,0,-846.32,O;P
+Trades,Data,Order,Stocks,USD,U63921102,PLTR,"2018-08-04, 10:33:31",-90,315.4,325.32,28386,-0.99690610,-28385.00309390,0,-892.8,O
+Trades,Data,Order,Stocks,USD,U63921102,PLTR,"2018-08-04, 10:34:21",-90,316.58,325.32,28492.2,-1.35909382,-28490.84090618,0,-786.6,O
+Trades,Data,Order,Stocks,USD,U63921102,PLTR,"2018-08-04, 10:37:01",15,314.630,325.32,-4719.450,-0.70660450,4534.500922,-0,160.350,C
+Trades,Data,Order,Stocks,USD,U63921102,PLTR,"2018-08-04, 10:38:09",-90,316.430,325.32,28478.70,-1.35881572,-28477.34118428,0,-800.10,O
+Trades,Data,Order,Stocks,USD,U63921102,PLTR,"2018-08-04, 10:40:37",-90,317.150,325.32,28543.50,-1.3601506,-28542.1398494,0,-735.30,O
+Trades,Data,Order,Stocks,USD,U63921102,PLTR,"2018-08-04, 10:41:32",-90,318.4,325.32,28656,-1.12846810,-28654.87153190,0,-622.8,O
+Trades,Data,Order,Stocks,USD,U63921102,PLTR,"2018-08-04, 10:43:36",-15,317.58,325.32,4763.70,-0.81058672,-4762.88941328,0,-116.10,O
+Trades,Data,Order,Stocks,USD,U63921102,PLTR,"2018-08-04, 10:45:44",-180,319.2,325.32,57456,-2.11979970,-57453.88020030,0,-1101.6,O;P
+Trades,Data,Order,Stocks,USD,U63921102,PLTR,"2018-08-04, 10:55:24",-90,320.24,325.32,28821.6,-1.36587946,-28820.23412054,0,-457.2,O
+Trades,Data,Order,Stocks,USD,U63921102,PLTR,"2018-08-04, 10:58:56",90,317.04,325.32,-28533.6,-0.73705450,27279.336108,-0.000004,745.2,C
+Trades,Data,Order,Stocks,USD,U63921102,PLTR,"2018-08-04, 10:59:06",90,316.250,325.32,-28462.50,-0.73705450,26348.601798,-0,816.30,C;P
+Trades,Data,Order,Stocks,USD,U63921102,PLTR,"2018-08-04, 10:59:19",90,316.6,325.32,-28494,-0.73705450,26337.77948,0.000002,784.8,C
+Trades,Data,Order,Stocks,USD,U63921102,PLTR,"2018-08-04, 10:59:39",5,315.70,325.32,-1578.50,-0.68954450,1489.811642,0,48.10,C
+Trades,Data,Order,Stocks,USD,U63921102,PLTR,"2018-08-04, 10:59:45",175,316.070,325.32,-55312.250,-1.296950376,50658.898082,0,1618.750,C;P
+Trades,Data,Order,Stocks,USD,U63921102,PLTR,"2018-08-04, 11:00:51",180,314.88,325.32,-56678.4,-1.33400610,51737.580016,2.998892,1879.2,C;P
+Trades,Data,Order,Stocks,USD,U63921102,PLTR,"2018-08-04, 11:00:53",180,314.850,325.32,-56673.0,-1.33400610,51964.007268,7.801038,1884.6,C;P
+Trades,Data,Order,Stocks,USD,U63921102,PLTR,"2018-08-04, 11:01:51",180,315.0,325.32,-56700,-0.86600610,53938.733934,84.56268,1857.6,C;P
+Trades,Data,Order,Stocks,USD,U63921102,PLTR,"2018-08-04, 11:09:21",-90,316.8,325.32,28512,-1.12550170,-28510.87449830,0,-766.8,O
+Trades,Data,Order,Stocks,USD,U63921102,PLTR,"2018-08-04, 11:13:37",-90,318,325.32,28620,-1.12772650,-28618.87227350,0,-658.8,O
+Trades,Data,Order,Stocks,USD,U63921102,PLTR,"2018-08-04, 11:23:02",-90,317.695555556,325.32,28592.6,-1.36116206,-28591.23883794,0,-686.2,O;P
+Trades,Data,Order,Stocks,USD,U63921102,PLTR,"2018-08-04, 11:24:52",-90,319.0,325.32,28710,-1.12958050,-28708.87041950,0,-568.8,O
+Trades,Data,Order,Stocks,USD,U63921102,PLTR,"2018-08-04, 11:34:19",90,317.0,325.32,-28530,-0.50305450,26384.015228,20.72808,748.8,C
+Trades,Data,Order,Stocks,USD,U63921102,PLTR,"2018-08-04, 11:56:18",90,316.6,325.32,-28494,-0.50305450,26387.900610,0.649366,784.8,C
+Trades,Data,Order,Stocks,USD,U63921102,PLTR,"2018-08-04, 11:56:18",90,316.6,325.32,-28494,-0.50305450,26514.919402,10.330536,784.8,C
+Trades,Data,Order,Stocks,USD,U63921102,PLTR,"2018-08-04, 11:56:27",90,316,325.32,-28440,-0.50305450,28651.334750,263.778804,838.8,C
+Trades,Data,Order,Stocks,USD,U63921102,PLTR,"2018-08-04, 12:06:00",20,318.4590,325.32,-6369.18,-0.70863450,5812.073064,0,137.22,C;IA
+Trades,Data,Order,Stocks,USD,U63921102,PLTR,"2018-08-04, 12:06:34",-90,318.8,325.32,28692,-1.12920970,-28690.87079030,0,-586.8,O;P
+Trades,Data,Order,Stocks,USD,U63921102,PLTR,"2018-08-04, 12:07:15",-90,319.670,325.32,28770.30,-1.36482268,-28768.93517732,0,-508.50,IM;O;P
+Trades,Data,Order,Stocks,USD,U63921102,PLTR,"2018-08-04, 12:13:40",-90,320.94,325.32,28884.6,-1.36717726,-28883.23282274,0,-394.2,O
+Trades,Data,Order,Stocks,USD,U63921102,PLTR,"2018-08-04, 12:14:25",-90,321.4,325.32,28926,-1.13403010,-28924.86596990,0,-352.8,O
+Trades,Data,Order,Stocks,USD,U63921102,PLTR,"2018-08-04, 12:16:10",-20,320.730,325.32,6414.6,-0.84857526,-6413.75142474,0,-91.8,O;P
+Trades,Data,Order,Stocks,USD,U63921102,PLTR,"2018-08-04, 12:21:02",-90,322.14,325.32,28992.6,-1.36940206,-28991.23059794,0,-286.2,O
+Trades,Data,Order,Stocks,USD,U63921102,PLTR,"2018-08-04, 12:21:57",-90,322.2410,325.32,29001.690,-1.369589314,-29000.320410686,0,-277.110,IA;O
+Trades,Data,Order,Stocks,USD,U63921102,PLTR,"2018-08-04, 12:37:05",-90,323.0010,325.32,29070.090,-1.370998354,-29068.719001646,0,-208.710,IA;O
+Trades,Data,Order,Stocks,USD,U63921102,PLTR,"2018-08-04, 12:41:15",-90,323.870,325.32,29148.30,-1.37260948,-29146.92739052,0,-130.50,O
+Trades,Data,Order,Stocks,USD,U63921102,PLTR,"2018-08-04, 12:52:00",13,325.02,325.32,-4225.26,-0.70579250,3800.223158,0,3.90,C;IM;P
+Trades,Data,Order,Stocks,USD,U63921102,PLTR,"2018-08-04, 12:53:28",-13,324.64,325.32,4220.32,-0.797801092,-4219.522198908,0,-8.84,O
+Trades,Data,Order,Stocks,USD,U63921102,PLTR,"2018-08-04, 12:55:00",13,324.7390,325.32,-4221.6070,-0.70579250,3742.30568,-0,7.5530,C;IA
+Trades,Data,Order,Stocks,USD,U63921102,PLTR,"2018-08-04, 13:03:18",-13,324.870,325.32,4223.310,-0.797862686,-4222.512137314,0,-5.850,O
+Trades,Data,Order,Stocks,USD,U63921102,PLTR,"2018-08-04, 13:22:00",16,324.6,325.32,-5193.6,-0.70701050,4803.975836,-0,11.52,C;IM;P
+Trades,Data,Order,Stocks,USD,U63921102,PLTR,"2018-08-04, 13:31:22",-16,324.310,325.32,5188.96,-0.852143076,-5188.107856924,0,-16.16,O
+Trades,Data,Order,Stocks,USD,U63921102,PLTR,"2018-08-04, 13:39:04",-90,325.450,325.32,29290.50,-1.3755388,-29289.1244612,0,11.70,O
+Trades,Data,Order,Stocks,USD,U63921102,PLTR,"2018-08-04, 13:45:01",14,326.4990,325.32,-4570.986,-0.70619850,4304.112552,-0,-16.506,C;IA
+Trades,Data,Order,Stocks,USD,U63921102,PLTR,"2018-08-04, 13:48:33",-180,327.84,325.32,59011.2,-2.61983682,-59008.58016318,0,453.6,O
+Trades,Data,Order,Stocks,USD,U63921102,PLTR,"2018-08-04, 13:49:41",-180,328.030,325.32,59045.4,-2.62054134,-59042.77945866,0,487.8,O;P
+Trades,Data,Order,Stocks,USD,U63921102,PLTR,"2018-08-04, 13:50:57",-14,327.4750,325.32,4584.650,-0.806102290,-4583.843897710,0,30.170,O
+Trades,Data,Order,Stocks,USD,U63921102,PLTR,"2018-08-04, 13:53:00",19,327.490,325.32,-6222.310,-0.70822850,5898.620006,0,-41.230,C
+Trades,Data,Order,Stocks,USD,U63921102,PLTR,"2018-08-04, 13:55:06",-19,326.88,325.32,6210.72,-0.843579332,-6209.876420668,0,29.64,O
+Trades,Data,Order,Stocks,USD,U63921102,PLTR,"2018-08-04, 14:00:42",-180,328,325.32,59040,-2.15243010,-59037.84756990,0,482.4,O
+Trades,Data,Order,Stocks,USD,U63921102,PLTR,"2018-08-04, 14:06:00",16,327.8190,325.32,-5245.104,-0.70701050,4609.801962,0,-39.984,C;IA
+Trades,Data,Order,Stocks,USD,U63921102,PLTR,"2018-08-04, 14:08:35",-16,327.4,325.32,5238.4,-0.91716154,-5237.48283846,0,33.28,O
+Trades,Data,Order,Stocks,USD,U63921102,PLTR,"2018-08-04, 14:09:00",22,327.1790,325.32,-7197.938,-0.70944650,6252.079228,0,-40.898,C;IA
+Trades,Data,Order,Stocks,USD,U63921102,PLTR,"2018-08-04, 14:13:25",90,325.9190,325.32,-29332.710,-0.73705450,27405.825234,-0.000002,-53.910,C;IA
+Trades,Data,Order,Stocks,USD,U63921102,PLTR,"2018-08-04, 14:17:57",90,325.44,325.32,-29289.6,-0.50305450,25442.711124,0,-10.8,C
+Trades,Data,Order,Stocks,USD,U63921102,PLTR,"2018-08-04, 14:49:20",-90,327.1410,325.32,29442.690,-1.378673914,-29441.311326086,0,163.890,IA;O
+Trades,Data,Order,Stocks,USD,U63921102,PLTR,"2018-08-04, 15:15:39",-22,327.166,325.32,7197.652,-0.866298132,-7196.785701868,0,40.612,O
+Trades,Data,Order,Stocks,USD,U63921102,PLTR,"2018-08-04, 15:27:27",90,325.2,325.32,-29268,-0.50305450,26035.592464,-0,10.8,C
+Trades,Data,Order,Stocks,USD,U63921102,PLTR,"2018-08-04, 15:30:04",180,324.8,325.32,-58464,-0.86600610,52209.591266,-0,93.6,C;P
+Trades,Data,Order,Stocks,USD,U63921102,PLTR,"2018-08-04, 15:30:04",180,324.650,325.32,-58437.0,-1.33400610,49353.665688,0,120.6,C;IM;P
+Trades,Data,Order,Stocks,USD,U63921102,PLTR,"2018-08-04, 15:31:23",180,324.4,325.32,-58392,-0.86600610,51616.437450,-0,165.6,C;P
+Trades,Data,Order,Stocks,USD,U63921102,PLTR,"2018-08-04, 15:34:24",-180,325.0410,325.32,58507.38,-2.609458128,-58504.770541872,0,-50.22,IA;O
+Trades,Data,Order,Stocks,USD,U63921102,PLTR,"2018-08-04, 15:50:15",180,324.710,325.32,-58447.8,-1.33400610,49493.33864,-0.000002,109.8,C;IM;P
+Trades,SubTotal,,Stocks,USD,PLTR,,,-1080,,,173036.1215,-42.084178314,-209424.855034904,299.171957,-2636.6785,
+Trades,Data,Order,Stocks,USD,U63921102,SLV,"2018-08-04, 09:31:01",57,108.030,107.68,-6157.710,-0.72365650,6158.43365650,11.620344,-19.950,O
+Trades,Data,Order,Stocks,USD,U63921102,SLV,"2018-08-04, 09:37:35",-57,108.106491228,107.68,6162.070,-0.872825142,-6170.054,-8.856826,24.310,C;IM;P
+Trades,Data,Order,Stocks,USD,U63921102,SLV,"2018-08-04, 09:39:01",46,108.1990,107.68,-4977.154,-0.71919050,4977.87319050,6.999382,-23.874,IA;O
+Trades,Data,Order,Stocks,USD,U63921102,SLV,"2018-08-04, 09:41:30",-46,108.2610,107.68,4980.006,-0.839718624,-4984.872572,-5.706290,26.726,C;IA
+Trades,Data,Order,Stocks,USD,U63921102,SLV,"2018-08-04, 09:45:00",52,107.950,107.68,-5613.4,-0.72162650,5614.12162650,7.247476,-14.04,O
+Trades,Data,Order,Stocks,USD,U63921102,SLV,"2018-08-04, 09:53:18",-52,108.0210,107.68,5617.092,-0.857618596,-5621.369104,-5.13472,17.732,C;IA
+Trades,Data,Order,Stocks,USD,U63921102,SLV,"2018-08-04, 10:45:00",52,107.370,107.68,-5583.24,-0.72162650,5583.96162650,4.905212,16.12,O
+Trades,Data,Order,Stocks,USD,U63921102,SLV,"2018-08-04, 10:55:21",-52,107.5210,107.68,5591.092,-0.857082996,-5588.866836,1.368076,-8.268,C;IA
+Trades,Data,Order,Stocks,USD,U63921102,SLV,"2018-08-04, 11:10:01",59,107.730,107.68,-6356.070,-0.72446850,6356.79446850,1.400076,-2.950,O
+Trades,Data,Order,Stocks,USD,U63921102,SLV,"2018-08-04, 11:45:52",-59,107.810,107.68,6360.790,-0.878510774,-6358.194544,1.716946,7.670,C
+Trades,Data,Order,Stocks,USD,U63921102,SLV,"2018-08-04, 12:24:00",55,108.076,107.68,-5944.18,-0.92084450,5945.10084450,0.607612,-21.78,O;P
+Trades,Data,Order,Stocks,USD,U63921102,SLV,"2018-08-04, 12:25:41",-55,108.0810,107.68,5944.4550,-0.866750272,-5945.708458,-2.120206,22.0550,C;IA
+Trades,Data,Order,Stocks,USD,U63921102,SLV,"2018-08-04, 12:30:00",60,108.1176,107.68,-6487.056,-0.72487450,6487.78087450,2.120206,-26.256,O
+Trades,Data,Order,Stocks,USD,U63921102,SLV,"2018-08-04, 12:35:06",-60,108.050,107.68,6483.0,-0.88182430,-6489.901084,-7.782908,22.2,C;P
+Trades,Data,Order,Stocks,USD,U63921102,SLV,"2018-08-04, 12:37:00",51,108.010,107.68,-5508.510,-0.72122050,5509.23122050,6.806008,-16.830,O
+Trades,Data,Order,Stocks,USD,U63921102,SLV,"2018-08-04, 12:47:03",-51,108.150,107.68,5515.650,-0.854732890,-5516.037228,-1.241962,23.970,C;P
+Trades,Data,Order,Stocks,USD,U63921102,SLV,"2018-08-04, 13:07:01",55,108.3374,107.68,-5958.5570,-0.72284450,5959.27984450,2.370410,-36.1570,O
+Trades,Data,Order,Stocks,USD,U63921102,SLV,"2018-08-04, 13:13:21",-55,108.330,107.68,5958.150,-0.867032390,-5961.650250,-4.367286,35.750,C
+Trades,Data,Order,Stocks,USD,U63921102,SLV,"2018-08-04, 13:16:00",57,108.3190,107.68,-6174.1830,-0.72365650,6174.90665650,4.367286,-36.4230,IA;O
+Trades,Data,Order,Stocks,USD,U63921102,SLV,"2018-08-04, 13:18:25",-57,108.370,107.68,6177.090,-0.873134554,-6179.273938,-3.057072,39.330,C
+Trades,Data,Order,Stocks,USD,U63921102,SLV,"2018-08-04, 13:19:00",49,108.350,107.68,-5309.150,-0.72040850,5309.87040850,3.02312,-32.830,O
+Trades,Data,Order,Stocks,USD,U63921102,SLV,"2018-08-04, 13:22:41",-49,108.4210,107.68,5312.6290,-0.848958658,-5312.893534,-1.113488,36.3090,C;IA
+Trades,Data,Order,Stocks,USD,U63921102,SLV,"2018-08-04, 13:26:00",48,108.430,107.68,-5204.64,-0.72000250,5205.36000250,1.58724,-36,O;P
+Trades,Data,Order,Stocks,USD,U63921102,SLV,"2018-08-04, 13:26:42",-48,108.3610,107.68,5201.328,-0.845869856,-5206.947242,-6.465116,32.688,C;IA
+Trades,Data,Order,Stocks,USD,U63921102,SLV,"2018-08-04, 13:28:00",40,108.3390,107.68,-4333.56,-0.71675450,4334.27675450,5.768888,-26.36,IA;O
+Trades,Data,Order,Stocks,USD,U63921102,SLV,"2018-08-04, 13:45:17",-40,108.330,107.68,4333.2,-0.82161842,-4340.045644,-7.66726,26,C
+Trades,Data,Order,Stocks,USD,U63921102,SLV,"2018-08-04, 14:04:01",62,108.070,107.68,-6700.34,-0.72568650,6701.06568650,8.363486,-24.18,O
+Trades,Data,Order,Stocks,USD,U63921102,SLV,"2018-08-04, 14:07:40",-62,108.027419354,107.68,6697.70,-0.88143912,-6709.429172,-12.610610,21.54,C;P
+Trades,Data,Order,Stocks,USD,U63921102,SLV,"2018-08-04, 14:09:01",53,107.970,107.68,-5722.410,-0.72203250,5723.13203250,11.63764,-15.370,IM;O;P
+Trades,Data,Order,Stocks,USD,U63921102,SLV,"2018-08-04, 14:18:13",-53,107.970,107.68,5722.410,-0.860584146,-5734.769674,-13.220262,15.370,C
+Trades,Data,Order,Stocks,USD,U63921102,SLV,"2018-08-04, 14:18:13",-53,107.950,107.68,5721.350,-0.860562310,-5720.489437690,0,14.310,O
+Trades,Data,Order,Stocks,USD,U63921102,SLV,"2018-08-04, 14:20:42",53,107.970,107.68,-5722.410,-0.72203250,5720.489438,-2.642594,-15.370,C;P
+Trades,Data,Order,Stocks,USD,U63921102,SLV,"2018-08-04, 14:32:01",51,107.930,107.68,-5504.430,-0.72122050,5505.15122050,12.322718,-12.750,O;P
+Trades,Data,Order,Stocks,USD,U63921102,SLV,"2018-08-04, 15:22:26",-51,107.880862746,107.68,5501.924,-0.896450134,-5517.473936,-16.446384,10.244,C;IM;P
+Trades,SubTotal,,Stocks,USD,SLV,,,0,,,11.468,-13.568429841,-45.573550845,-2.100429,11.468,
+Trades,Data,Order,Stocks,USD,U63921102,TSLA,"2018-08-04, 09:30:00",5,648.70,654.70,-3243.50,-0.71754450,3244.21754450,7.870546,30,O
+Trades,Data,Order,Stocks,USD,U63921102,TSLA,"2018-08-04, 09:31:33",-5,650,654.70,3250,-0.77144450,-3252.088090,-2.859536,-23.50,C
+Trades,Data,Order,Stocks,USD,U63921102,TSLA,"2018-08-04, 11:34:01",6,647.310,654.70,-3883.86,-0.70295050,3884.56295050,11.03278,44.34,O
+Trades,Data,Order,Stocks,USD,U63921102,TSLA,"2018-08-04, 11:42:06",-6,648.06,654.70,3888.36,-0.785390716,-3895.595730,-8.02112,-39.84,C
+Trades,Data,Order,Stocks,USD,U63921102,TSLA,"2018-08-04, 13:53:17",8,651.56,654.70,-5212.48,-0.70376250,5213.18376250,8.433998,25.12,O
+Trades,Data,Order,Stocks,USD,U63921102,TSLA,"2018-08-04, 14:00:03",-8,651.04,654.70,5208.32,-0.862173892,-5221.61776,-14.159934,-29.28,C
+Trades,Data,Order,Stocks,USD,U63921102,TSLA,"2018-08-04, 14:00:05",-8,650.904,654.70,5207.232,-0.81415148,-5206.41784852,0.493598,-30.368,O
+Trades,Data,Order,Stocks,USD,U63921102,TSLA,"2018-08-04, 14:03:21",8,650.8390,654.70,-5206.712,-0.70376250,5205.924252,-1.491512,30.888,C;IA
+Trades,SubTotal,,Stocks,USD,TSLA,,,0,,,3.68,-3.030590294,-13.91545951,0.64941,3.68,
+Trades,Data,Order,Stocks,USD,U63921102,USO,"2018-08-04, 09:30:00",34,234,231.56,-7956,-0.81631850,7956.81631850,32.655456,-82.96,O
+Trades,Data,Order,Stocks,USD,U63921102,USO,"2018-08-04, 10:52:11",-34,234.12,231.56,7960.08,-0.891556148,-7989.471772,-30.283326,87.04,C;P
+Trades,Data,Order,Stocks,USD,U63921102,USO,"2018-08-04, 11:16:00",21,234.2390,231.56,-4919.0190,-0.70904050,4919.72804050,20.009698,-56.2590,IA;O
+Trades,Data,Order,Stocks,USD,U63921102,USO,"2018-08-04, 11:38:33",-21,230.670,231.56,4844.070,-0.817018342,-4939.73774,-96.484758,-18.690,C;IM;P
+Trades,Data,Order,Stocks,USD,U63921102,USO,"2018-08-04, 11:50:00",21,231.44,231.56,-4860.24,-0.70904050,4860.94904050,64.856466,2.52,O
+Trades,Data,Order,Stocks,USD,U63921102,USO,"2018-08-04, 12:07:29",-21,231.790476190,231.56,4867.6,-0.88350306,-4925.805510,-59.089008,4.84,C;P
+Trades,Data,Order,Stocks,USD,U63921102,USO,"2018-08-04, 13:02:00",24,232.24,231.56,-5573.76,-0.71025850,5574.47025850,74.21078,-16.32,O
+Trades,Data,Order,Stocks,USD,U63921102,USO,"2018-08-04, 13:06:00",-24,232.0224,231.56,5568.5376,-0.834330374,-5648.68104,-80.977770,11.0976,C
+Trades,Data,Order,Stocks,USD,U63921102,USO,"2018-08-04, 13:06:00",-24,232.0226,231.56,5568.5424,-0.834330474,-5567.708069526,11.411090,11.1024,O
+Trades,Data,Order,Stocks,USD,U63921102,USO,"2018-08-04, 13:07:00",8,232.2590,231.56,-1858.072,-0.70376250,1858.77576250,37.174890,-5.592,IA;O
+Trades,Data,Order,Stocks,USD,U63921102,USO,"2018-08-04, 13:07:00",24,232.24,231.56,-5573.76,-0.71025850,5556.296978,-18.17328,-16.32,C
+Trades,Data,Order,Stocks,USD,U63921102,USO,"2018-08-04, 13:09:00",-8,232.06,231.56,1856.48,-0.745125988,-1895.950656,-40.21578,4,C
+Trades,Data,Order,Stocks,USD,U63921102,USO,"2018-08-04, 13:11:01",27,231.930,231.56,-6262.110,-0.71147650,6262.82147650,96.331968,-9.990,O
+Trades,Data,Order,Stocks,USD,U63921102,USO,"2018-08-04, 13:31:37",-27,231.62,231.56,6253.74,-0.850833544,-6359.153452,-106.264284,1.62,C;IA
+Trades,Data,Order,Stocks,USD,U63921102,USO,"2018-08-04, 14:04:01",36,231.750,231.56,-8343.0,-0.71513050,8343.71513050,120.927782,-6.84,O
+Trades,Data,Order,Stocks,USD,U63921102,USO,"2018-08-04, 14:06:24",-36,231.6308,231.56,8338.7088,-0.900947902,-8464.642904,-126.835058,2.5488,C
+Trades,Data,Order,Stocks,USD,U63921102,USO,"2018-08-04, 14:06:26",-36,231.590,231.56,8337.24,-0.900917644,-8336.339082356,18.17328,1.08,O;P
+Trades,Data,Order,Stocks,USD,U63921102,USO,"2018-08-04, 14:07:00",26,231.353846154,231.56,-6015.2,-0.86707050,6006.433492,-9.63358,5.36,C;P
+Trades,Data,Order,Stocks,USD,U63921102,USO,"2018-08-04, 14:13:00",10,231.8,231.56,-2318,-0.70057450,2311.732312,-6.96826,-2.4,C
+Trades,Data,Order,Stocks,USD,U63921102,USO,"2018-08-04, 14:13:01",15,231.8,231.56,-3477.0,-0.70060450,3477.70060450,79.559536,-3.6,O
+Trades,Data,Order,Stocks,USD,U63921102,USO,"2018-08-04, 14:13:02",-26,231.72,231.56,6024.72,-0.845319732,-6106.118878248,-74.785214,4.16,C;O;P
+Trades,Data,Order,Stocks,USD,U63921102,USO,"2018-08-04, 14:15:01",11,231.54,231.56,-2546.94,-0.70498050,2541.399756,-6.245224,0.22,C
+Trades,Data,Order,Stocks,USD,U63921102,USO,"2018-08-04, 14:15:01",14,231.550,231.56,-3241.70,-0.70619850,3242.40619850,44.608228,0.14,O
+Trades,Data,Order,Stocks,USD,U63921102,USO,"2018-08-04, 14:16:23",-14,231.42,231.56,3239.88,-0.778400028,-3287.014430,-47.912830,-1.96,C
+Trades,Data,Order,Stocks,USD,U63921102,USO,"2018-08-04, 14:19:00",30,231.14,231.56,-6934.2,-0.71269450,6934.91269450,117.780356,12.6,O
+Trades,Data,Order,Stocks,USD,U63921102,USO,"2018-08-04, 14:22:44",-30,230.90,231.56,6927.0,-0.86709070,-6926.13290930,6.816472,-19.8,O;P
+Trades,Data,Order,Stocks,USD,U63921102,USO,"2018-08-04, 14:22:44",-30,230.92,231.56,6927.6,-0.86710306,-6926.73289694,10.04578,-19.2,O;P
+Trades,Data,Order,Stocks,USD,U63921102,USO,"2018-08-04, 14:22:44",-30,231.10,231.56,6933.0,-0.86721430,-7052.693050,-120.560270,-13.8,C
+Trades,Data,Order,Stocks,USD,U63921102,USO,"2018-08-04, 14:22:44",-30,230.92,231.56,6927.6,-0.86710306,-6926.73289694,0,-19.2,O
+Trades,Data,Order,Stocks,USD,U63921102,USO,"2018-08-04, 14:24:01",30,231.10,231.56,-6933.0,-0.77269450,6919.316438,-14.456258,13.8,C
+Trades,Data,Order,Stocks,USD,U63921102,USO,"2018-08-04, 14:31:32",60,231.376666666,231.56,-13882.6,-0.70487450,13843.420016,-39.88486,11.0,C;P
+Trades,Data,Order,Stocks,USD,U63921102,USO,"2018-08-04, 15:02:01",25,231.52,231.56,-5788,-0.71066450,5788.71066450,110.471426,1.0,O
+Trades,Data,Order,Stocks,USD,U63921102,USO,"2018-08-04, 15:06:42",-25,231.830,231.56,5795.750,-0.989806950,-5899.182086,-104.421896,6.750,C;P
+Trades,Data,Order,Stocks,USD,U63921102,USO,"2018-08-04, 15:13:00",25,231.76,231.56,-5794,-0.71346450,5794.71346450,89.620716,-5.0,O;P
+Trades,Data,Order,Stocks,USD,U63921102,USO,"2018-08-04, 15:18:04",-25,231.74,231.56,5793.50,-0.9897606,-5884.33418,-91.82394,4.50,C
+Trades,SubTotal,,Stocks,USD,USO,,,0,,,-56.2761,-13.904734453,-471.056453655,-70.180836,-56.2761,
+Trades,Data,Order,Stocks,USD,U63921102,W,"2018-08-04, 09:33:06",-144,223.26,232.16,32149.44,-2.073643344,-32147.366356656,0,-1281.6,O
+Trades,Data,Order,Stocks,USD,U63921102,W,"2018-08-04, 09:43:48",-72,226,232.16,16272,-0.92022970,-16271.07977030,0,-443.52,O;P
+Trades,Data,Order,Stocks,USD,U63921102,W,"2018-08-04, 09:54:31",-72,226.8,232.16,16329.6,-0.92141626,-16328.67858374,0,-385.92,O
+Trades,Data,Order,Stocks,USD,U63921102,W,"2018-08-04, 10:14:41",-72,227.0,232.16,16344,-0.92171290,-16343.07828710,0,-371.52,O
+Trades,Data,Order,Stocks,USD,U63921102,W,"2018-08-04, 10:19:05",90,224.4,232.16,-20196,-0.52105450,20092.103972,0,698.4,C
+Trades,Data,Order,Stocks,USD,U63921102,W,"2018-08-04, 10:25:04",-180,228.6,232.16,41148,-1.81985490,-41146.18014510,0,-640.8,O
+Trades,Data,Order,Stocks,USD,U63921102,W,"2018-08-04, 10:27:00",-180,231.34,232.16,41641.2,-2.26201482,-41638.93798518,0,-147.6,O
+Trades,Data,Order,Stocks,USD,U63921102,W,"2018-08-04, 10:37:26",180,228.4,232.16,-41112,-0.90200610,40489.317428,0,676.8,C
+Trades,Data,Order,Stocks,USD,U63921102,W,"2018-08-04, 10:37:54",180,227.30,232.16,-40914,-0.90200610,40569.688766,92.511256,874.8,C
+Trades,Data,Order,Stocks,USD,U63921102,W,"2018-08-04, 10:56:27",-90,229.210,232.16,20628.90,-0.98110984,-20627.91889016,0,-265.50,O
+Trades,Data,Order,Stocks,USD,U63921102,W,"2018-08-04, 11:00:28",180,227.30,232.16,-40914,-0.90200610,41146.53634,331.814018,874.8,C
+Trades,Data,Order,Stocks,USD,U63921102,W,"2018-08-04, 11:16:26",-90,228.6,232.16,20574,-0.97997890,-20573.02002110,0,-320.4,O;P
+Trades,Data,Order,Stocks,USD,U63921102,W,"2018-08-04, 11:16:38",-90,229.2,232.16,20628,-0.98109130,-20627.01890870,0,-266.4,O
+Trades,Data,Order,Stocks,USD,U63921102,W,"2018-08-04, 11:30:28",-90,229.84,232.16,20685.6,-1.73827786,-20683.86172214,0,-208.8,O
+Trades,Data,Order,Stocks,USD,U63921102,W,"2018-08-04, 11:35:01",-90,230.8,232.16,20772,-0.98405770,-20771.01594230,0,-122.4,O
+Trades,Data,Order,Stocks,USD,U63921102,W,"2018-08-04, 11:36:07",-90,232.02,232.16,20881.8,-1.74231958,-20880.05768042,0,-12.6,O
+Trades,Data,Order,Stocks,USD,U63921102,W,"2018-08-04, 11:36:50",-90,232.018888888,232.16,20881.70,-1.74231752,-20879.95768248,0,-12.70,O;P
+Trades,Data,Order,Stocks,USD,U63921102,W,"2018-08-04, 12:02:48",-90,232.2010,232.16,20898.090,-1.202655154,-20896.887344846,0,3.690,IA;O
+Trades,Data,Order,Stocks,USD,U63921102,W,"2018-08-04, 12:10:09",-90,233.0,232.16,20970,-0.98813650,-20969.01186350,0,75.6,O;P
+Trades,Data,Order,Stocks,USD,U63921102,W,"2018-08-04, 12:37:28",-90,234.70,232.16,21123.0,-0.99128830,-21122.00871170,0,228.6,O
+Trades,Data,Order,Stocks,USD,U63921102,W,"2018-08-04, 12:37:48",-90,234.70,232.16,21123.0,-1.17128830,-21121.82871170,0,228.6,O
+Trades,Data,Order,Stocks,USD,U63921102,W,"2018-08-04, 12:54:07",-90,235.66,232.16,21209.4,-1.20906814,-21208.19093186,0,315.0,O
+Trades,Data,Order,Stocks,USD,U63921102,W,"2018-08-04, 12:55:31",-90,236.48,232.16,21283.2,-1.21058842,-21281.98941158,0,388.8,O
+Trades,Data,Order,Stocks,USD,U63921102,W,"2018-08-04, 12:55:58",-90,236.6,232.16,21294,-0.99481090,-21293.00518910,0,399.6,O
+Trades,Data,Order,Stocks,USD,U63921102,W,"2018-08-04, 13:01:54",-90,236.030,232.16,21242.70,-1.20975412,-21241.49024588,0,348.30,O
+Trades,Data,Order,Stocks,USD,U63921102,W,"2018-08-04, 13:21:20",90,234.2,232.16,-21078,-0.52105450,20411.948470,0,-183.6,C;P
+Trades,Data,Order,Stocks,USD,U63921102,W,"2018-08-04, 13:24:58",90,233.6,232.16,-21024,-0.52105450,20527.739204,0,-129.6,C
+Trades,Data,Order,Stocks,USD,U63921102,W,"2018-08-04, 13:26:13",180,233.010,232.16,-41941.8,-1.33400610,40036.684492,-0,-153.0,C;P
+Trades,Data,Order,Stocks,USD,U63921102,W,"2018-08-04, 13:26:20",180,233.0,232.16,-41940,-0.90200610,39548.428152,0,-151.2,C
+Trades,Data,Order,Stocks,USD,U63921102,W,"2018-08-04, 13:27:36",180,233.0,232.16,-41940,-0.90200610,39367.541510,-0,-151.2,C
+Trades,Data,Order,Stocks,USD,U63921102,W,"2018-08-04, 14:25:41",90,232.92,232.16,-20962.8,-0.73705450,19454.900972,-0,-68.4,C
+Trades,Data,Order,Stocks,USD,U63921102,W,"2018-08-04, 14:26:02",90,232.78,232.16,-20950.2,-0.64105450,19837.637736,0,-55.8,C;P
+Trades,Data,Order,Stocks,USD,U63921102,W,"2018-08-04, 14:29:12",90,232.30,232.16,-20907.0,-0.52105450,19613.372630,0,-12.6,C
+Trades,Data,Order,Stocks,USD,U63921102,W,"2018-08-04, 14:31:59",180,231.8,232.16,-41724,-0.90200610,39922.667898,0,64.8,C
+Trades,Data,Order,Stocks,USD,U63921102,W,"2018-08-04, 15:09:19",90,231.2,232.16,-20808,-0.52105450,20287.711990,-0,86.4,C
+Trades,Data,Order,Stocks,USD,U63921102,W,"2018-08-04, 15:10:46",90,230.4,232.16,-20736,-0.52105450,20485.048506,-251.472548,158.4,C
+Trades,Data,Order,Stocks,USD,U63921102,W,"2018-08-04, 15:59:13",-45,232.030,232.16,10441.350,-0.951426310,-10440.398573690,138.053126,-5.850,O
+Trades,SubTotal,,Stocks,USD,W,,,-135,,,15686.59,-19.623759734,-23350.827446616,155.452926,15.79,
+Trades,Data,Order,Stocks,USD,U63921102,XLK,"2018-08-04, 09:31:01",11,365.16,373.8,-4016.76,-0.70498050,4017.46498050,16.271102,95.04,O
+Trades,Data,Order,Stocks,USD,U63921102,XLK,"2018-08-04, 09:32:24",-11,365.670,373.8,4022.370,-0.792131322,-4033.736082,-12.158212,-89.430,C
+Trades,Data,Order,Stocks,USD,U63921102,XLK,"2018-08-04, 11:39:00",9,371.770,373.8,-3345.930,-0.70416850,3346.63416850,10.245736,18.270,O;P
+Trades,Data,Order,Stocks,USD,U63921102,XLK,"2018-08-04, 11:53:34",-9,371.92,373.8,3347.28,-0.776632468,-3356.879904,-10.37654,-16.92,C
+Trades,Data,Order,Stocks,USD,U63921102,XLK,"2018-08-04, 11:53:36",-9,371.8810,373.8,3346.9290,-0.776625238,-3346.152374762,0,-17.2710,IA;O
+Trades,Data,Order,Stocks,USD,U63921102,XLK,"2018-08-04, 11:57:38",9,371.82,373.8,-3346.38,-0.70416850,3346.152374,-0.931794,17.82,C
+Trades,Data,Order,Stocks,USD,U63921102,XLK,"2018-08-04, 12:19:00",20,372.22,373.8,-7444.4,-0.70863450,7445.10863450,13.432238,31.6,O
+Trades,Data,Order,Stocks,USD,U63921102,XLK,"2018-08-04, 12:25:22",-20,372.372,373.8,7447.44,-0.869851764,-7458.540874,-11.970724,-28.56,C
+Trades,SubTotal,,Stocks,USD,XLK,,,0,,,5.2745,-3.018596396,-19.974538631,2.255903,5.2745,
+Trades,Total,,Stocks,USD,,,,,,,190184.5255,-201.363540677,-235786.476216243,1776.783287,-1159.0745, 
+Trades,Header,DataDiscriminator,Asset Category,Currency,Account,Symbol,Date/Time,Quantity,T. Price,C. Price,Notional Value,Comm/Fee,Basis,Realized P/L,MTM P/L,Code
+Trades,Data,Order,Futures,USD,U63921102,MNQU6,"2018-08-03, 19:06:14",30,57881.033333334,59727.0,-3472862,-36.6,3472898.6,0,110758,O;P
+Trades,Data,Order,Futures,USD,U63921102,MNQU6,"2018-08-03, 19:12:46",-30,57871.933333334,59727.0,3472316,-36.6,-3472898.6,-619.2,-111304,C;P
+Trades,Data,Order,Futures,USD,U63921102,MNQU6,"2018-08-03, 20:06:22",30,57918.733333334,59727.0,-3475124,-36.6,3475160.6,0,108496,O;P
+Trades,Data,Order,Futures,USD,U63921102,MNQU6,"2018-08-03, 20:17:14",-30,57824.016666666,59727.0,3469441.0,-36.6,-3475160.6,-5756.2,-114179.0,C;P
+Trades,Data,Order,Futures,USD,U63921102,MNQU6,"2018-08-03, 20:17:21",-30,57826.916666666,59727.0,3469615.0,-36.6,-3469578.4,0,-114005.0,O;P
+Trades,Data,Order,Futures,USD,U63921102,MNQU6,"2018-08-03, 22:00:22",-2,58072.50,59727.0,232290,-2.44,-232287.56,0,-6618,O
+Trades,Data,Order,Futures,USD,U63921102,MNQU6,"2018-08-03, 22:03:31",1,58043.0,59727.0,-116086,-1.22,115653.78,-433.44,3368,C
+Trades,Data,Order,Futures,USD,U63921102,MNQU6,"2018-08-03, 22:04:02",1,58032,59727.0,-116064,-1.22,115653.78,-411.44,3390,C
+Trades,Data,Order,Futures,USD,U63921102,MNQU6,"2018-08-04, 09:34:28",-2,58723.50,59727.0,234894,-2.44,-234891.56,0,-4014,O
+Trades,Data,Order,Futures,USD,U63921102,MNQU6,"2018-08-04, 09:34:55",168,58766.735119048,59727.0,-19745623.0,-204.96,19219969.0,-55702.08,322649.0,C;O;P
+Trades,Data,Order,Futures,USD,U63921102,MNQU6,"2018-08-04, 09:41:12",2,58854,59727.0,-235416,-2.44,235418.44,0,3492,O
+Trades,Data,Order,Futures,USD,U63921102,MNQU6,"2018-08-04, 09:54:27",-2,58966.250,59727.0,235865.0,-2.44,-235078.44,784.12,-3043.0,C;P
+Trades,Data,Order,Futures,USD,U63921102,MNQU6,"2018-08-04, 09:55:28",-2,58966,59727.0,235864,-2.44,-235078.44,783.12,-3044,C
+Trades,Data,Order,Futures,USD,U63921102,MNQU6,"2018-08-04, 09:56:23",1,58890,59727.0,-117780,-1.22,117781.22,0,1674,O
+Trades,Data,Order,Futures,USD,U63921102,MNQU6,"2018-08-04, 09:56:33",1,58867.0,59727.0,-117734,-1.22,117735.22,0,1720,O
+Trades,Data,Order,Futures,USD,U63921102,MNQU6,"2018-08-04, 09:56:45",30,58862.833333334,59727.0,-3531770,-36.6,3531806.6,0,51850,O;P
+Trades,Data,Order,Futures,USD,U63921102,MNQU6,"2018-08-04, 09:57:41",-10,58874.90,59727.0,1177498,-12.2,-1175296.2,2189.6,-17042,C;P
+Trades,Data,Order,Futures,USD,U63921102,MNQU6,"2018-08-04, 10:00:53",2,58902.250,59727.0,-235609.0,-2.44,235611.44,0,3299.0,O;P
+Trades,Data,Order,Futures,USD,U63921102,MNQU6,"2018-08-04, 10:07:46",10,59054.550,59727.0,-1181091.0,-12.2,1181103.2,0,13449.0,O;P
+Trades,Data,Order,Futures,USD,U63921102,MNQU6,"2018-08-04, 10:17:16",-2,59028.50,59727.0,236114,-2.44,-235066.44,1045.12,-2794,C
+Trades,Data,Order,Futures,USD,U63921102,MNQU6,"2018-08-04, 10:19:37",-168,59003.05654762,59727.0,19825027.0,-204.96,-19523612.52,65201.96,-243245.0,C;O;P
+Trades,Data,Order,Futures,USD,U63921102,MNQU6,"2018-08-04, 10:20:56",1,59017.50,59727.0,-118035.0,-1.22,118003.78,-32.44,1419.0,C
+Trades,Data,Order,Futures,USD,U63921102,MNQU6,"2018-08-04, 10:22:30",1,59029.50,59727.0,-118059.0,-1.22,118003.78,-56.44,1395.0,C
+Trades,Data,Order,Futures,USD,U63921102,MNQU6,"2018-08-04, 10:26:36",168,59078.785714286,59727.0,-19850472,-204.96,19850676.96,0,217800,O;P
+Trades,Data,Order,Futures,USD,U63921102,MNQU6,"2018-08-04, 10:31:33",-2,59087.0,59727.0,236348,-2.44,-236306.44,39.12,-2560,C
+Trades,Data,Order,Futures,USD,U63921102,MNQU6,"2018-08-04, 10:38:20",1,59158.50,59727.0,-118317.0,-1.22,118318.22,0,1137.0,O
+Trades,Data,Order,Futures,USD,U63921102,MNQU6,"2018-08-04, 11:03:15",1,59161.50,59727.0,-118323.0,-1.22,118324.22,0,1131.0,O
+Trades,Data,Order,Futures,USD,U63921102,MNQU6,"2018-08-04, 11:11:35",-168,59187.0,59727.0,19886832,-204.96,-19851012.959999998,35614.08,-181440,C;P
+Trades,Data,Order,Futures,USD,U63921102,MNQU6,"2018-08-04, 11:14:17",168,59241.523809524,59727.0,-19905152,-204.96,19905356.96,0,163120,O;P
+Trades,Data,Order,Futures,USD,U63921102,MNQU6,"2018-08-04, 11:18:17",-168,59240.294642858,59727.0,19904739.0,-204.96,-19905356.96,-822.92,-163533.0,C;P
+Trades,Data,Order,Futures,USD,U63921102,MNQU6,"2018-08-04, 11:27:32",-2,59281.0,59727.0,237124,-2.44,-237121.56,0,-1784,O
+Trades,Data,Order,Futures,USD,U63921102,MNQU6,"2018-08-04, 11:33:08",10,59271.550,59727.0,-1185431.0,-12.2,355666.78,33.12,9109.0,C;O;P
+Trades,Data,Order,Futures,USD,U63921102,MNQU6,"2018-08-04, 11:34:47",-10,59254.550,59727.0,1185091.0,-12.2,-1066863.54,-292.52,-9449.0,C;O;P
+Trades,Data,Order,Futures,USD,U63921102,MNQU6,"2018-08-04, 11:38:33",2,59340.50,59727.0,-237362,-2.44,237016.56,-347.88,1546,C
+Trades,Data,Order,Futures,USD,U63921102,MNQU6,"2018-08-04, 11:40:58",-2,59329.0,59727.0,237316,-2.44,-237313.56,0,-1592,O
+Trades,Data,Order,Futures,USD,U63921102,MNQU6,"2018-08-04, 11:44:35",2,59347.50,59727.0,-237390,-2.44,237313.56,-78.88,1518,C
+Trades,Data,Order,Futures,USD,U63921102,MNQU6,"2018-08-04, 11:48:04",2,59380.250,59727.0,-237521.0,-2.44,237523.44,0,1387.0,O;P
+Trades,Data,Order,Futures,USD,U63921102,MNQU6,"2018-08-04, 11:54:18",-2,59349.0,59727.0,237396,-2.44,-237523.44,-129.88,-1512,C
+Trades,Data,Order,Futures,USD,U63921102,MNQU6,"2018-08-04, 11:55:05",-2,59346,59727.0,237384,-2.44,-237381.56,0,-1524,O
+Trades,Data,Order,Futures,USD,U63921102,MNQU6,"2018-08-04, 12:05:37",1,59395.50,59727.0,-118791.0,-1.22,118690.78,-101.44,663.0,C
+Trades,Data,Order,Futures,USD,U63921102,MNQU6,"2018-08-04, 12:10:13",-2,59349.0,59727.0,237396,-2.44,-237393.56,0,-1512,O
+Trades,Data,Order,Futures,USD,U63921102,MNQU6,"2018-08-04, 12:16:27",3,59376,59727.0,-356256,-3.66,356084.34,-175.32,2106,C
+Trades,Data,Order,Futures,USD,U63921102,MNQU6,"2018-08-04, 12:17:15",2,59376,59727.0,-237504,-2.44,237506.44,0,1404,O
+Trades,Data,Order,Futures,USD,U63921102,MNQU6,"2018-08-04, 12:37:46",-1,59454,59727.0,118908,-1.22,-118753.22,153.56,-546,C
+Trades,Data,Order,Futures,USD,U63921102,MNQU6,"2018-08-04, 13:02:21",-1,59520.50,59727.0,119041.0,-1.22,-118753.22,286.56,-413.0,C
+Trades,Data,Order,Futures,USD,U63921102,MNQU6,"2018-08-04, 13:16:40",-2,59579.50,59727.0,238318,-2.44,-238315.56,0,-590,O
+Trades,Data,Order,Futures,USD,U63921102,MNQU6,"2018-08-04, 13:17:47",2,59600.50,59727.0,-238402,-2.44,238315.56,-88.88,506,C
+Trades,Data,Order,Futures,USD,U63921102,MNQU6,"2018-08-04, 13:24:54",2,59609.50,59727.0,-238438,-2.44,238440.44,0,470,O
+Trades,Data,Order,Futures,USD,U63921102,MNQU6,"2018-08-04, 13:38:54",-1,59690,59727.0,119380,-1.22,-119220.22,158.56,-74,C
+Trades,Data,Order,Futures,USD,U63921102,MNQU6,"2018-08-04, 13:46:27",-1,59756,59727.0,119512,-1.22,-119220.22,290.56,58,C
+Trades,Data,Order,Futures,USD,U63921102,MNQU6,"2018-08-04, 13:51:19",-2,59699.50,59727.0,238798,-2.44,-238795.56,0,-110,O
+Trades,Data,Order,Futures,USD,U63921102,MNQU6,"2018-08-04, 13:51:46",2,59701.250,59727.0,-238805.0,-2.44,238795.56,-11.88,103.0,C;P
+Trades,Data,Order,Futures,USD,U63921102,MNQU6,"2018-08-04, 13:55:25",-2,59670.250,59727.0,238681.0,-2.44,-238678.56,0,-227.0,O;P
+Trades,Data,Order,Futures,USD,U63921102,MNQU6,"2018-08-04, 13:58:06",2,59727.50,59727.0,-238910,-2.44,238678.56,-233.88,-2,C
+Trades,Data,Order,Futures,USD,U63921102,MNQU6,"2018-08-04, 14:00:06",-2,59664,59727.0,238656,-2.44,-238653.56,0,-252,O
+Trades,Data,Order,Futures,USD,U63921102,MNQU6,"2018-08-04, 14:02:04",2,59696,59727.0,-238784,-2.44,238653.56,-132.88,124,C
+Trades,Data,Order,Futures,USD,U63921102,MNQU6,"2018-08-04, 14:04:26",-2,59660,59727.0,238640,-2.44,-238637.56,0,-268,O
+Trades,Data,Order,Futures,USD,U63921102,MNQU6,"2018-08-04, 14:13:02",2,59676,59727.0,-238704,-2.44,238637.56,-68.88,204,C
+Trades,Data,Order,Futures,USD,U63921102,MNQU6,"2018-08-04, 14:13:29",2,59682.50,59727.0,-238730,-2.44,238732.44,0,178,O
+Trades,Data,Order,Futures,USD,U63921102,MNQU6,"2018-08-04, 14:21:48",-1,59734,59727.0,119468,-1.22,-119366.22,100.56,14,C
+Trades,Data,Order,Futures,USD,U63921102,MNQU6,"2018-08-04, 14:34:47",-1,59741.0,59727.0,119482,-1.22,-119366.22,114.56,28,C
+Trades,Data,Order,Futures,USD,U63921102,MNQU6,"2018-08-04, 14:38:21",-2,59723.0,59727.0,238892,-2.44,-238889.56,0,-16,O
+Trades,Data,Order,Futures,USD,U63921102,MNQU6,"2018-08-04, 14:46:08",2,59753.0,59727.0,-239012,-2.44,238889.56,-124.88,-104,C
+Trades,Data,Order,Futures,USD,U63921102,MNQU6,"2018-08-04, 14:48:59",2,59778.50,59727.0,-239114,-2.44,239116.44,0,-206,O
+Trades,Data,Order,Futures,USD,U63921102,MNQU6,"2018-08-04, 15:01:18",-2,59835.750,59727.0,239343.0,-2.44,-239116.44,224.12,435.0,C;P
+Trades,Data,Order,Futures,USD,U63921102,MNQU6,"2018-08-04, 15:25:41",-2,59829.250,59727.0,239317.0,-2.44,-239314.56,0,409.0,O;P
+Trades,Data,Order,Futures,USD,U63921102,MNQU6,"2018-08-04, 15:26:50",1,59818,59727.0,-119636,-1.22,119657.78,20.56,-182,C
+Trades,Data,Order,Futures,USD,U63921102,MNQU6,"2018-08-04, 15:28:26",1,59801.50,59727.0,-119603.0,-1.22,119656.78,52.56,-149.0,C
+Trades,SubTotal,,Futures,USD,MNQU6,,,0,,,21538,-802.76,-472725.539999999,20735.24,21538,
+Trades,Total,,Futures,USD,,,,,,,21538,-802.76,-472725.539999999,20735.24,21538, 
+Interest Accruals,Header,Currency,Field Name,Field Value
+Interest Accruals,Data,Base Currency Summary,Starting Accrual Balance,2172.0569618
+Interest Accruals,Data,Base Currency Summary,Interest Accrued,80.3339438
+Interest Accruals,Data,Base Currency Summary,Accrual Reversal,0
+Interest Accruals,Data,Base Currency Summary,FX Translation,-0.0117278
+Interest Accruals,Data,Base Currency Summary,Ending Accrual Balance,2252.3791778
+Interest Accruals,Data,AUD,Starting Accrual Balance,-16.22
+Interest Accruals,Data,AUD,Interest Accrued,-1.74
+Interest Accruals,Data,AUD,Accrual Reversal,0
+Interest Accruals,Data,AUD,Ending Accrual Balance,-17.96
+Interest Accruals,Data,AUD,Ending Accrual Balance in USD,-12.6551548
+Interest Accruals,Data,CAD,Starting Accrual Balance,-13.33
+Interest Accruals,Data,CAD,Interest Accrued,0
+Interest Accruals,Data,CAD,Accrual Reversal,0
+Interest Accruals,Data,CAD,Ending Accrual Balance,-13.33
+Interest Accruals,Data,CAD,Ending Accrual Balance in USD,-9.4794962
+Interest Accruals,Data,GBP,Starting Accrual Balance,-4.63
+Interest Accruals,Data,GBP,Interest Accrued,0
+Interest Accruals,Data,GBP,Accrual Reversal,0
+Interest Accruals,Data,GBP,Ending Accrual Balance,-4.63
+Interest Accruals,Data,GBP,Ending Accrual Balance in USD,-6.228276
+Interest Accruals,Data,JPY,Starting Accrual Balance,-2664
+Interest Accruals,Data,JPY,Interest Accrued,0
+Interest Accruals,Data,JPY,Accrual Reversal,0
+Interest Accruals,Data,JPY,Ending Accrual Balance,-2664
+Interest Accruals,Data,JPY,Ending Accrual Balance in USD,-16.8878952
+Interest Accruals,Data,USD,Starting Accrual Balance,2216.07
+Interest Accruals,Data,USD,Interest Accrued,81.56
+Interest Accruals,Data,USD,Accrual Reversal,0
+Interest Accruals,Data,USD,Ending Accrual Balance,2297.63
+Financial Instrument Information,Header,Asset Category,Symbol,Description,Conid,Security ID,Underlying,Listing Exch,Multiplier,Type,Code
+Financial Instrument Information,Data,Stocks,AAPL,APPLE INC,265598,US0378331005,AAPL,NASDAQ,1,COMMON,
+Financial Instrument Information,Data,Stocks,AHCO,ADAPTHEALTH CORP,391048323,US00653Q1022,AHCO,NASDAQ,1,COMMON,
+Financial Instrument Information,Data,Stocks,AMD,ADVANCED MICRO DEVICES,4391,US0079031078,AMD,NASDAQ,1,COMMON,
+Financial Instrument Information,Data,Stocks,FIS,FIDELITY NATIONAL INFO SERV,37866641,US31620M1062,FIS,NYSE,1,COMMON,
+Financial Instrument Information,Data,Stocks,GOOGL,ALPHABET INC-CL A,208813719,US02079K3059,GOOGL,NASDAQ,1,COMMON,
+Financial Instrument Information,Data,Stocks,GRO,BRAZIL POTASH CORP,743353376,CA10586A1084,GRO,AMEX,1,COMMON,
+Financial Instrument Information,Data,Stocks,IMVT,IMMUNOVANT INC,396161615,US45258J1025,IMVT,NASDAQ,1,COMMON,
+Financial Instrument Information,Data,Stocks,INSP,INSPIRE MEDICAL SYSTEMS INC,316490710,US4577301090,INSP,NYSE,1,COMMON,
+Financial Instrument Information,Data,Stocks,INTC,INTEL CORP,270639,US4581401001,INTC,NASDAQ,1,COMMON,
+Financial Instrument Information,Data,Stocks,LITE,LUMENTUM HOLDINGS INC,201113895,US55024U1097,LITE,NASDAQ,1,COMMON,
+Financial Instrument Information,Data,Stocks,MAN,MANPOWERGROUP INC,9355,US56418H1005,MAN,NYSE,1,COMMON,
+Financial Instrument Information,Data,Stocks,META,META PLATFORMS INC-CLASS A,107113386,US30303M1027,META,NASDAQ,1,COMMON,
+Financial Instrument Information,Data,Stocks,MSTR,STRATEGY INC,272110,US5949724083,MSTR,NASDAQ,1,COMMON,
+Financial Instrument Information,Data,Stocks,MU,MICRON TECHNOLOGY INC,9939,US5951121038,MU,NASDAQ,1,COMMON,
+Financial Instrument Information,Data,Stocks,NFLX,NETFLIX INC,15124833,US64110L1061,NFLX,NASDAQ,1,COMMON,
+Financial Instrument Information,Data,Stocks,NVD,GRANITESH 2XSHT NVDA ETF-USD,739052934,US38747R6291,NVD,NASDAQ,1,ETF,
+Financial Instrument Information,Data,Stocks,NVDA,NVIDIA CORP,4815747,US67066G1040,NVDA,NASDAQ,1,COMMON,
+Financial Instrument Information,Data,Stocks,ORCL,ORACLE CORP,272800,US68389X1054,ORCL,NYSE,1,COMMON,
+Financial Instrument Information,Data,Stocks,PLTR,PALANTIR TECHNOLOGIES INC-A,444857009,US69608A1088,PLTR,NASDAQ,1,COMMON,
+Financial Instrument Information,Data,Stocks,PSN,PARSONS CORP,365037248,US70202L1026,PSN,NYSE,1,COMMON,
+Financial Instrument Information,Data,Stocks,SLV,ISHARES SILVER TRUST,39039301,US46428Q1094,SLV,ARCA,1,ETF,
+Financial Instrument Information,Data,Stocks,SNDK,SANDISK CORP,760250490,US80004C2008,SNDK,NASDAQ,1,COMMON,
+Financial Instrument Information,Data,Stocks,SOXS,DIREX DAI SEMI BE 3X ETF-USD,892340391,US25461H2913,SOXS,ARCA,1,ETF,
+Financial Instrument Information,Data,Stocks,STX,SEAGATE TECHNOLOGY HOLDINGS,491932113,IE00BKVD2N49,STX,NASDAQ,1,COMMON,
+Financial Instrument Information,Data,Stocks,TSLA,TESLA INC,76792991,US88160R1014,TSLA,NASDAQ,1,COMMON,
+Financial Instrument Information,Data,Stocks,USO,UNITED STATES OIL FUND LP,418893644,US91232N2071,USO,ARCA,1,ETF,
+Financial Instrument Information,Data,Stocks,W,WAYFAIR INC- CLASS A,168812158,US94419L1017,W,NYSE,1,COMMON,
+Financial Instrument Information,Data,Stocks,WDC,WESTERN DIGITAL CORP,13681,US9581021055,WDC,NASDAQ,1,COMMON,
+Financial Instrument Information,Data,Stocks,XLK,SS TECHNOLOGY SELECT SECTOR,4215230,US81369Y8030,XLK,ARCA,1,ETF,
+Financial Instrument Information,Header,Asset Category,Symbol,Description,Conid,Underlying,Listing Exch,Multiplier,Expiry,Delivery Month,Type,Strike,Code
+Financial Instrument Information,Data,Equity and Index Options,XSP   260918P00737000,XSP 18SEP26 737 P,891866785,XSP,CBOE,100,2018-09-18,0022-09,P,1474,
+Financial Instrument Information,Header,Asset Category,Symbol,Description,Conid,Underlying,Listing Exch,Multiplier,Expiry,Delivery Month,Code
+Financial Instrument Information,Data,Futures,MNQU6,MNQ 18SEP26,793356225,MNQ,CME,2,2018-09-18,0022-09,
+Base Currency Exchange Rate,Header,Currency,Rate
+Base Currency Exchange Rate,Data,AED,0.272260
+Base Currency Exchange Rate,Data,AUD,0.704630
+Base Currency Exchange Rate,Data,BGN,0.600600
+Base Currency Exchange Rate,Data,BHD,2.652200
+Base Currency Exchange Rate,Data,BRL,0.194990
+Base Currency Exchange Rate,Data,CAD,0.711140
+Base Currency Exchange Rate,Data,CHF,1.236100
+Base Currency Exchange Rate,Data,CNH,0.148200
+Base Currency Exchange Rate,Data,CNY,0.148070
+Base Currency Exchange Rate,Data,CZK,0.047705
+Base Currency Exchange Rate,Data,DKK,0.154270
+Base Currency Exchange Rate,Data,EUR,1.153200
+Base Currency Exchange Rate,Data,GBP,1.345200
+Base Currency Exchange Rate,Data,HKD,0.127510
+Base Currency Exchange Rate,Data,HUF,0.003192
+Base Currency Exchange Rate,Data,IDR,0.000055
+Base Currency Exchange Rate,Data,ILS,0.332590
+Base Currency Exchange Rate,Data,INR,0.010484
+Base Currency Exchange Rate,Data,JPY,0.006339
+Base Currency Exchange Rate,Data,KRW,0.000699
+Base Currency Exchange Rate,Data,KWD,3.255200
+Base Currency Exchange Rate,Data,MXN,0.057942
+Base Currency Exchange Rate,Data,MYR,0.244350
+Base Currency Exchange Rate,Data,NOK,0.104810
+Base Currency Exchange Rate,Data,NZD,0.589440
+Base Currency Exchange Rate,Data,OMR,2.597300
+Base Currency Exchange Rate,Data,PHP,0.016399
+Base Currency Exchange Rate,Data,PLN,0.268400
+Base Currency Exchange Rate,Data,QAR,0.274530
+Base Currency Exchange Rate,Data,RON,0.219640
+Base Currency Exchange Rate,Data,RUB,0.012299
+Base Currency Exchange Rate,Data,RUS,0.012299
+Base Currency Exchange Rate,Data,SAR,0.266260
+Base Currency Exchange Rate,Data,SEK,0.105060
+Base Currency Exchange Rate,Data,SGD,0.779900
+Base Currency Exchange Rate,Data,THB,0.030071
+Base Currency Exchange Rate,Data,TRY,0.021035
+Base Currency Exchange Rate,Data,TWD,0.030852
+Base Currency Exchange Rate,Data,ZAR,0.061035
+Codes,Header,Code,Meaning,Code (Cont.),Meaning (Cont.)
+Codes,Data,A,Assignment
+Codes,Data,ADR,ADR Fee Accrual
+Codes,Data,AEx,Automatic exercise for dividend-related recommendation.
+Codes,Data,AFx,AutoFX conversion resulting from trading
+Codes,Data,Adj,Adjustment
+Codes,Data,Al,Allocation
+Codes,Data,Aw,Away Trade
+Codes,Data,B,Automatic Buy-in
+Codes,Data,Bo,Direct Borrow
+Codes,Data,C,Closing Trade
+Codes,Data,CD,Cash Delivery
+Codes,Data,CP,Complex Position
+Codes,Data,Ca,Cancelled
+Codes,Data,Co,Corrected Trade
+Codes,Data,Cx,Part or all of this transaction was a Crossing executed as dual agent by IB for two IB customers
+Codes,Data,DL,Dollar for Lot
+Codes,Data,DT,Discounted Trade
+Codes,Data,De,Delivery or Conversion Action
+Codes,Data,ETF,ETF Creation/Redemption
+Codes,Data,Ep,Resulted from an Expired Position
+Codes,Data,Ex,Exercise
+Codes,Data,FP,The fractional portion of this trade was executed against IB or an affiliate.
+Codes,Data,FPA,The fractional portion of this trade was executed against IB or an affiliate. IB acted as agent for the whole share portion of this trade.
+Codes,Data,G,Trade in Guaranteed Account Segment
+Codes,Data,GEA,Exercise or Assignment resulting from offsetting positions
+Codes,Data,HC,Highest Cost tax basis election
+Codes,Data,HFI,Investment Transferred to Hedge Fund
+Codes,Data,HFR,Redemption from Hedge Fund
+Codes,Data,I,Internal Transfer
+Codes,Data,IA,The transaction was executed against IB or an affiliate
+Codes,Data,IM,A portion of the order was executed against IB or an affiliate; IB acted as agent on a portion.
+Codes,Data,INV,Investment Transfer from Investor
+Codes,Data,IPO,This transaction was executed as part of an IPO in which IB was a member of the selling group and is classified as a Principal trade.
+Codes,Data,L,Ordered by IB (Margin Violation)
+Codes,Data,LD,Adjusted by Loss Disallowed from Wash Sale
+Codes,Data,LF,Liquidation of fractional position by IB
+Codes,Data,LI,"Last In, First Out (LIFO) tax basis election"
+Codes,Data,LT,Long Term P/L
+Codes,Data,Lo,Direct Loan
+Codes,Data,M,Entered manually by IB
+Codes,Data,MEx,Manual exercise for dividend-related recommendation.
+Codes,Data,ML,Maximize Losses tax basis election
+Codes,Data,MLG,Maximize Long Term Gain tax basis election
+Codes,Data,MLL,Maximize Long Term Loss tax basis election
+Codes,Data,MSG,Maximize Short Term Gain tax basis election
+Codes,Data,MSL,Maximize Short Term Loss tax basis election
+Codes,Data,O,Opening Trade
+Codes,Data,Off,Yes and No contracts offset to $1.00 cash settlement
+Codes,Data,P,Partial Execution
+Codes,Data,PE,Perpetual Investment
+Codes,Data,PI,Price Improvement
+Codes,Data,PTA,Post Trade Allocation
+Codes,Data,Po,Interest or Dividend Accrual Posting
+Codes,Data,Pr,Part or all of this transaction was executed by the Exchange as a Crossing by IB against an IB affiliate and is therefore classified as a Principal and not an agency trade
+Codes,Data,R,Dividend Reinvestment
+Codes,Data,RED,Redemption to Investor
+Codes,Data,RI,Recurring Investment
+Codes,Data,RP,"IB acted as agent for the fractional share portion of this trade, which was executed by an IB affiliate as riskless principal."
+Codes,Data,RPA,IB acted as agent for both the fractional share portion and the whole share portion of this trade; the fractional share portion was executed by an IB Affiliate as riskless principal.
+Codes,Data,Rb,Rebill
+Codes,Data,Re,Interest or Dividend Accrual Reversal
+Codes,Data,Ri,Reimbursement
+Codes,Data,S0,Contract settled to zero value
+Codes,Data,S1,Contract settled to $1.00
+Codes,Data,SF,Trade is subject to IBKR Lite Surcharge Fee if volume of such trades exceeds 10% of the total monthly Lite trade volume
+Codes,Data,SI,This order was solicited by Interactive Brokers
+Codes,Data,SL,Specific Lot tax basis election
+Codes,Data,SO,This order was marked as solicited by your Introducing Broker
+Codes,Data,SS,Customer designated this trade for shortened settlement and so is subject to execution at prices above the prevailing market
+Codes,Data,ST,Short Term P/L
+Codes,Data,Sw,Money Market Fund Sweep
+Codes,Data,T,Transfer
+Codes,Data,TO,This cryptocurrency is not supported in your account. You will not be able to sell it from your account but may transfer it out at any time.
+Codes,Data,Un,Unvested shares from stock grant
+Codes,Data,XCH,Mutual Fund Exchange Transaction
+Notes/Legal Notes,Header,Type,Note
+Notes/Legal Notes,Data,Notes,"Stock exchange transactions generally settle on the trade date plus one business day (T+1). Options, futures and US open-end mutual fund transactions also settle on trade date plus one business day. Some exchanges and other transaction types may have longer or shorter settlement periods. Ending settled cash reflects the cash that has actually settled."
+Notes/Legal Notes,Data,Notes,Initial and maintenance margin requirements are available within the Account Window of the Trader Workstation.
+Notes/Legal Notes,Data,Notes,"Interactive Brokers LLC receives compensation from fund companies in connection with the purchase and holding of fund shares by customers of Interactive Brokers LLC. Such compensation includes, but is not limited to, Rule 12b-1 fees that are paid out of the funds assets. The source and amount of any remuneration received by Interactive Brokers LLC in connection with a transaction will be furnished upon written request of the customer.  IB may share a portion of the compensation received from fund companies with your independent advisor or introducing broker."
+Notes/Legal Notes,Data,Notes,"Quantities preceded by a ""-"" sign indicate sell transactions. Other transactions are purchases. "
+Notes/Legal Notes,Data,Notes,"IB acts as agent in executing the fractional share portion of your order. In certain circumstances, IB routes the fractional portion of your order to an affiliate, which may execute the fractional portion of the order as principal. In such circumstances, this is indicated by the codes associated with the trade. If an IB affiliate acts as principal in executing any fractional share portion of your order, the order will be executed at the price displayed for the opposite side of the NBBO from your order (the offer if you are buying and the bid if you are selling) at the time of execution. If an IB affiliate is acting as riskless principal in connection with filling the fractional share portion of your order, the affiliate will execute the fractional share portion of your order at the price it receives for the execution of the whole share."
+Notes/Legal Notes,Data,Notes,"In case of partial executions, commissions are charged on the total quantity executed on the original order. The commission is displayed on the first partial execution only."
+Notes/Legal Notes,Data,Notes,Trade execution times are displayed in Eastern Time.
+Notes/Legal Notes,Data,Notes,Applicable regulatory fees for your transactions are available on the IB website at www.interactivebrokers.com/en/accounts/fees/exchangeAndRegulatoryFees.php.
+Notes/Legal Notes,Data,Notes,"Borrow Fee Rate represents the cost to borrow stock expressed in percent per annum. It is applied to the collateral value on the stock borrow contract and is separate from any interest earned on credit cash balances. Similarly, Loan Fee Rate represents the benefit to lend stock. A positive rate indicates a cost to the borrower/benefit to the lender and a negative rate indicates a benefit to the borrower/cost to the lender. In general, the fee rates for hard-to-borrow stocks are higher than for normal availability stocks."
+Notes/Legal Notes,Data,Notes,Interest Rate on Customer Collateral represents the interest paid on the collateral posted to the customer's account and received from lending stock.  A positive rate indicates a benefit to the lender.
+Notes/Legal Notes,Data,Notes,"The closing prices on this Activity Statement are indicative and may come from third-party sources. Interactive Brokers does not warrant the accuracy of the prices provided by third-party sources. Due to time zone differences, certain non-US mutual funds may deliver closing prices after the Activity Statement has been produced and the closing prices for such funds will reflect the previous day's price."
+Notes/Legal Notes,Data,Notes,All Market Data and Research services are provided through Global Financial Information Services (GmbH).
+Notes/Legal Notes,Data,Notes,"Market data is provided by Global Financial Information Services (GmbH). Your local broker collects amounts owed for fees and tax for such data on behalf of Global Financial Information Services (GmbH). Note, you are responsible for any applicable taxes relating to the provision of these services."
+Notes/Legal Notes,Data,Notes,"Additional information about your Forex transactions may be requested, including information required under NFA Rule 2-36(o) about Forex trades in the same currency pair as any Forex transaction you executed in your IB account. We can provide this information for trades executed within the 15 minutes immediately before and after your trade. This information is available for a period of 6 months after your trade."
+Notes/Legal Notes,Data,Mutual Fund Notes,"All purchase and sales of mutual funds are calculated against the published NAV (Net Asset Value) of the underlying fund and is displayed on this confirmation as the ""C. Price"" (Closing Price). Due to any fees charged by a fund and/or any share rounding, the net price you pay may vary from the published NAV and is shown on this confirmation as the ""T. Price"" (Trade Price)."
+Notes/Legal Notes,Data,Fixed Income Notes,"Call features for bonds or preferred stocks may affect the yield. For zero coupon, compound interest and multiplier securities, there are no periodic payments and securities may be callable below maturity value without notice to holder unless registered. For asset-backed securities, the actual yield may vary depending on the speed at which the underlying note is pre-paid. For additional information regarding bond yield, please contact the IB Help Desk at: ibkr.com/help. If this debt security is unrated by a nationally recognized statistical rating organization, it may pose a high risk of default. You should consult an independent advisor to determine whether unrated bonds are appropriate for your portfolio in light of your goals and your financial circumstances. Fees charged by bond trading centers are included in the cost of bond transactions."
+Notes/Legal Notes,Data,Legal Notes,"Please promptly report any inaccuracy or discrepancy in this statement, or in your account. Contact the IB Customer Service Department in writing using the form available on the IB website. You may also contact IB by phone, but if you report an error by phone, you should re-confirm such oral communication in writing in order to protect your rights, including rights under the Securities Investor Protection Act (SIPA). Contact information for customer service at Paxos is provided below.Interactive Brokers:Interactive Brokers LLC, www.interactivebrokers.com, 877-442-2757 (U.S.)Interactive Brokers (UK) (Ltd), www.interactivebrokers.co.uk, 00800-42-276537 (Intl)Interactive Brokers Canada Inc., www.interactivebrokers.ca, 877-745-4222 (Can.)Paxos:Paxos Trust Company, N.A., www.paxos.com, help.paxos.com"
+Notes/Legal Notes,Data,Legal Notes,"Unless otherwise noted, Interactive Brokers acted as agent in the execution of the above transactions. For those exchanges where IB is not a direct clearing member or custodian, IB may use one of the following clearing agents or sub-custodians: Interactive Brokers Australia Pty Limited; Interactive Brokers Canada Inc.; Interactive Brokers Hong Kong Limited; Interactive Brokers Ireland, Limited; Interactive Brokers Securities Japan, Inc.; Interactive Brokers (U.K.) Limited; IBKR Financial Services AG; ABN Amro Clearing Singapore Pte. Ltd.; Allfunds Bank, S.A.U.; Banco B3 S.A.; BBVA Bancomer, S.A.; BNP Securities Services, Milan Branch; BMO Bank N.A.; Citibank Europe plc; Skandinaviska Enskilda Banken AB (including select branches)."
+Notes/Legal Notes,Data,Legal Notes,"IB acts as agent or riskless principal in foreign currency exchange transactions and as riskless principal in spot precious metals transactions.  Such transactions are executed against an IB affiliate or a third party, which acts as principal in such transactions and may have a long or short position and may have profited or lost in connection with the transaction.  Foreign currency exchange and spot precious metals transactions executed by Customer through IB are not regulated or overseen by the SEC or the CFTC."
+Notes/Legal Notes,Data,Legal Notes,"IB accepts liquidity rebates or other order flow payments from Alternative Trading Systems, market makers and exchanges for certain orders in stocks. IB receives payment for some option orders pursuant to exchange-mandated marketing fee programs or other arrangements. The source and nature of any compensation received by IB in connection with any transaction is available upon written request of the customer. For further information, check the IB website and the Order Routing and Payment for Order Flow Disclosure provided when you opened your account and annually or visit ibkr.com/help.  "
+Notes/Legal Notes,Data,Legal Notes,"For security futures trades, if not already indicated on this statement, information about the time of any transaction, the identity of the counterparty to the transaction, and whether IB is acting as agent or principal, as agent for the counterparty, as agent for both parties to the contract, or as principal, and if acting as principal, whether the transaction was a block transaction or an exchange for physicals transaction, will be available upon written request of the customer."
+Notes/Legal Notes,Data,Legal Notes,Customer is requested to promptly advise Interactive Brokers of any material change in Customers investment objectives.
+Notes/Legal Notes,Data,Legal Notes,"A financial statement of Interactive Brokers LLC is available for your personal inspection at www.interactivebrokers.com or at its offices, or a copy of it will be mailed upon your written request."
+Notes/Legal Notes,Data,Legal Notes,"For trades executed on the ASX market, the ASX 24 market and the Cboe Australia market, this confirmation is issued subject to: (i) the Applicable Laws, the directions, decisions and requirements of the relevant market operator, the operating rules of the relevant market, the clearing rules and where relevant, the relevant settlement rules, (ii) the customs and usages of the relevant financial market, and (iii) the correction of errors and omissions. Trades in Cash Market Products (as that term is defined in the relevant ASIC market integrity rules) on ASX market and Cboe Australia are cleared by BNP Paribas, ARBN 149 440 291, AFSL 402467, who is a participant of ASX Clear Pty Ltd and ASX Settlement Pty Ltd. Trades in Derivative Products on ASX and all products on ASX 24 are cleared by Interactive Brokers Australia (“IBA”) as a participant of ASX Clear Pty Ltd and ASX Clear (Futures) Pty Ltd. If your transaction was a crossing transaction, IBA may have either acted on behalf of (i) both the buyer and seller of this transaction, or (ii) on behalf of the buyer or seller on one side of the transaction and acted as Principal on the other side. Under the Corporations Act 2001, where IBA enters into an exchange traded derivative on a customer's behalf, IBA is regarded as having issued the derivative to the customer."
+Notes/Legal Notes,Data,Legal Notes,"For All Options Trades Executed on the Stock Exchange of Hong Kong (""SEHK""): (a) Options can involve a high degree of risk and may not be suitable for every investor. Investors should ensure they understand those risks before participating in the options market. (b) All options contracts executed on the SEHK were executed by Interactive Brokers Hong Kong Limited on behalf of Interactive Brokers LLC. (c) In the event of a default committed by Interactive Brokers LLC resulting in the client suffering any pecuniary loss, the client shall have a right to claim under the Investor Compensation Fund established under the Hong Kong Securities and Futures Ordinance, subject to the terms of the Investor Compensation Fund from time to time. (d) All Exchange Traded Options Business made for or on behalf of a client shall be subject to the relevant provisions of the constitution, Rules of The Stock Exchange of Hong Kong Limited (""SEHK Rules""), regulations, the Articles, customs and usages of SEHK, the Options Trading Rules, the Clearing Rules of SEOCH, the CCASS Rules and the laws of Hong Kong, which shall be binding on both Interactive Brokers LLC and the client."
+Notes/Legal Notes,Data,Legal Notes,"Interactive Brokers LLC is a SIPC member. Deposits held away from Interactive Brokers LLC may not qualify under SIPC protection. Also, futures and options on futures are not covered by SIPC."
+Notes/Legal Notes,Data,,Interactive Brokers LLC is a SIPC Member
