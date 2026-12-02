@@ -1,7 +1,15 @@
 <!doctype html>
-<html lang="en" data-theme="hearth">
+<html lang="en" data-theme="dark">
 	<head>
 		<meta charset="utf-8" />
+		<script>
+			// Saved theme/type-scale before first paint (written by Controls).
+			try {
+				var t = localStorage.getItem('tapehouse.theme');
+				if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+				if (localStorage.getItem('tapehouse.scale') === 'lg') document.documentElement.setAttribute('data-scale', 'lg');
+			} catch (e) {}
+		</script>
 		<link rel="icon" href="%sveltekit.assets%/favicon.svg" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<title>Tapehouse</title>
