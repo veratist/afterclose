@@ -1,0 +1,58 @@
+// Package parse runs one statementkit session over statement files and
+// splits the report into per-target JSON.
+package parse
+
+import (
+	"encoding/json"
+	"fmt"
+
+	sk "github.com/heshiming/statementkit/bindings/go"
+)
+
+// Targets lists every named statementkit target (statementkit v0.3.2).
+// Knob targets are requested with the session syntax, e.g.
+// "risk-ratios?rf=0.04".
+var Targets = []string{
+	"nav-series", "attribution", "risk-series", "risk-ratios", "tail-risk",
+	"twr", "xirr", "interest", "basis-recon", "borrow-fees", "leverage",
+	"cash-coverage", "allocation", "weights", "trades", "quality",
+	"realized-stlt", "symbol-pnl", "dividends", "stock-loan", "idle-cash",
+	"fx-exposure", "wash-sales", "roll-yield", "flow-timing",
+	"family-stated", "family-detected", "subaccount-ledger", "capital-base",
+	"economics", "financing-legs", "ticker-map", "subset-ledger",
+	"subset-calendar", "income",
+}
+
+// Result is one session's report: the file count plus each target's
+// report JSON, keys without knob suffixes.
+type Result struct {
+	Files   int                      `json:"files"`
+	Targets map[string]json.RawMessage `json:"targets"`
+}
+
+// Run streams files (each ended as one statement) through a single
+// session. Numeric literals survive verbatim as raw JSON.
+func Run(files [][]byte, targets, tickers []string) (*Result, error) {
+	s, err := sk.NewSession(targets, tickers)
+	if err != nil {
+		return nil, err
+	}
+	defer s.Close()
+	for _, f := range files {
+		if err := s.Feed(f); err != nil {
+			return nil, fmt.Errorf("feed: %w", err)
+		}
+		if err := s.EndFile(); err != nil {
+			return nil, fmt.Errorf("end file: %w", err)
+		}
+	}
+	text, err := s.Report()
+	if err != nil {
+		return nil, err
+	}
+	var r Result
+	if err := json.Unmarshal([]byte(text), &r); err != nil {
+		return nil, fmt.Errorf("report decode: %w", err)
+	}
+	return &r, nil
+}
