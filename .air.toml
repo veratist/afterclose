@@ -1,0 +1,22 @@
+# Hot-reload the dev2 backend: rebuild + restart on .go changes.
+# Started by web/package.json's dev2 (dev:go script).
+root = "."
+tmp_dir = "tmp"
+
+[build]
+  cmd = "go build -o ./tmp/tapehouse-dev ./cmd/tapehouse"
+  entrypoint = ["./tmp/tapehouse-dev", "serve"]
+  include_ext = ["go"]
+  # data dirs churn the SQLite WAL (restart storm); web has its own HMR;
+  # native/ holds the statementkit checkout + static lib.
+  exclude_dir = ["web", "data", "data-dev", "native", "docs", "tmp", "bin", "testdata"]
+  exclude_regex = ["_test.go"]
+  exclude_unchanged = true
+  delay = 500
+  send_interrupt = true
+  kill_delay = "2s"
+  stop_on_error = false # a broken edit keeps the last working server up
+
+[env]
+  TAPEHOUSE_DATA_DIR = "data-dev"
+  TAPEHOUSE_BIND = "127.0.0.1:8172"
