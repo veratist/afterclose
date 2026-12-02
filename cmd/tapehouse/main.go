@@ -2,12 +2,74 @@ package main
 
 import (
 	"fmt"
+	"io/fs"
+	"net/http"
 	"os"
+	"path/filepath"
+	"strings"
 
 	sk "github.com/heshiming/statementkit/bindings/go"
+	"github.com/heshiming/tapehouse/server"
+	"github.com/heshiming/tapehouse/store"
+	"github.com/heshiming/tapehouse/web"
 )
 
+func env(key, def string) string {
+	if v := os.Getenv(key); v != "" {
+		return v
+	}
+	return def
+}
+
+// Static serves the embedded frontend with SPA fallback; /api is
+// reserved for the mux. Dev traffic never reaches this: Vite owns 8171.
+func static() http.Handler {
+	dist, err := fs.Sub(web.Dist, "frontend_dist")
+	if err != nil {
+		panic(err)
+	}
+	fileServer := http.FileServerFS(dist)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasPrefix(r.URL.Path, "/api/") {
+			http.NotFound(w, r)
+			return
+		}
+		p := strings.TrimPrefix(r.URL.Path, "/")
+		if p == "" {
+			p = "index.html"
+		}
+		if _, err := fs.Stat(dist, p); err != nil {
+			http.ServeFileFS(w, r, dist, "index.html")
+			return
+		}
+		fileServer.ServeHTTP(w, r)
+	})
+}
+
+func serve() error {
+	dir := env("TAPEHOUSE_DATA_DIR", "data")
+	st, err := store.Open(filepath.Join(dir, "tapehouse.db"))
+	if err != nil {
+		return err
+	}
+	defer st.Close()
+	m := server.New(st)
+	root := http.NewServeMux()
+	root.Handle("/api/", m)
+	root.Handle("/", static())
+	bind := env("TAPEHOUSE_BIND", "127.0.0.1:8172")
+	fmt.Println("tapehouse serving", bind, "data:", dir, "lib:", sk.Version())
+	return http.ListenAndServe(bind, root)
+}
+
 func main() {
+	if len(os.Args) > 1 && os.Args[1] == "serve" {
+		if err := serve(); err != nil {
+			fmt.Fprintln(os.Stderr, "error:", err)
+			os.Exit(1)
+		}
+		return
+	}
 	if len(os.Args) > 1 && os.Args[1] == "version" {
 		fmt.Println("statementkit lib:", sk.Version())
 		return

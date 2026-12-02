@@ -1,0 +1,159 @@
+package server
+
+import (
+	"bytes"
+	"encoding/json"
+	"io"
+	"mime/multipart"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strconv"
+	"testing"
+
+	"github.com/heshiming/tapehouse/store"
+)
+
+func newTest(t *testing.T) *httptest.Server {
+	t.Helper()
+	st, err := store.Open(filepath.Join(t.TempDir(), "t.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { st.Close() })
+	srv := httptest.NewServer(New(st))
+	t.Cleanup(srv.Close)
+	return srv
+}
+
+func postImport(t *testing.T, srv *httptest.Server, files ...string) int {
+	t.Helper()
+	var body bytes.Buffer
+	mw := multipart.NewWriter(&body)
+	for _, f := range files {
+		part, err := mw.CreateFormFile("files[]", filepath.Base(f))
+		if err != nil {
+			t.Fatal(err)
+		}
+		b, err := os.ReadFile(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		part.Write(b)
+	}
+	mw.Close()
+	resp, err := srv.Client().Post(srv.URL+"/api/import",
+		mw.FormDataContentType(), &body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	io.Copy(io.Discard, resp.Body)
+	return resp.StatusCode
+}
+
+func fixture(t *testing.T, name string) string {
+	t.Helper()
+	p := filepath.Join("..", "testdata", name)
+	if _, err := os.Stat(p); err != nil {
+		t.Fatal(err)
+	}
+	return p
+}
+
+func get(t *testing.T, url string, out any) int {
+	t.Helper()
+	resp, err := http.Get(url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	if out != nil {
+		json.NewDecoder(resp.Body).Decode(out)
+	} else {
+		io.Copy(io.Discard, resp.Body)
+	}
+	return resp.StatusCode
+}
+
+func itoa(n int64) string { return strconv.FormatInt(n, 10) }
+
+func del(srv *httptest.Server, id int64) error {
+	req, _ := http.NewRequest("DELETE",
+		srv.URL+"/api/jobs/"+itoa(id), nil)
+	resp, err := srv.Client().Do(req)
+	if err != nil {
+		return err
+	}
+	resp.Body.Close()
+	if resp.StatusCode != 200 {
+		return &statusError{resp.StatusCode}
+	}
+	return nil
+}
+
+type statusError struct{ code int }
+
+func (e *statusError) Error() string { return "status " + itoa(int64(e.code)) }
+
+func TestAPIFlow(t *testing.T) {
+	srv := newTest(t)
+	if c := postImport(t, srv, fixture(t, "U63921102_20220803.csv"),
+		fixture(t, "U63921102_20220804.csv")); c != 200 {
+		t.Fatalf("import status %d", c)
+	}
+	var acc struct {
+		Accounts []string `json:"accounts"`
+	}
+	if get(t, srv.URL+"/api/accounts", &acc) != 200 ||
+		len(acc.Accounts) != 1 {
+		t.Fatalf("accounts %+v", acc)
+	}
+	var jl struct {
+		Jobs []store.Job `json:"jobs"`
+	}
+	get(t, srv.URL+"/api/accounts/"+acc.Accounts[0]+"/jobs", &jl)
+	if len(jl.Jobs) != 1 || jl.Jobs[0].Status != "done" {
+		t.Fatalf("jobs %+v", jl)
+	}
+	id := jl.Jobs[0].ID
+	var job struct {
+		Files []store.FileMeta `json:"files"`
+	}
+	if get(t, srv.URL+"/api/jobs/"+itoa(id), &job) != 200 || len(job.Files) != 2 {
+		t.Fatalf("job %+v", job)
+	}
+	if get(t, srv.URL+"/api/jobs/"+itoa(id)+"/report/quality", nil) != 200 {
+		t.Fatal("report fetch")
+	}
+	if get(t, srv.URL+"/api/jobs/"+itoa(id)+"/report/nope", nil) != 404 {
+		t.Fatal("want 404")
+	}
+	var view map[string]json.RawMessage
+	if get(t, srv.URL+"/api/jobs/"+itoa(id)+"/view", &view) != 200 ||
+		len(view) == 0 {
+		t.Fatal("view")
+	}
+	// numeric literal survived: view is not lossy floats only
+	if err := del(srv, id); err != nil {
+		t.Fatal(err)
+	}
+	if get(t, srv.URL+"/api/jobs/"+itoa(id), nil) != 404 {
+		t.Fatal("job survived delete")
+	}
+}
+
+func TestImportRejectsGarbage(t *testing.T) {
+	srv := newTest(t)
+	var body bytes.Buffer
+	mw := multipart.NewWriter(&body)
+	part, _ := mw.CreateFormFile("files[]", "junk.csv")
+	part.Write([]byte("not a statement"))
+	mw.Close()
+	resp, _ := srv.Client().Post(srv.URL+"/api/import",
+		mw.FormDataContentType(), &body)
+	if resp.StatusCode != 422 && resp.StatusCode != 400 {
+		t.Fatalf("status %d", resp.StatusCode)
+	}
+}

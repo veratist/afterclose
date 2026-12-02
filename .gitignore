@@ -17,7 +17,8 @@ data-dev/
 # frontend
 web/node_modules/
 web/build/
-web/frontend_dist/
+web/frontend_dist/*
+!web/frontend_dist/.placeholder
 web/.svelte-kit/
 
 .DS_Store
