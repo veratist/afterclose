@@ -3,6 +3,7 @@
 package store
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"database/sql"
 	"encoding/hex"
@@ -149,6 +150,11 @@ func periodFromName(name string) (kind, start, end string) {
 func (s *Store) Import(files []File, targets, tickers []string) (*Job, error) {
 	if len(files) == 0 {
 		return nil, fmt.Errorf("no files")
+	}
+	for _, f := range files {
+		if !bytes.Contains(f.Data, []byte(",Data,")) {
+			return nil, fmt.Errorf("%s is not an IBKR CSV statement", f.Name)
+		}
 	}
 	for _, t := range targets {
 		if !targetRe.MatchString(t) {
