@@ -3,13 +3,13 @@
 	<head>
 		<meta charset="utf-8" />
 		<script>
-			// Saved theme pref (dark|light|system) and type-scale before first
-			// paint (written by Controls); system resolves via the OS.
+			// Saved theme (light|dark; unset = follow system) and type-scale
+			// before first paint (written by Controls).
 			try {
 				var p = localStorage.getItem('tapehouse.theme');
-				if (p === 'light' || p === 'dark') document.documentElement.setAttribute('data-theme', p);
-				else if (p === 'system') document.documentElement.setAttribute('data-theme',
-					matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+				document.documentElement.setAttribute('data-theme',
+					(p === 'light' || p === 'dark') ? p :
+					(matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'));
 				if (localStorage.getItem('tapehouse.scale') === 'lg') document.documentElement.setAttribute('data-scale', 'lg');
 			} catch (e) {}
 		</script>

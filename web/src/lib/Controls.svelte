@@ -1,19 +1,24 @@
 <script>
 	// Page-head controls. A toggles html[data-scale=lg] (--scale 18px).
-	// Theme cycles Hearth(dark) → Sand(light) → System(follows the OS), stored
-	// as a pref; html[data-theme] always carries the resolved dark/light the
-	// token CSS keys on. System re-resolves live on prefers-color-scheme change.
+	// Theme cycles System → Sand → Hearth, following the Herald theme switcher
+	// convention: the glyph follows the mode (half-filled circle = follows the
+	// system, sun/moon = forced); System clears the stored pref, so an unset
+	// preference means System. html[data-theme] carries the resolved dark/light
+	// the token CSS keys on; System re-resolves live on OS flips.
 	const mq = matchMedia('(prefers-color-scheme: light)');
 	const read = () => {
-		try { const v = localStorage.getItem('tapehouse.theme'); return v === 'light' || v === 'system' ? v : 'dark'; }
-		catch { return 'dark'; }
+		try { const v = localStorage.getItem('tapehouse.theme'); return v === 'light' || v === 'dark' ? v : 'auto'; }
+		catch { return 'auto'; }
 	};
 
 	let large = $state(document.documentElement.getAttribute('data-scale') === 'lg');
-	let pref = $state(read());
-	// mq.matches is not reactive state: resolve() must read it at call time,
+	let mode = $state(read());
+	// mq.matches is not reactive state: apply() must read it at call time,
 	// never through a $derived (which would cache across OS flips).
-	const resolve = () => pref === 'system' ? (mq.matches ? 'light' : 'dark') : pref;
+	function apply() {
+		document.documentElement.setAttribute('data-theme',
+			mode === 'auto' ? (mq.matches ? 'light' : 'dark') : mode);
+	}
 
 	function scale() {
 		large = !large;
@@ -21,36 +26,36 @@
 		try { localStorage.setItem('tapehouse.scale', large ? 'lg' : 'regular'); } catch {}
 	}
 	function theme() {
-		pref = pref === 'dark' ? 'light' : pref === 'light' ? 'system' : 'dark';
-		try { localStorage.setItem('tapehouse.theme', pref); } catch {}
+		mode = mode === 'auto' ? 'light' : mode === 'light' ? 'dark' : 'auto';
+		try {
+			if (mode === 'auto') localStorage.removeItem('tapehouse.theme');
+			else localStorage.setItem('tapehouse.theme', mode);
+		} catch {}
 		apply();
-	}
-	function apply() {
-		document.documentElement.setAttribute('data-theme', resolve());
 	}
 
-	// Keep html[data-theme] in step with the OS while the pref is system.
+	// Keep html[data-theme] in step with the OS while the mode is system.
 	$effect(() => {
 		apply();
-		if (pref !== 'system') return;
+		if (mode !== 'auto') return;
 		const on = () => apply();
 		mq.addEventListener('change', on);
 		return () => mq.removeEventListener('change', on);
 	});
 
-	const LABEL = { dark: 'Hearth', light: 'Sand', system: 'System' };
-	const PRESSED = { dark: 'true', light: 'false', system: 'mixed' };
+	const LABEL = { auto: 'System', light: 'Sand', dark: 'Hearth' };
+	const PRESSED = { dark: 'true', light: 'false', auto: 'mixed' };
 </script>
 
 <button class="icobtn" aria-pressed={String(large)} aria-label="Text size: {large ? 'large' : 'regular'}" onclick={scale}>
 	<span class="aGlyph" aria-hidden="true">A</span>
 </button>
-<button class="icobtn" aria-pressed={PRESSED[pref]} aria-label="Theme: {LABEL[pref]}" onclick={theme}>
-	{#if pref === 'dark'}
+<button class="icobtn" aria-pressed={PRESSED[mode]} aria-label="Theme: {LABEL[mode]}" title="Theme: {LABEL[mode]} — System follows the system; cycles System → Sand → Hearth" onclick={theme}>
+	{#if mode === 'dark'}
 		<svg class="i" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"></path></svg>
-	{:else if pref === 'light'}
+	{:else if mode === 'light'}
 		<svg class="i" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2"></path><path d="M12 20v2"></path><path d="m4.93 4.93 1.41 1.41"></path><path d="m17.66 17.66 1.41 1.41"></path><path d="M2 12h2"></path><path d="M20 12h2"></path><path d="m6.34 17.66-1.41 1.41"></path><path d="m19.07 4.93-1.41 1.41"></path></svg>
 	{:else}
-		<svg class="i" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"></rect><line x1="8" x2="16" y1="21" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
+		<svg class="i" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2.25 12q-.001-1.86.684-3.59.743-1.878 2.171-3.306Q6.532 3.675 8.41 2.932q1.73-.685 3.59-.685 1.86 0 3.59.685 1.878.743 3.305 2.172 1.428 1.428 2.171 3.306.685 1.73.684 3.59.001 1.86-.684 3.59-.743 1.878-2.171 3.306-1.427 1.429-3.305 2.172-1.73.685-3.59.685-1.86 0-3.59-.685-1.878-.743-3.305-2.172-1.428-1.428-2.171-3.306-.685-1.73-.684-3.59Zm1.5 0q-.001 1.574.578 3.038.629 1.589 1.837 2.798 1.209 1.208 2.798 1.838 1.463.579 3.037.579 1.574 0 3.037-.579 1.589-.63 2.798-1.838 1.208-1.209 1.837-2.798.579-1.464.578-3.038.001-1.574-.578-3.038-.629-1.589-1.837-2.798-1.209-1.208-2.798-1.838-1.463-.579-3.037-.579-1.574 0-3.037.579-1.589.63-2.798 1.838-1.208 1.209-1.837 2.798Q3.749 10.426 3.75 12Zm9.107-5.938q1.035.149 1.958.64.988.525 1.72 1.371.732.845 1.11 1.897.354.984.354 2.03 0 1.046-.354 2.03-.378 1.052-1.11 1.897-.732.846-1.72 1.371-.923.491-1.958.64a.746.746 0 0 1-.857-.742V6.804a.75.75 0 0 1 .857-.742Z"></path></svg>
 	{/if}
 </button>
