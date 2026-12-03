@@ -2,6 +2,7 @@
 	import '../app.css';
 	import { page } from '$app/state';
 	import Icon from '$lib/Icon.svelte';
+	import Logo from '$lib/Logo.svelte';
 	import { views } from '$lib/views.js';
 
 	// Rail shell mirrors the mockup's rainbow rail: every destination owns a
@@ -20,7 +21,7 @@
 
 <div class="shell">
 	<aside class="rail">
-		<div class="mark"><a href="/data">Tapehouse</a></div>
+		<div class="mark"><a href="/data"><Logo/></a></div>
 		<nav class="nav">
 			{#each views as x (x.v)}
 				<a data-v={x.v} href={x.href} title={x.short ? x.full : undefined}

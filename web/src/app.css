@@ -88,8 +88,7 @@
   .rail{ background-color:var(--groove); color:var(--text-2);
          display:flex; flex-direction:column; position:sticky; top:0; height:100vh;
          border-right:1px solid var(--edge); }
-  .mark{ font-size:1.02rem; letter-spacing:.18em; text-transform:uppercase;
-         color:var(--text-1); padding:22px 20px 18px; border-bottom:1px solid var(--edge); }
+  .mark{ color:var(--text-1); padding:22px 20px 18px; border-bottom:1px solid var(--edge); }
   .acct{ padding:14px 20px; border-bottom:1px solid var(--edge); position:relative; }
   .acct select{ width:100%; font:inherit; font-size:.86rem; }
   .acct::after, .selw::after{ content:""; position:absolute; right:5px; top:50%; width:14px; height:14px;
