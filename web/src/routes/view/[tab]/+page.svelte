@@ -30,7 +30,7 @@
 {#if empty}
 	<Panel title="No statements yet">
 		<a class="slab" data-v={cur.v} href="/data">
-			<span class="t">Upload Your First Statement
+			<span class="t">Open Your First Statement
 				<span class="s">IBKR CSV → holdings, tax, trading — parsed on this machine.</span>
 			</span>
 			<span class="go">
