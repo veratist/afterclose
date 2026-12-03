@@ -17,6 +17,52 @@
 		const m = /^\/view\/([\w-]+)(?:\/|$)/.exec(p);
 		return m ? m[1] : '';
 	});
+
+	// Draggable rail width (vertical mode only; top mode overrides the grid).
+	// The saved px is pre-applied to --rail-w by the boot script in app.html.
+	const RAIL_MIN = 180, RAIL_MAX = 480, RAIL_DEF = 236, RAIL_KEY = 'tapehouse.railw';
+	let railW = $state(RAIL_DEF);
+	let dragging = $state(false);
+
+	$effect(() => {
+		railW = parseFloat(getComputedStyle(document.documentElement)
+			.getPropertyValue('--rail-w')) || RAIL_DEF;
+	});
+
+	function setRail(px, save) {
+		railW = Math.round(Math.min(RAIL_MAX, Math.max(RAIL_MIN, px)));
+		document.documentElement.style.setProperty('--rail-w', railW + 'px');
+		if (save) localStorage.setItem(RAIL_KEY, railW);
+	}
+
+	function grab(e) {
+		e.preventDefault();
+		dragging = true;
+		document.body.style.userSelect = 'none';
+		const move = (ev) => setRail(ev.clientX);
+		const up = (ev) => {
+			setRail(ev.clientX, true);
+			dragging = false;
+			document.body.style.userSelect = '';
+			removeEventListener('pointermove', move);
+			removeEventListener('pointerup', up);
+		};
+		addEventListener('pointermove', move);
+		addEventListener('pointerup', up);
+	}
+
+	function nudge(e) {
+		if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+		e.preventDefault();
+		setRail(railW + (e.key === 'ArrowLeft' ? -16 : 16), true);
+	}
+
+	// Double-click restores the design default and forgets the saved width.
+	function reset() {
+		localStorage.removeItem(RAIL_KEY);
+		document.documentElement.style.removeProperty('--rail-w');
+		railW = RAIL_DEF;
+	}
 </script>
 
 <div class="shell">
@@ -38,6 +84,10 @@
 		<div class="railfoot">
 			<span class="sub">IBKR CSV → reports, locally</span>
 		</div>
+		<div class="railgrip" class:drag={dragging} role="separator" aria-orientation="vertical"
+			aria-label="Resize navigation" tabindex="0"
+			aria-valuenow={railW} aria-valuemin={RAIL_MIN} aria-valuemax={RAIL_MAX}
+			onpointerdown={grab} onkeydown={nudge} ondblclick={reset}></div>
 	</aside>
 	<main>
 		{@render children()}

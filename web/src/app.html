@@ -11,6 +11,9 @@
 					(p === 'light' || p === 'dark') ? p :
 					(matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'));
 				if (localStorage.getItem('tapehouse.scale') === 'lg') document.documentElement.setAttribute('data-scale', 'lg');
+				// Saved rail width; bounds must match the clamp in +layout.svelte.
+				var w = parseInt(localStorage.getItem('tapehouse.railw'), 10);
+				if (w >= 180 && w <= 480) document.documentElement.style.setProperty('--rail-w', w + 'px');
 			} catch (e) {}
 		</script>
 		<link rel="icon" href="%sveltekit.assets%/favicon.svg" />
