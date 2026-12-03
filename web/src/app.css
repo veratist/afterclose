@@ -103,7 +103,10 @@
      HUE_D/HUE_N table in build_hnw2.py (home=front, positions=book,
      income=cash, cost=fin, trades=trade), with Data as a
      magenta sibling of the same family. Wash appears on hover and,
-     strongest, on the selected destination; each theme carries its own cut. */
+     strongest, on the selected destination. Night wears the palette as-is;
+     light rides the night colours on surfaces (wash, cards, slab) and wears
+     a derived ink (--ink = 55% hue + 45% warm black) on text, so a vivid
+     wash never costs readability. */
   [data-v="home"]{ --hue:#5289F4; }
   [data-v="positions"]{ --hue:#52F4C3; }
   [data-v="perf"]{ --hue:#52D9F4; }
@@ -112,14 +115,14 @@
   [data-v="tax"]{ --hue:#F47252; }
   [data-v="trades"]{ --hue:#F4C352; }
   [data-v="data"]{ --hue:#F452C3; }
-  html[data-theme="light"] [data-v="home"]{ --hue:#113888; }
-  html[data-theme="light"] [data-v="positions"]{ --hue:#118864; }
-  html[data-theme="light"] [data-v="perf"]{ --hue:#117588; }
-  html[data-theme="light"] [data-v="income"]{ --hue:#578811; }
-  html[data-theme="light"] [data-v="cost"]{ --hue:#118811; }
-  html[data-theme="light"] [data-v="tax"]{ --hue:#882911; }
-  html[data-theme="light"] [data-v="trades"]{ --hue:#886411; }
-  html[data-theme="light"] [data-v="data"]{ --hue:#881164; }
+  html[data-theme="light"] [data-v="home"]{ --hue:#5289F4; --ink:#36538D; }
+  html[data-theme="light"] [data-v="positions"]{ --hue:#52F4C3; --ink:#368E72; }
+  html[data-theme="light"] [data-v="perf"]{ --hue:#52D9F4; --ink:#367F8D; }
+  html[data-theme="light"] [data-v="income"]{ --hue:#B0F452; --ink:#6A8E34; }
+  html[data-theme="light"] [data-v="cost"]{ --hue:#52F452; --ink:#368E34; }
+  html[data-theme="light"] [data-v="tax"]{ --hue:#F47252; --ink:#8F4734; }
+  html[data-theme="light"] [data-v="trades"]{ --hue:#F4C352; --ink:#8F7334; }
+  html[data-theme="light"] [data-v="data"]{ --hue:#F452C3; --ink:#8F3572; }
   .nav a, .icobtn{ cursor:pointer; background-color:transparent; color:var(--text-2);
                         border-radius:8px; }
   .icobtn:hover{ background-color:var(--hov); color:var(--text-1); }
@@ -132,6 +135,7 @@
   .nav a[aria-current="true"]{
       background-color:color-mix(in srgb, var(--hue) 32%, transparent);
       color:var(--hue); font-weight:650; }
+  html[data-theme="light"] .nav a[aria-current="true"]{ color:var(--ink); }
   /* Tab mode shows .lb-short instead of .lb-full; the tooltip keeps the full name. */
   .nav .lb-short{ display:none; }
   .cov{ padding:14px 20px 18px; border-top:1px solid var(--edge);
@@ -145,8 +149,9 @@
            font-size:1.34rem; font-weight:600; letter-spacing:-.01em;
            color:var(--hue); }
   /* The page caption wears the hue of its nav counterpart via the shared
-     [data-v] table above. The glyph rides the ink. */
+     [data-v] table above; light wears the derived ink. The glyph rides on. */
   .top h1 .i{ color:inherit; }
+  html[data-theme="light"] .top h1{ color:var(--ink); }
 
   /* A select wears the raised tile, so it never reads as a well pressed into
      the surface. The native dropdown chrome is switched off; the page draws
@@ -258,8 +263,8 @@
 
 /* Anchor card: the decision card of each view carries its section hue (left
    surface wash, head ink). Hue tables mirror the rainbow rail's [data-v]
-   tables above; keep the three in sync. Washes are token-based, so one
-   rule serves both editions. */
+   tables above (light adds the derived --ink); keep them in sync. Washes are
+   token-based, so one rule serves both editions. */
 @media screen{
   #v-home{ --hue:#5289F4; }
   #v-positions{ --hue:#52F4C3; }
@@ -269,19 +274,20 @@
   #v-tax{ --hue:#F47252; }
   #v-trades{ --hue:#F4C352; }
   #v-data{ --hue:#F452C3; }
-  html[data-theme="light"] #v-home{ --hue:#113888; }
-  html[data-theme="light"] #v-positions{ --hue:#118864; }
-  html[data-theme="light"] #v-perf{ --hue:#117588; }
-  html[data-theme="light"] #v-income{ --hue:#578811; }
-  html[data-theme="light"] #v-cost{ --hue:#118811; }
-  html[data-theme="light"] #v-tax{ --hue:#882911; }
-  html[data-theme="light"] #v-trades{ --hue:#886411; }
-  html[data-theme="light"] #v-data{ --hue:#881164; }
+  html[data-theme="light"] #v-home{ --hue:#5289F4; --ink:#36538D; }
+  html[data-theme="light"] #v-positions{ --hue:#52F4C3; --ink:#368E72; }
+  html[data-theme="light"] #v-perf{ --hue:#52D9F4; --ink:#367F8D; }
+  html[data-theme="light"] #v-income{ --hue:#B0F452; --ink:#6A8E34; }
+  html[data-theme="light"] #v-cost{ --hue:#52F452; --ink:#368E34; }
+  html[data-theme="light"] #v-tax{ --hue:#F47252; --ink:#8F4734; }
+  html[data-theme="light"] #v-trades{ --hue:#F4C352; --ink:#8F7334; }
+  html[data-theme="light"] #v-data{ --hue:#F452C3; --ink:#8F3572; }
 
   .panel.lead{
     border-left:4px solid var(--hue);
     background-color:color-mix(in srgb, var(--hue) 8%, var(--panel)); }
   .panel.lead .shead h2{ color:var(--hue); }
+  html[data-theme="light"] .panel.lead .shead h2{ color:var(--ink); }
 }
 @media print{
   .panel.lead{ border-left:1px solid var(--edge); background:none; }
