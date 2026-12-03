@@ -328,11 +328,11 @@
     box-shadow:0 0 0 1px color-mix(in srgb, var(--hue) 40%, transparent),
                0 12px 30px -12px color-mix(in srgb, var(--hue) 45%, transparent); }
   /* Sweep is transform-only (compositor, no layout/paint per frame) and
-     quantized to ~25fps: steps(47) across the 1.87s sweep leg (1.87x47
-     = 25.1 updates/s); the 55%→100% hold has no value change to step. */
+     quantized to ~30fps: steps(56) across the 1.87s sweep leg (1.87x56
+     = 29.9 updates/s); the 55%→100% hold has no value change to step. */
   .slab::after{ content:""; position:absolute; top:0; bottom:0; width:42%; left:-60%;
-    background:linear-gradient(105deg, transparent, rgba(255,255,255,.4), transparent);
-    animation:slab-sweep 3.4s steps(47, end) infinite; }
+    background:linear-gradient(105deg, transparent, rgba(255,255,255,.25), transparent);
+    animation:slab-sweep 3.4s steps(56, end) infinite; }
   @keyframes slab-sweep{ 0%{ transform:translateX(0); } 55%,100%{ transform:translateX(452.4%); } }
   @media (prefers-reduced-motion: reduce){ .slab::after{ display:none; } }
   .slab .t{ font-family:var(--flab); font-weight:700; font-size:1.3rem; letter-spacing:.015em; }
