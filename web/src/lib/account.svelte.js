@@ -3,7 +3,7 @@
 // persisted in the browser.
 import { jget } from '$lib/api.js';
 
-const KEY = '***';
+const KEY = 'tapehouse.acct';
 
 export const account = $state({
 	sel: 'all',

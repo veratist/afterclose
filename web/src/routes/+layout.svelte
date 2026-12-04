@@ -21,8 +21,15 @@
 	// account's newest import (job pages have no account-specific URL).
 	function pick(id) {
 		selectAccount(id);
-		if (page.url.pathname.startsWith('/jobs/')) goto(`/view/${here}`);
+		if (page.url.pathname.startsWith('/jobs/'))
+			goto(`/view/${here}${period ? '?period=' + period : ''}`);
 	}
+
+	// The period pick rides along on report-tab navigation (Data has no
+	// period, so its link stays bare).
+	let period = $derived(page.url.searchParams.get('period') || '');
+	const navHref = (x) =>
+		period && x.href.startsWith('/view/') ? `${x.href}?period=${period}` : x.href;
 
 	// Route key the URL belongs to; job reports map through their ?tab= param.
 	let here = $derived.by(() => {
@@ -94,7 +101,7 @@
 		</div>
 		<nav class="nav">
 			{#each views as x (x.v)}
-				<a data-v={x.v} href={x.href} title={x.short ? x.full : undefined}
+				<a data-v={x.v} href={navHref(x)} title={x.short ? x.full : undefined}
 					aria-current={here === x.tab ? 'true' : undefined}>
 					<Icon name={x.v}/>
 					{#if x.short}

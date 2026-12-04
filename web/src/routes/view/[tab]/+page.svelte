@@ -25,8 +25,12 @@
 			} catch {}
 			if (page.params.tab !== want || account.sel !== sel) return;
 			const job = pickJob(jobs);
-			if (job) goto(`/jobs/${job.id}?tab=${want}`, { replaceState: true });
-			else empty = true;
+			// Forward the URL's params (?period=) onto the report page.
+			if (job) {
+				const q = new URLSearchParams(page.url.searchParams);
+				q.set('tab', want);
+				goto(`/jobs/${job.id}?${q}`, { replaceState: true });
+			} else empty = true;
 		})();
 	});
 </script>
