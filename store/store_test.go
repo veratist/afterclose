@@ -36,7 +36,7 @@ func open(t *testing.T) *Store {
 func TestImportAnnual(t *testing.T) {
 	s := open(t)
 	files := fixture(t, "U88611452_20220101_20221016.csv")
-	job, err := s.Import(files, parse.Targets, nil)
+	job, err := s.Import(files, parse.Targets, nil, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -80,7 +80,7 @@ func TestImportMonthlyFamily(t *testing.T) {
 	files := fixture(t,
 		"U63921102_202207_202207.csv", "U63921102_202208_202208.csv",
 		"U63921102_202209_202209.csv")
-	job, err := s.Import(files, parse.Targets, nil)
+	job, err := s.Import(files, parse.Targets, nil, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -112,7 +112,7 @@ func TestImportDailyAndKnobs(t *testing.T) {
 	files := fixture(t, "U63921102_20220803.csv", "U63921102_20220804.csv")
 	targets := []string{"nav-series", "quality", "risk-ratios?rf=0.04",
 		"tail-risk?rf=0.04&alpha=0.95&horizon=10"}
-	job, err := s.Import(files, targets, nil)
+	job, err := s.Import(files, targets, nil, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -146,7 +146,7 @@ func TestImportDailyAndKnobs(t *testing.T) {
 func TestImportRejectsBadTarget(t *testing.T) {
 	s := open(t)
 	files := fixture(t, "U63921102_20220803.csv")
-	if _, err := s.Import(files, []string{"nav-series; DROP"}, nil); err == nil {
+	if _, err := s.Import(files, []string{"nav-series; DROP"}, nil, ""); err == nil {
 		t.Fatal("want error")
 	}
 }

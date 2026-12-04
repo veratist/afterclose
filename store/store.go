@@ -102,6 +102,22 @@ func findBounded(re *regexp.Regexp, s string, alnum bool) [][]string {
 	return out
 }
 
+// DetectAccountOne finds a single file's statement account id, file name
+// first, else the contents head (where Account Information lives).
+func DetectAccountOne(f File) string {
+	if m := findBounded(acctRe, f.Name, true); len(m) > 0 {
+		return m[0][0]
+	}
+	head := f.Data
+	if len(head) > 8192 {
+		head = head[:8192]
+	}
+	if m := findBounded(acctRe, string(head), true); len(m) > 0 {
+		return m[0][0]
+	}
+	return "unknown"
+}
+
 // detectAccount finds the account id in file names, else file contents.
 func detectAccount(files []File) string {
 	for _, f := range files {
@@ -147,8 +163,9 @@ func periodFromName(name string) (kind, start, end string) {
 }
 
 // Import runs one statementkit session over files and stores every
-// target report. A failed parse is stored as an error job.
-func (s *Store) Import(files []File, targets, tickers []string) (*Job, error) {
+// target report. A failed parse is stored as an error job. account
+// overrides the detected id ("all" marks a consolidated import).
+func (s *Store) Import(files []File, targets, tickers []string, account string) (*Job, error) {
 	if len(files) == 0 {
 		return nil, fmt.Errorf("no files")
 	}
@@ -168,11 +185,16 @@ func (s *Store) Import(files []File, targets, tickers []string) (*Job, error) {
 	}
 	defer tx.Rollback()
 	now := time.Now().UTC().Format(time.RFC3339)
-	acct := detectAccount(files)
-	if _, err := tx.Exec(
-		`INSERT INTO accounts(id, first_seen) VALUES(?, ?)
-		 ON CONFLICT(id) DO NOTHING`, acct, now); err != nil {
-		return nil, err
+	acct := account
+	if acct == "" {
+		acct = detectAccount(files)
+	}
+	if acct != "all" {
+		if _, err := tx.Exec(
+			`INSERT INTO accounts(id, first_seen) VALUES(?, ?)
+			 ON CONFLICT(id) DO NOTHING`, acct, now); err != nil {
+			return nil, err
+		}
 	}
 	tj, _ := json.Marshal(targets)
 	tk, _ := json.Marshal(tickers)
@@ -183,7 +205,7 @@ func (s *Store) Import(files []File, targets, tickers []string) (*Job, error) {
 		return nil, err
 	}
 	job := &Job{CreatedAt: now, AccountID: acct, Targets: targets,
-		Tickers: tickers, Status: "pending"}
+		Tickers: tickers, Status: "pending", FileCount: len(files)}
 	if job.ID, err = res.LastInsertId(); err != nil {
 		return nil, err
 	}
@@ -370,4 +392,26 @@ func (s *Store) Periods() (map[string]int, error) {
 		out[k] = n
 	}
 	return out, rows.Err()
+}
+
+// Coverage is the rail's coverage line: files stored, distinct accounts,
+// and the latest file period end.
+type Coverage struct {
+	Files    int    `json:"files"`
+	Accounts int    `json:"accounts"`
+	Through  string `json:"through,omitempty"`
+}
+
+func (s *Store) Coverage() (Coverage, error) {
+	var c Coverage
+	var through *string
+	if err := s.db.QueryRow(`SELECT COUNT(*), MAX(period_end) FROM files`).
+		Scan(&c.Files, &through); err != nil {
+		return c, err
+	}
+	if through != nil {
+		c.Through = *through
+	}
+	err := s.db.QueryRow(`SELECT COUNT(*) FROM accounts`).Scan(&c.Accounts)
+	return c, err
 }

@@ -1,13 +1,28 @@
 <script>
 	import '../app.css';
 	import { page } from '$app/state';
+	import { goto } from '$app/navigation';
 	import Icon from '$lib/Icon.svelte';
 	import Logo from '$lib/Logo.svelte';
-	import { views } from '$lib/views.js';
+	import { views, viewOf } from '$lib/views.js';
+	import { account, selectAccount, refreshAccount } from '$lib/account.svelte.js';
 
 	// Rail shell mirrors the mockup's rainbow rail: every destination owns a
 	// hue via [data-v] (tables in app.css); links, not buttons.
 	let { children } = $props();
+
+	// Account list and coverage line refresh on every navigation.
+	$effect(() => {
+		page.url.pathname;
+		refreshAccount();
+	});
+
+	// Picking an account re-enters the current view so it resolves that
+	// account's newest import (job pages have no account-specific URL).
+	function pick(id) {
+		selectAccount(id);
+		if (page.url.pathname.startsWith('/jobs/')) goto(`/view/${here}`);
+	}
 
 	// Route key the URL belongs to; job reports map through their ?tab= param.
 	let here = $derived.by(() => {
@@ -68,6 +83,15 @@
 <div class="shell">
 	<aside class="rail">
 		<div class="mark"><a href="/data"><Logo/></a></div>
+		<div class="acct">
+			<select aria-label="Account" value={account.sel}
+				onchange={(e) => pick(e.currentTarget.value)}>
+				<option value="all">All (consolidated)</option>
+				{#each account.known as a (a)}
+					<option value={a}>{a}</option>
+				{/each}
+			</select>
+		</div>
 		<nav class="nav">
 			{#each views as x (x.v)}
 				<a data-v={x.v} href={x.href} title={x.short ? x.full : undefined}
@@ -81,15 +105,17 @@
 				</a>
 			{/each}
 		</nav>
-		<div class="railfoot">
-			<span class="sub">IBKR CSV → reports, locally</span>
+		<div class="cov">
+			<b>{account.cov.files}</b> files read<br />
+			<b>{account.cov.accounts}</b> accounts
+			{#if account.cov.through}<br />through <b>{account.cov.through}</b>{/if}
 		</div>
 		<div class="railgrip" class:drag={dragging} role="separator" aria-orientation="vertical"
 			aria-label="Resize navigation" tabindex="0"
 			aria-valuenow={railW} aria-valuemin={RAIL_MIN} aria-valuemax={RAIL_MAX}
 			onpointerdown={grab} onkeydown={nudge} ondblclick={reset}></div>
 	</aside>
-	<main>
+	<main data-v={viewOf(here)?.v || undefined}>
 		{@render children()}
 	</main>
 </div>
@@ -99,11 +125,5 @@
 	.mark a {
 		color: var(--text-1);
 		text-decoration: none;
-	}
-	.railfoot {
-		margin-top: auto;
-		padding: 14px 20px 18px;
-		border-top: 1px solid var(--edge);
-		font-size: 0.84rem;
 	}
 </style>

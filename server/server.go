@@ -21,6 +21,10 @@ func New(st *store.Store) http.Handler {
 		accs, err := st.Accounts()
 		writeJSON(w, map[string]any{"accounts": accs}, err)
 	})
+	m.HandleFunc("GET /api/coverage", func(w http.ResponseWriter, r *http.Request) {
+		cov, err := st.Coverage()
+		writeJSON(w, cov, err)
+	})
 	m.HandleFunc("GET /api/jobs", func(w http.ResponseWriter, r *http.Request) {
 		jobs, err := st.Jobs("")
 		writeJSON(w, map[string]any{"jobs": jobs}, err)
@@ -88,7 +92,9 @@ func New(st *store.Store) http.Handler {
 }
 
 // importHandler takes multipart files[] plus optional comma-separated
-// targets (statementkit syntax, knobs inline) and tickers.
+// targets (statementkit syntax, knobs inline), tickers, and account
+// mode: "" or "auto" runs one session per detected account, "all" runs
+// one consolidated session. The reply is always {"jobs":[…]}.
 func importHandler(w http.ResponseWriter, r *http.Request, st *store.Store) {
 	if err := r.ParseMultipartForm(maxImport); err != nil {
 		http.Error(w, "bad form: "+err.Error(), 400)
@@ -125,19 +131,47 @@ func importHandler(w http.ResponseWriter, r *http.Request, st *store.Store) {
 	if tk := r.FormValue("tickers"); tk != "" {
 		tickers = splitCSV(tk)
 	}
-	job, err := st.Import(files, targets, tickers)
-	if err != nil {
-		w.WriteHeader(400)
-		writeJSON(w, map[string]string{"err": err.Error()}, nil)
-		return
+	var jobs []*store.Job
+	if r.FormValue("account") == "all" {
+		job, err := st.Import(files, targets, tickers, "all")
+		if err != nil {
+			importErr(w, err)
+			return
+		}
+		jobs = []*store.Job{job}
+	} else {
+		byAcct := map[string][]store.File{}
+		var order []string
+		for _, f := range files {
+			a := store.DetectAccountOne(f)
+			if _, ok := byAcct[a]; !ok {
+				order = append(order, a)
+			}
+			byAcct[a] = append(byAcct[a], f)
+		}
+		for _, a := range order {
+			job, err := st.Import(byAcct[a], targets, tickers, "")
+			if err != nil {
+				importErr(w, err)
+				return
+			}
+			jobs = append(jobs, job)
+		}
 	}
 	code := 200
-	if job.Status == "error" {
-		code = 422
+	for _, j := range jobs {
+		if j.Status == "error" {
+			code = 422
+		}
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(code)
-	json.NewEncoder(w).Encode(job)
+	json.NewEncoder(w).Encode(map[string]any{"jobs": jobs})
+}
+
+func importErr(w http.ResponseWriter, err error) {
+	w.WriteHeader(400)
+	writeJSON(w, map[string]string{"err": err.Error()}, nil)
 }
 
 func splitCSV(s string) []string {

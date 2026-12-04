@@ -254,8 +254,6 @@
     .nav{ display:flex; flex-wrap:nowrap; padding:8px; overflow-x:auto;
           scrollbar-width:none; flex:0 0 auto; align-items:center; }
     .nav::-webkit-scrollbar{ display:none; }
-    /* 3-class: beats the component-scoped .railfoot.svelte-* margin-top:auto */
-    .shell .rail .railfoot{ margin-top:0; }
     /* Fixed chip height + zeroed min-height: every tab identical across
        engines, immune to per-tab font metrics and UA/extension link rules. */
     .nav a{ width:auto; flex:none; border-radius:8px; white-space:nowrap;
@@ -279,27 +277,10 @@
 
 
 /* Anchor card: the decision card of each view carries its section hue (left
-   surface wash, head ink). Hue tables mirror the rainbow rail's [data-v]
-   tables above (light adds the derived --ink); keep them in sync. Washes are
+   edge + surface wash + head ink). --hue/--ink come from the [data-v] table
+   above: +layout sets data-v on <main>, so it cascades here. Washes are
    token-based, so one rule serves both editions. */
 @media screen{
-  #v-home{ --hue:#5289F4; }
-  #v-positions{ --hue:#52F4C3; }
-  #v-perf{ --hue:#52D9F4; }
-  #v-income{ --hue:#B0F452; }
-  #v-cost{ --hue:#52F452; }
-  #v-tax{ --hue:#F47252; }
-  #v-trades{ --hue:#F4C352; }
-  #v-data{ --hue:#F452C3; }
-  html[data-theme="light"] #v-home{ --hue:#5289F4; --ink:#36538D; }
-  html[data-theme="light"] #v-positions{ --hue:#52F4C3; --ink:#368E72; }
-  html[data-theme="light"] #v-perf{ --hue:#52D9F4; --ink:#367F8D; }
-  html[data-theme="light"] #v-income{ --hue:#B0F452; --ink:#6A8E34; }
-  html[data-theme="light"] #v-cost{ --hue:#52F452; --ink:#368E34; }
-  html[data-theme="light"] #v-tax{ --hue:#F47252; --ink:#8F4734; }
-  html[data-theme="light"] #v-trades{ --hue:#F4C352; --ink:#8F7334; }
-  html[data-theme="light"] #v-data{ --hue:#F452C3; --ink:#8F3572; }
-
   .panel.lead{
     border-left:4px solid var(--hue);
     background-color:color-mix(in srgb, var(--hue) 8%, var(--panel)); }

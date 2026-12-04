@@ -1,7 +1,7 @@
 // Analysis options for every import; persisted in the browser (localStorage).
 const KEY = '***';
 
-export const defaults = { rf: '0.04', alpha: '0.95', horizon: '10', tickers: '' };
+export const defaults = { rf: '0.04', alpha: '0.95', horizon: '10', tickers: '', acct: 'auto' };
 
 export const settings = $state({ ...defaults });
 

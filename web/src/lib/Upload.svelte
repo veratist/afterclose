@@ -30,11 +30,12 @@
 		busy = true;
 		err = '';
 		try {
-			const job = await importFiles(csvs, {
+			const res = await importFiles(csvs, {
 				targets: allTargets(settings.rf, settings.alpha, settings.horizon),
-				tickers: settings.tickers.trim()
+				tickers: settings.tickers.trim(),
+				account: settings.acct
 			});
-			goto(`/jobs/${job.id}`);
+			goto(`/jobs/${res.jobs[0].id}`);
 		} catch (e) {
 			err = String(e.message ?? e);
 			busy = false;

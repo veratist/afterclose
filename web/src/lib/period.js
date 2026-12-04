@@ -1,0 +1,50 @@
+// Report-period window for the .tools period selector. The statement
+// corpus is monthly files, so a day pick backs onto no series (empty
+// window on purpose, with the mockup's "no breakdown" note).
+
+// Months the corpus actually covers, from NAV records and pay months.
+export function monthsOf(view) {
+	const ms = new Set();
+	for (const r of view['nav-series']?.records ?? [])
+		if (r.period_to) ms.add(r.period_to.slice(0, 7));
+	for (const r of view['dividends']?.net_by_pay_month ?? [])
+		if (r.month) ms.add(String(r.month).slice(0, 7));
+	return [...ms].sort();
+}
+
+// '' -> all; 'ytd'/'mtd' anchor on the newest covered month;
+// 'YYYY'/'YYYY-MM' pick a span; 'day' matches nothing monthly.
+export function windowOf(pick, months) {
+	const last = months[months.length - 1];
+	if (pick === 'day') return { from: null, to: null };
+	if (pick === 'ytd' && last) return { from: last.slice(0, 4) + '-01', to: last };
+	if (pick === 'mtd' && last) return { from: last, to: last };
+	if (/^\d{4}$/.test(pick)) return { from: pick + '-01', to: pick + '-12' };
+	if (/^\d{4}-\d{2}$/.test(pick)) return { from: pick, to: pick };
+	return null;
+}
+
+// Month span of a report row, from whichever date keys it carries.
+function span(r) {
+	if (typeof r.period_from === 'string' || typeof r.period_to === 'string')
+		return [(r.period_from ?? '').slice(0, 7), (r.period_to ?? r.period_from ?? '').slice(0, 7)];
+	if (typeof r.from === 'string' && /^\d{4}-\d{2}/.test(r.from))
+		return [r.from.slice(0, 7), (r.to ?? r.from).slice(0, 7)];
+	for (const k of ['month', 'pay_month', 'date', 'period_end'])
+		if (typeof r[k] === 'string' && /^\d{4}-\d{2}/.test(r[k]))
+			return [r[k].slice(0, 7), r[k].slice(0, 7)];
+	if (/^\d{4}$/.test(String(r.year ?? ''))) return [r.year + '-01', r.year + '-12'];
+	return null;
+}
+
+// Rows overlapping the window. Rows carrying no date stay visible: they
+// are session-level facts (the mockup's static cards). A day pick (null
+// window) drops every row, dated or not — no daily files exist.
+export function per(arr, w) {
+	if (!Array.isArray(arr)) return [];
+	if (!w) return arr;
+	return arr.filter((r) => {
+		const s = span(r ?? {});
+		return s && s[1] != null && s[0] <= w.to && s[1] >= w.from;
+	});
+}

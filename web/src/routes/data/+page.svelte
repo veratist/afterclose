@@ -1,5 +1,6 @@
 <script>
 	import { jget, jsend } from '$lib/api.js';
+	import { selectAccount } from '$lib/account.svelte.js';
 	import Upload from '$lib/Upload.svelte';
 	import Panel from '$lib/Panel.svelte';
 	import Settings from '$lib/Settings.svelte';
@@ -50,7 +51,7 @@
 					<thead><tr><th class="r" right={false}>Account</th><th class="r">Jobs</th></tr></thead>
 					<tbody>
 						{#each accounts as a}
-							<tr><td>{a.id}</td><td>{a.jobs}</td></tr>
+							<tr><td><a href="/view/summary" on:click={() => selectAccount(a.id)}>{a.id}</a></td><td>{a.jobs}</td></tr>
 						{/each}
 					</tbody>
 				</table>

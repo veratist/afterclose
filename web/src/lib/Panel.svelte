@@ -1,5 +1,7 @@
 <script>
-	let { title, src = '', lead = false, tile = false, children } = $props();
+	// notes renders statementkit's own notes list under the card body
+	// (the mockup's ul.notes provenance lines).
+	let { title, src = '', lead = false, tile = false, notes = [], children } = $props();
 </script>
 
 <section class="panel{tile ? ' tile' : ''}{lead ? ' lead' : ''}">
@@ -8,4 +10,9 @@
 		{#if src}<span class="src">{src}</span>{/if}
 	</div>
 	{@render children()}
+	{#if notes.length}
+		<ul class="notes">
+			{#each notes as n}<li>{n}</li>{/each}
+		</ul>
+	{/if}
 </section>

@@ -1,0 +1,46 @@
+// Rail account picker: 'all' (consolidated) or a statement account id.
+// The selection drives which import job the nav links resolve to and is
+// persisted in the browser.
+import { jget } from '$lib/api.js';
+
+const KEY = '***';
+
+export const account = $state({
+	sel: 'all',
+	known: [],
+	cov: { files: 0, accounts: 0, through: '' }
+});
+
+let loaded = false;
+
+export function selectAccount(id) {
+	account.sel = id;
+	localStorage.setItem(KEY, id);
+}
+
+// Refresh the account list and coverage line (the layout calls this on
+// every navigation so imports update the rail).
+export async function refreshAccount() {
+	if (!loaded) {
+		loaded = true;
+		account.sel = localStorage.getItem(KEY) || 'all';
+	}
+	try {
+		const [a, c] = await Promise.all([jget('/api/accounts'), jget('/api/coverage')]);
+		account.known = a.accounts ?? [];
+		account.cov = c;
+		if (account.sel !== 'all' && !account.known.includes(account.sel)) {
+			selectAccount('all');
+		}
+	} catch {}
+}
+
+// Newest import for the selection; 'all' prefers a consolidated job and
+// falls back to the newest single-account set.
+export function pickJob(jobs) {
+	if (account.sel === 'all') {
+		const cons = jobs.filter((j) => j.account_id === 'all');
+		return (cons.length ? cons : jobs)[0];
+	}
+	return jobs.find((j) => j.account_id === account.sel);
+}

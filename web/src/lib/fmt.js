@@ -36,3 +36,9 @@ export function cell(v) {
 	}
 	return String(v);
 }
+
+// label turns a report field key into a table header ("mark_usd" →
+// "Mark usd"); explicit column labels still win.
+export function label(k) {
+	return k.charAt(0).toUpperCase() + k.slice(1).replaceAll('_', ' ');
+}

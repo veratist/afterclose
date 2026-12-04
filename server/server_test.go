@@ -157,3 +157,76 @@ func TestImportRejectsGarbage(t *testing.T) {
 		t.Fatalf("status %d", resp.StatusCode)
 	}
 }
+
+// importJobs posts a drop with an optional account mode and returns
+// the reply jobs.
+func importJobs(t *testing.T, srv *httptest.Server, account string, files ...string) []store.Job {
+	t.Helper()
+	var body bytes.Buffer
+	mw := multipart.NewWriter(&body)
+	for _, f := range files {
+		part, err := mw.CreateFormFile("files[]", filepath.Base(f))
+		if err != nil {
+			t.Fatal(err)
+		}
+		b, err := os.ReadFile(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		part.Write(b)
+	}
+	if account != "" {
+		mw.WriteField("account", account)
+	}
+	mw.Close()
+	resp, err := srv.Client().Post(srv.URL+"/api/import",
+		mw.FormDataContentType(), &body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != 200 {
+		t.Fatalf("import status %d", resp.StatusCode)
+	}
+	var out struct {
+		Jobs []store.Job `json:"jobs"`
+	}
+	json.NewDecoder(resp.Body).Decode(&out)
+	return out.Jobs
+}
+
+func TestImportPerAccountAndConsolidated(t *testing.T) {
+	srv := newTest(t)
+	f1 := fixture(t, "U63921102_20220803.csv")
+	f2 := fixture(t, "U88611452_20220101_20221016.csv")
+	jobs := importJobs(t, srv, "", f1, f2)
+	if len(jobs) != 2 {
+		t.Fatalf("want one job per account, got %+v", jobs)
+	}
+	got := map[string]bool{jobs[0].AccountID: true, jobs[1].AccountID: true}
+	if !got["U63921102"] || !got["U88611452"] {
+		t.Fatalf("accounts %v", got)
+	}
+	jobs = importJobs(t, srv, "all", f1, f2)
+	if len(jobs) != 1 || jobs[0].AccountID != "all" {
+		t.Fatalf("consolidated %+v", jobs)
+	}
+	var acc struct {
+		Accounts []string `json:"accounts"`
+	}
+	get(t, srv.URL+"/api/accounts", &acc)
+	for _, a := range acc.Accounts {
+		if a == "all" {
+			t.Fatal("'all' must not enter /api/accounts")
+		}
+	}
+	var cov struct {
+		Files    int    `json:"files"`
+		Accounts int    `json:"accounts"`
+		Through  string `json:"through"`
+	}
+	if get(t, srv.URL+"/api/coverage", &cov) != 200 || cov.Files != 4 ||
+		cov.Accounts != 2 || cov.Through == "" {
+		t.Fatalf("coverage %+v", cov)
+	}
+}

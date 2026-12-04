@@ -5,22 +5,27 @@
 	import Panel from '$lib/Panel.svelte';
 	import Title from '$lib/Title.svelte';
 	import { viewOf } from '$lib/views.js';
+	import { account, pickJob } from '$lib/account.svelte.js';
 
 	// Same-route param changes reuse this component: stay reactive to the tab.
 	let cur = $derived(viewOf(page.params.tab));
 
-	// With any import present, hand off to its report page at this tab;
-	// otherwise show the upload help card.
+	// With an import for the selected account, hand off to its report page
+	// at this tab; otherwise show the upload help card. account.sel is read
+	// here, so changing the rail account re-resolves without a remount.
 	let empty = $state(false);
 	$effect(() => {
 		const want = page.params.tab;
+		const sel = account.sel;
+		empty = false;
 		(async () => {
 			let jobs = [];
 			try {
 				jobs = (await jget('/api/jobs')).jobs ?? [];
 			} catch {}
-			if (page.params.tab !== want) return;
-			if (jobs.length) goto(`/jobs/${jobs[0].id}?tab=${want}`, { replaceState: true });
+			if (page.params.tab !== want || account.sel !== sel) return;
+			const job = pickJob(jobs);
+			if (job) goto(`/jobs/${job.id}?tab=${want}`, { replaceState: true });
 			else empty = true;
 		})();
 	});
