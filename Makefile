@@ -5,11 +5,15 @@
 #   web/package.json's dev:go) works as-is.
 
 GO ?= go
-SK_TAG := v0.3.2
+SK_TAG := v0.3.3
 ENV := . native/env.sh &&
 
 native: native/statementkit/target/release/libstatementkit_c.a
 	@printf 'export CGO_LDFLAGS="-L$(CURDIR)/native/statementkit/target/release"\n' > native/env.sh
+# Go's build cache does not track -L archives: without this stamp a rebuilt
+# libstatementkit_c.a can relink from cache and the old lib survives.
+	@printf 'package native\n\n// LibStamp keys the Go link cache to the libstatementkit_c.a hash.\nconst LibStamp = "%s"\n' \
+	  "$$(sha256sum native/statementkit/target/release/libstatementkit_c.a | cut -c1-16)" > native/libstamp.go
 
 native/statementkit:
 	mkdir -p native

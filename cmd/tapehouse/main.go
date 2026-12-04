@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	sk "github.com/heshiming/statementkit/bindings/go"
+	_ "github.com/heshiming/tapehouse/native" // keys the link to the native lib stamp
 	"github.com/heshiming/tapehouse/server"
 	"github.com/heshiming/tapehouse/store"
 	"github.com/heshiming/tapehouse/web"
