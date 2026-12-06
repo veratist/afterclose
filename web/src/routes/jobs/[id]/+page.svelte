@@ -1,8 +1,9 @@
 <script>
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
-	import { jget, say } from '$lib/api.js';
+	import { jview, say } from '$lib/api.js';
 	import Panel from '$lib/Panel.svelte';
+	import Skeleton from '$lib/Skeleton.svelte';
 	import Table from '$lib/Table.svelte';
 	import Term from '$lib/Term.svelte';
 	import Title from '$lib/Title.svelte';
@@ -40,8 +41,9 @@
 	$effect(() => {
 		(async () => {
 			try {
-				job = await jget(`/api/jobs/${id}`);
-				view = await jget(`/api/jobs/${id}/view`);
+				const rep = await jview(id);
+				job = rep.job;
+				view = rep.view;
 			} catch (e) {
 				console.error(e);
 				err = say(e);
@@ -75,11 +77,10 @@
 		attr ? ATTR_ORDER.reduce((s, k) => s + (attr.buckets?.[k] ?? 0), 0) : null;
 </script>
 
-{#if err}<p class="err">{err}</p>{/if}
-{#if job}
-	<Title v={cur.v} label={cur.full}>
-		<span class="selw">
-			<select aria-label="Report period" value={period} onchange={(e) => setPeriod(e.currentTarget.value)}>
+<Title v={cur.v} label={cur.full}>
+	<span class="selw">
+		{#if job}
+		<select aria-label="Report period" value={period} onchange={(e) => setPeriod(e.currentTarget.value)}>
 				<option value="">All periods</option>
 				<optgroup label="Reports">
 					<option value="ytd">YTD</option>
@@ -97,8 +98,13 @@
 					</optgroup>
 				{/if}
 			</select>
-		</span>
-	</Title>
+		{:else if !err}
+		<span class="skel selp" aria-hidden="true"></span>
+		{/if}
+	</span>
+</Title>
+{#if err}<p class="err">{err}</p>{/if}
+{#if job}
 	<p class="sub">{job.job.account_id} · import #{job.job.id}</p>
 	{#if period === 'day'}
 		<p class="note">monthly files only — no daily breakdown.</p>
@@ -458,6 +464,9 @@
 			screen are display-rounded.
 		</p>
 	</details>
+{:else if !err}
+	<p class="sub" aria-hidden="true"><span class="skel subln"></span></p>
+	<Skeleton tab={tab}/>
 {/if}
 
 <style>

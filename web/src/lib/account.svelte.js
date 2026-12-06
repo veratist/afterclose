@@ -8,7 +8,7 @@ const KEY = 'tapehouse.acct';
 export const account = $state({
 	sel: 'all',
 	known: [],
-	cov: { files: 0, accounts: 0, through: '' }
+	cov: null // null until the first coverage read; the rail draws a placeholder
 });
 
 let loaded = false;
@@ -32,7 +32,11 @@ export async function refreshAccount() {
 		if (account.sel !== 'all' && !account.known.includes(account.sel)) {
 			selectAccount('all');
 		}
-	} catch {}
+	} catch {
+		// A coverage read failure keeps whatever the rail already showed;
+		// before the first read, fall back to the empty counters.
+		account.cov ??= { files: 0, accounts: 0, through: '' };
+	}
 }
 
 // Newest import for the selection; 'all' prefers a consolidated job and

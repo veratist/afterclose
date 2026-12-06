@@ -437,3 +437,23 @@
     border-radius:10px; pointer-events:none; }
 }
 @media print{ .slab{ display:none; } }
+
+/* Skeleton: loading placeholders (Skel/Skeleton.svelte, rail coverage line).
+   A neutral ink mix — no hue, it is absence of data, not a statement about
+   it. Same sweep law as .slab: transform-only, quantized ~30fps
+   (steps(32) over the 1.08s sweep leg), hidden under reduced motion. */
+@media screen{
+  .skel{ position:relative; overflow:hidden; border-radius:5px;
+    background-color:color-mix(in srgb, var(--text-1) 13%, transparent); }
+  .skel::after{ content:""; position:absolute; top:0; bottom:0; width:45%; left:-50%;
+    background:linear-gradient(105deg, transparent, rgba(255,255,255,.22), transparent);
+    animation:skel-sweep 1.8s steps(32, end) infinite; }
+  @keyframes skel-sweep{ 0%{ transform:translateX(0); } 60%,100%{ transform:translateX(333.4%); } }
+  html[data-theme="light"] .skel{ background-color:color-mix(in srgb, var(--text-1) 9%, transparent); }
+  /* Header-band reserves, drawn as the real controls' shells so nothing
+     drops in when the report mounts: .selp matches the period select's
+     tile, .subln rides inside a real p.sub to inherit its margins. */
+  .selp{ display:inline-block; width:7em; height:var(--ctl-h); border-radius:8px; }
+  .subln{ display:inline-block; width:16em; height:11px; }
+  @media (prefers-reduced-motion: reduce){ .skel::after{ display:none; } }
+}

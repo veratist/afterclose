@@ -1,13 +1,15 @@
 <script>
-	import { jget, jsend, say } from '$lib/api.js';
+	import { jget, jsend, say, dropReport } from '$lib/api.js';
 	import { human } from '$lib/fmt.js';
 	import { selectAccount } from '$lib/account.svelte.js';
 	import Upload from '$lib/Upload.svelte';
 	import Panel from '$lib/Panel.svelte';
 	import Settings from '$lib/Settings.svelte';
+	import Skel from '$lib/Skel.svelte';
 	import Title from '$lib/Title.svelte';
 
 	let jobs = $state([]);
+	let loaded = $state(false);
 	let err = $state('');
 
 	$effect(() => reload());
@@ -19,6 +21,7 @@
 			console.error(e);
 			err = say(e);
 		}
+		loaded = true;
 	}
 
 	let accounts = $derived(
@@ -43,6 +46,7 @@
 	async function finish() {
 		const { id } = pending;
 		pending = null;
+		dropReport(id);
 		try {
 			await jsend(`/api/jobs/${id}`, 'DELETE');
 		} catch (e) {
@@ -68,12 +72,14 @@
 <div class="cols">
 	<div class="col">
 		<Panel title="New import" src="one account family per import">
-			<Upload first={!jobs.length} />
+			<Upload first={loaded && !jobs.length} />
 		</Panel>
 	</div>
 	<div class="col">
 		<Panel title="Accounts" src="parsed from statement files">
-			{#if !accounts.length}
+			{#if !loaded}
+				<Skel rows={2}/>
+			{:else if !accounts.length}
 				<div class="sub">no statements yet</div>
 			{:else}
 				<table>
@@ -87,7 +93,9 @@
 			{/if}
 		</Panel>
 		<Panel title="Imports" src="one parsing session each">
-			{#if !jobs.length}
+			{#if !loaded}
+				<Skel rows={3}/>
+			{:else if !jobs.length}
 				<div class="sub">nothing parsed yet — drop CSVs on the left</div>
 			{:else}
 				<table>

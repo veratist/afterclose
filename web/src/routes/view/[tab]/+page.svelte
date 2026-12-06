@@ -3,6 +3,7 @@
 	import { goto } from '$app/navigation';
 	import { jget } from '$lib/api.js';
 	import Panel from '$lib/Panel.svelte';
+	import Skeleton from '$lib/Skeleton.svelte';
 	import Title from '$lib/Title.svelte';
 	import { viewOf } from '$lib/views.js';
 	import { account, pickJob } from '$lib/account.svelte.js';
@@ -35,7 +36,11 @@
 	});
 </script>
 
-<Title v={cur.v} label={cur.full}/>
+<Title v={cur.v} label={cur.full}>
+	{#if !empty}
+	<span class="selw"><span class="skel selp" aria-hidden="true"></span></span>
+	{/if}
+</Title>
 {#if empty}
 	<Panel title="No statements yet">
 		<a class="slab" data-v={cur.v} href="/data">
@@ -48,6 +53,9 @@
 			</span>
 		</a>
 	</Panel>
+{:else}
+	<p class="sub" aria-hidden="true"><span class="skel subln"></span></p>
+	<Skeleton tab={cur.tab}/>
 {/if}
 
 <style>

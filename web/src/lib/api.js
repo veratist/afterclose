@@ -5,6 +5,24 @@ export async function jget(url) {
 	return r.json();
 }
 
+// Report cache: a job's report JSON is immutable once imported, so
+// remounts (rail nav re-enters through /view) reuse it instead of
+// refetching and blanking the page.
+const reports = new Map();
+
+export async function jview(id) {
+	if (!reports.has(id)) {
+		const job = await jget(`/api/jobs/${id}`);
+		const view = await jget(`/api/jobs/${id}/view`);
+		reports.set(id, { job, view });
+	}
+	return reports.get(id);
+}
+
+export function dropReport(id) {
+	reports.delete(id);
+}
+
 export async function jsend(url, method) {
 	const r = await fetch(url, { method });
 	if (!r.ok) throw new Error(`${url}: ${r.status}`);

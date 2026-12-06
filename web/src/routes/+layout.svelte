@@ -113,9 +113,14 @@
 			{/each}
 		</nav>
 		<div class="cov">
-			<b>{account.cov.files}</b> file{account.cov.files === 1 ? '' : 's'} read<br />
-			<b>{account.cov.accounts}</b> account{account.cov.accounts === 1 ? '' : 's'}
-			{#if account.cov.through}<br />through <b>{account.cov.through}</b>{/if}
+			{#if account.cov}
+				<b>{account.cov.files}</b> file{account.cov.files === 1 ? '' : 's'} read<br />
+				<b>{account.cov.accounts}</b> account{account.cov.accounts === 1 ? '' : 's'}
+				{#if account.cov.through}<br />through <b>{account.cov.through}</b>{/if}
+			{:else}
+				<div class="skel"></div>
+				<div class="skel narrow"></div>
+			{/if}
 		</div>
 		<div class="railgrip" class:drag={dragging} role="separator" aria-orientation="vertical"
 			aria-label="Resize navigation" tabindex="0"
@@ -132,5 +137,13 @@
 	.mark a {
 		color: var(--text-1);
 		text-decoration: none;
+	}
+	/* Coverage-line placeholder before the first read: two lines of .cov text height. */
+	.cov .skel {
+		height: 11px;
+		margin: 7px 0;
+	}
+	.cov .skel.narrow {
+		width: 70%;
 	}
 </style>
