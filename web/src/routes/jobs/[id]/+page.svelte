@@ -201,6 +201,9 @@
 					]}
 				/>
 			</Panel>
+			<Panel title="Cash coverage" notes={notes('cash-coverage')}>
+				<Table rows={per(t('cash-coverage').periods ?? [], w)} max={13} />
+			</Panel>
 			<Panel title="Leverage" notes={notes('leverage')}>
 				{@const lev = last(per(t('leverage').snapshots ?? [], w))}
 				<div class="grid g4">
@@ -208,9 +211,6 @@
 						<div><span class="sub">{label}</span><div class="big">{fmtv(v)}</div></div>
 					{/each}
 				</div>
-			</Panel>
-			<Panel title="Cash coverage" notes={notes('cash-coverage')}>
-				<Table rows={per(t('cash-coverage').periods ?? [], w)} max={13} />
 			</Panel>
 			<Panel title="FX exposure" notes={notes('fx-exposure')}>
 				<Table rows={per(t('fx-exposure').months ?? [], w)} max={13} />
@@ -245,7 +245,7 @@
 					weights the periods by when money was actually at risk.
 				</div>
 			</Panel>
-			<Panel title="Risk ratios" notes={notes('risk-ratios')}>
+			<Panel title="Risk ratios" klass="span" notes={notes('risk-ratios')}>
 				{@const r = last(per(t('risk-ratios').series ?? [], w))}
 				<div class="grid g4">
 					{#each stats(Object.entries(r ?? {}).filter(([, v]) => typeof v === 'number')).slice(0, 4) as [key, v]}
@@ -270,7 +270,7 @@
 				max={13}
 			/>
 		</Panel>
-		<Panel title="Tail risk" notes={notes('tail-risk')}>
+		<Panel title="Tail risk" klass="span" notes={notes('tail-risk')}>
 			<div class="sub">
 				one row per (series, confidence level); <Term tip="Conditional VaR: the average loss in the worst-confidence tail, i.e. what losing looks like once VaR is already breached.">CVaR</Term>
 				 averages beyond the VaR threshold.
@@ -327,6 +327,9 @@
 				<div class="sub">trailing {dv.trailing_12m?.months ?? 0} months net</div>
 				<Table rows={per(dv.net_by_pay_month ?? [], w)} max={14} />
 			</Panel>
+			<Panel title="Dividend symbols" notes={notes('dividends')}>
+				<Table cap rows={dv.symbols ?? []} />
+			</Panel>
 			<Panel title="Interest" notes={notes('interest')}>
 				<div class="grid g4">
 					{#each stats([['Received', it.received_usd], ['Paid', it.paid_usd], ['Net', it.net], ['Rows', it.rows]]) as [label, v]}
@@ -341,11 +344,8 @@
 					{/each}
 				</div>
 			</Panel>
-			<Panel title="Income by account-year" notes={notes('income')}>
+			<Panel title="Income by account-year" klass="span" notes={notes('income')}>
 				<Table rows={recs('income', 'account_years')} />
-			</Panel>
-			<Panel title="Dividend symbols" notes={notes('dividends')}>
-				<Table cap rows={dv.symbols ?? []} />
 			</Panel>
 		</div>
 	{:else if tab === 'costs'}
@@ -374,13 +374,14 @@
 	{:else if tab === 'tax'}
 		<div class="grid g2">
 			<Panel title="Wash sales" lead notes={notes('wash-sales')}>
-				<Table rows={t('wash-sales').symbols ?? []} />
+				<!-- row cap tuned so the card matches its Basis-reconciliation row-mate (owner rule: no dead half-cards) -->
+				<Table rows={t('wash-sales').symbols ?? []} max={18} />
 			</Panel>
 			<Panel title="Basis reconciliation" notes={notes('basis-recon')}>
 				<Table rows={t('basis-recon').symbols ?? []} />
 			</Panel>
 		</div>
-		<Panel title="Realized short/long term" notes={notes('realized-stlt')}>
+		<Panel title="Realized short/long term" klass="span" notes={notes('realized-stlt')}>
 			<Table rows={recs('realized-stlt', 'account_years')} />
 		</Panel>
 	{:else if tab === 'trading'}
@@ -403,10 +404,10 @@
 			<Panel title="Flow timing" notes={notes('flow-timing')}>
 				<Table rows={per(t('flow-timing').events ?? [], w)} max={13} />
 			</Panel>
-			<Panel title="Fills by hour" notes={notes('trades')}>
+			<Panel title="Fills by hour" klass="span" notes={notes('trades')}>
 				<Table cap rows={tr.hours ?? []} max={30} />
 			</Panel>
-			<Panel title="Futures roll cost" notes={notes('roll-yield')}>
+			<Panel title="Futures roll cost" klass="span" notes={notes('roll-yield')}>
 				<Table rows={t('roll-yield').rolls ?? []} />
 			</Panel>
 		</div>
@@ -467,16 +468,14 @@
 		display: grid;
 		gap: 14px;
 		margin-bottom: 14px;
-		align-items: start;
 	}
 	.g2 {
 		grid-template-columns: repeat(auto-fit, minmax(480px, 1fr));
 	}
 	.g4 {
-		grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-	}
-	.span {
-		grid-column: 1 / -1;
+		/* floor 240px: a half-width card fits exactly 2 stat columns (2x2,
+		   no wrapping orphan), a full-width span gets all 4 across */
+		grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
 	}
 	/* :global: child-component roots don't carry this component's scope hash,
 	   so a plain `.grid > *` would never match a <Panel>. */

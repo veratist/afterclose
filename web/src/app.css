@@ -189,12 +189,24 @@
 
   section{ margin:0 0 34px; }
   section[hidden]{ display:none; }
+  .panel{ margin:0 0 14px; }  /* stacked panels match the grid rhythm */
+  .grid > .panel{ margin:0; } /* inside a grid, the gap owns card spacing */
+  .grid + .panel{ margin-top:14px; }  /* grid -> stacked panel keeps the rhythm */
   .shead{ display:flex; align-items:baseline; gap:12px; flex-wrap:wrap; margin:0 0 12px; }
   .shead h2{ margin:0; font-family:var(--flab); font-size:1.06rem; font-weight:600; letter-spacing:-.01em; }
   .src,.src b{ font-size:.82rem; color:var(--text-2); font-weight:500; }
   .note{ font-size:.9rem; color:var(--text-2); margin:2px 0 12px; max-width:92ch; }
   .panel{ background-color:var(--panel); border:1px solid var(--edge); border-radius:8px;
-          padding:16px 18px; box-shadow:0 1px 3px var(--cast); }
+          padding:16px 18px; box-shadow:0 1px 3px var(--cast);
+          /* --pane = the surface a sticky/hover table cell must match; a lead
+             card's wash changes it, and the table follows automatically. */
+          --pane: var(--panel); --pane-hover: var(--groove); }
+  .panel.lead{ --pane: color-mix(in srgb, var(--hue) 8%, var(--panel));
+               --pane-hover: color-mix(in srgb, var(--hue) 15%, var(--panel)); }
+  .panel.span{ grid-column: 1 / -1; }  /* wide content gets the full row */
+  /* full-width ledgers read denser with a tighter cell gutter — enough for
+     the 12-col tax table to fit its row without a sideways scroll */
+  .panel.span .tbody td, .panel.span .tbody th{ padding-right:7px; }
   .grid{ display:grid; gap:14px; }
   .g2{ grid-template-columns:repeat(auto-fit,minmax(330px,1fr)); }
   .g4{ grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); }
@@ -209,7 +221,7 @@
   td{ border-bottom:1px solid var(--edge); padding:7px 10px 7px 0; vertical-align:top; }
   th.r,td.r{ text-align:right; }
   th:last-child,td:last-child{ padding-right:0; }  /* edge flush only for the true last column */
-  tbody tr:hover{ background-color:var(--groove); }
+  tbody tr:hover{ background-color:var(--pane-hover); }
   tfoot td{ border-top:2px solid var(--edge); border-bottom:none; font-weight:600; padding-top:8px; }
   /* Capped scroll box (Table.svelte): the page never pans sideways — a long
      book stays one page of rows and the pins keep the header, the first
@@ -221,16 +233,16 @@
   .tbody.cap{ max-height:52vh; }
   .tbody.all{ max-height:none; }
   .tbody td, .tbody th{ white-space:nowrap; }
-  .tbody thead th{ position:sticky; top:0; z-index:2; background-color:var(--panel);
+  .tbody thead th{ position:sticky; top:0; z-index:2; background-color:var(--pane);
                    box-shadow:inset 0 -1px 0 var(--edge); }
   .tbody th:first-child, .tbody td:first-child{ position:sticky; left:0; z-index:3;
-                   background-color:var(--panel); }
+                   background-color:var(--pane); }
   .tbody.x th:first-child, .tbody.x td:first-child{
                    box-shadow:inset -1px 0 0 var(--edge), 6px 0 8px -6px var(--cast); }
   .tbody thead th:first-child{ z-index:4; }
-  .tbody tfoot td{ position:sticky; bottom:0; z-index:2; background-color:var(--panel);
+  .tbody tfoot td{ position:sticky; bottom:0; z-index:2; background-color:var(--pane);
                    box-shadow:inset 0 2px 0 var(--edge); }
-  .tbody tr:hover td:first-child{ background-color:var(--groove); }
+  .tbody tr:hover td:first-child{ background-color:var(--pane-hover); }
   .rowbar{ display:flex; gap:10px; align-items:baseline; margin-top:8px; }
   .quiet{ border:0; background:none; padding:0; cursor:pointer;
           font:inherit; font-size:.82rem; color:var(--accent);

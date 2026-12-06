@@ -234,9 +234,19 @@ coverage footer, separated only by 1px seams.
 
 Main content stacks full-width sections (34px apart); each section is
 headed by a Baseline-aligned title plus provenance source line. Card
-grids auto-fit: two columns at ≥330px, four at ≥180px, 14px gaps. Tables
-bleed inside panels; right-aligned numeric columns, last column flush to
-the panel edge.
+grids fit two columns at ≥480px, 14px gaps; a row stretches its cards to
+equal height. Layout economy is a standing requirement: tables wider than
+half-width (or tall, capped ledgers) render as full-width `.span` cards —
+never half-width cards that must scroll; when two row-mates differ
+strongly in content height, one goes full-width or the cards are
+reordered so pairs match, and no card shows a dead half. Stat tiles use a
+240px floor: half-width cards show 2×2, full-width cards one row of four.
+Full-width tables carry a tighter 7px cell gutter. Tables bleed inside
+panels; right-aligned numeric columns, last column flush to the panel
+edge. A highlighted (wash) card's tint extends into its table: the sticky
+header, pinned first column and totals foot paint the same hue mix as the
+card (`--pane`), and row hover deepens the same hue — a table never
+becomes a foreign rectangle inside a tinted card.
 
 At ≤960px the shell flips to top mode: the rail becomes a horizontal,
 scrollable chip strip with full labels, fixed 44px chips, grip hidden.
