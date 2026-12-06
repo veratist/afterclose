@@ -1,10 +1,10 @@
 <script>
 	// notes renders statementkit's own notes list under the card body
 	// (the mockup's ul.notes provenance lines).
-	let { title, src = '', lead = false, tile = false, notes = [], children } = $props();
+	let { title, src = '', lead = false, tile = false, klass = '', notes = [], children } = $props();
 </script>
 
-<section class="panel{tile ? ' tile' : ''}{lead ? ' lead' : ''}">
+<section class="panel{tile ? ' tile' : ''}{lead ? ' lead' : ''}{klass ? ' ' + klass : ''}">
 	<div class="shead">
 		<h2>{title}</h2>
 		{#if src}<span class="src">{src}</span>{/if}

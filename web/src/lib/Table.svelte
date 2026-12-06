@@ -1,10 +1,17 @@
 <script>
-	import { cell, label } from '$lib/fmt.js';
+	import { cell, label, pct } from '$lib/fmt.js';
 
 	// rows: array of plain objects (or scalars under `key`); cols:
-	// optional [{k, label, right?, bar?}] — default = keys of first row.
-	// bar:true draws the value as a .bar normalized to the column max.
-	let { rows = [], cols = null, max = 40 } = $props();
+	// optional [{k, label, right?, bar?, sign?, pct?}] — default = keys of first row.
+	// bar:true draws an honest diverging bar (fill |v|/max up to half the
+	// track, side = sign) with the exact number printed beside it.
+	// sign:true prefixes ▲/▼ tinted ok/bad; the number's ink stays text-1.
+	// pct:true renders the ratio as a percentage.
+	// cap:true tightens the scroll box for tall ledger-class cards.
+	// foot: optional totals row (values aligned to cols), pinned to the box bottom.
+	// The row cap (max) and the box height cap are both opt-in liftable
+	// ("Show all") — the page never pans sideways without them.
+	let { rows = [], cols = null, max = 40, cap = false, foot = null } = $props();
 
 	let columns = $derived(
 		cols ??
@@ -12,45 +19,98 @@
 				? Object.keys(rows[0]).map((k) => ({ k, label: label(k) }))
 				: [])
 	);
-	let shown = $derived(Array.isArray(rows) ? rows.slice(0, max) : []);
+	let showAll = $state(false);
+	let shown = $derived(Array.isArray(rows) ? (showAll ? rows : rows.slice(0, max)) : []);
 	let maxes = $derived.by(() => {
 		const m = {};
 		for (const c of columns)
-			if (c.bar) m[c.k] = Math.max(0, ...shown.map((r) => Number(r[c.k]) || 0));
+			if (c.bar) m[c.k] = Math.max(0, ...shown.map((r) => Math.abs(Number(r[c.k]) || 0)));
 		return m;
 	});
+
+	// The pinned first column only earns its cast seam when there is
+	// something scrolling under it.
+	let box = $state(null);
+	let hscroll = $state(false);
+	$effect(() => {
+		if (!box) return;
+		const check = () => (hscroll = box.scrollWidth > box.clientWidth + 1);
+		check();
+		const ro = new ResizeObserver(check);
+		ro.observe(box);
+		return () => ro.disconnect();
+	});
+
+	const cls = (c) => (c.right === false ? '' : 'r');
+	const num = (v) => Number(v) || 0;
 </script>
 
 {#if !shown.length}
 	<div class="sub">no data in this statement set</div>
 {:else}
-	<table>
-		<thead>
-			<tr>
-				{#each columns as c}
-					<th class={c.right === false ? '' : 'r'}>{c.label ?? label(c.k)}</th>
-				{/each}
-			</tr>
-		</thead>
-		<tbody>
-			{#each shown as row}
+	<div class="tbody{cap ? ' cap' : ''}{showAll ? ' all' : ''}{hscroll ? ' x' : ''}" bind:this={box}>
+		<table>
+			<thead>
 				<tr>
 					{#each columns as c}
-						<td class={c.right === false ? '' : 'r'}>
-							{#if c.bar}
-								<span class="barwrap" title={cell(row[c.k])}
-									><span class="bar" style="width:{maxes[c.k]
-										? (100 * (Number(row[c.k]) || 0)) / maxes[c.k]
-										: 0}%"></span></span
-								>
-							{:else}
-								{cell(row[c.k])}
-							{/if}
-						</td>
+						<th class={cls(c)}>{c.label ?? label(c.k)}</th>
 					{/each}
 				</tr>
-			{/each}
-		</tbody>
-	</table>
-	{#if Array.isArray(rows) && rows.length > max}<div class="sub">first {max} of {rows.length}</div>{/if}
+			</thead>
+			<tbody>
+				{#each shown as row}
+					<tr>
+						{#each columns as c}
+							<td class={cls(c)}>
+								{#if c.bar}
+									{@const v = num(row[c.k])}
+									<span
+										class="dv"
+										title="share of NAV"
+										role="img"
+										aria-label="{v} of max {maxes[c.k]}"
+									><span
+											class="dvfill {v < 0 ? 'neg' : 'pos'}"
+											style="width:{maxes[c.k] ? (50 * Math.abs(v)) / maxes[c.k] : 0}%"></span></span
+									><span>{cell(v)}</span>
+								{:else if c.pct}
+									{pct(row[c.k])}
+								{:else if c.sign}
+									{@const v = num(row[c.k])}
+									<!-- mark follows the DISPLAYED number: -0.001 prints 0.00 and gets no mark -->
+									{@const d = cell(row[c.k])}
+									{#if parseFloat(d.replace(/,/g, ''))}<span
+											class="sg {v < 0 ? 'bad' : 'ok'}"
+										>{v < 0 ? '▼' : '▲'}</span>
+									{/if}
+									{d}
+								{:else}
+									{cell(row[c.k])}
+								{/if}
+							</td>
+						{/each}
+					</tr>
+				{/each}
+			</tbody>
+			{#if foot}
+				<tfoot>
+					<tr>
+						{#each columns as c, i}<td class={cls(c)}>{cell(foot[i])}</td>{/each}
+					</tr>
+				</tfoot>
+			{/if}
+		</table>
+	</div>
+	<div class="rowbar">
+		<span class="sub"
+			>{rows.length} row{rows.length === 1 ? '' : 's'}{!showAll && rows.length > max
+				? ` · first ${max}`
+				: ''}</span
+		>
+		{#if rows.length > max}
+			<button class="quiet" onclick={() => (showAll = !showAll)}>
+				{showAll ? `cap at ${max}` : 'show all'}
+			</button>
+		{/if}
+	</div>
 {/if}
