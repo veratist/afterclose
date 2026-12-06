@@ -1,0 +1,339 @@
+---
+name: Tapehouse
+description: Local IBKR statement reports, kept by the hearth.
+colors:
+  bg: "#242019"
+  panel: "#2C2820"
+  groove: "#211D16"
+  inset: "#1A1710"
+  cut: "#12100A"
+  raise: "#474035"
+  edge: "#3F3A30"
+  text-1: "#EDE6D7"
+  text-2: "#A89E8B"
+  accent: "#3FC7B8"
+  ok: "#5ECFC2"
+  warn: "#D9A15C"
+  bad: "#F28B82"
+  fill-ok: "rgba(94,207,194,.14)"
+  fill-warn: "rgba(217,161,92,.14)"
+  fill-bad: "rgba(242,139,130,.14)"
+  hue-home: "#5289F4"
+  hue-positions: "#52F4C3"
+  hue-perf: "#52D9F4"
+  hue-income: "#B0F452"
+  hue-cost: "#52F452"
+  hue-tax: "#F47252"
+  hue-trades: "#F4C352"
+  hue-data: "#F452C3"
+typography:
+  display:
+    fontFamily: "'IBM Plex Sans','Segoe UI','Noto Sans',sans-serif"
+    fontSize: "1.72rem"
+    fontWeight: 400
+    lineHeight: 1.1
+    letterSpacing: "-0.02em"
+  headline:
+    fontFamily: "'IBM Plex Sans','Segoe UI','Noto Sans',sans-serif"
+    fontSize: "1.34rem"
+    fontWeight: 600
+    lineHeight: 1.2
+    letterSpacing: "-0.01em"
+  title:
+    fontFamily: "'Barlow Semi Condensed','Segoe UI','Noto Sans',sans-serif"
+    fontSize: "1.06rem"
+    fontWeight: 600
+    lineHeight: 1.3
+    letterSpacing: "-0.01em"
+  body:
+    fontFamily: "'IBM Plex Sans','Segoe UI','Noto Sans',sans-serif"
+    fontSize: "1rem"
+    fontWeight: 400
+    lineHeight: 1.5
+  label:
+    fontFamily: "'Barlow Semi Condensed','Segoe UI','Noto Sans',sans-serif"
+    fontSize: "0.82rem"
+    fontWeight: 650
+    letterSpacing: "0.05em"
+rounded:
+  bar: "2px"
+  chip: "5px"
+  control: "8px"
+  slab: "14px"
+spacing:
+  xs: "6px"
+  sm: "12px"
+  md: "18px"
+  lg: "30px"
+  xl: "34px"
+  ctl: "36px"
+components:
+  panel:
+    backgroundColor: "{colors.panel}"
+    rounded: "{rounded.control}"
+    padding: "16px 18px"
+  select-tile:
+    backgroundColor: "{colors.raise}"
+    rounded: "{rounded.control}"
+    height: "{spacing.ctl}"
+    padding: "0 24px 0 10px"
+  select-tile-hover:
+    backgroundColor: "{colors.inset}"
+  icon-button:
+    rounded: "{rounded.control}"
+    size: "{spacing.ctl}"
+  icon-button-hover:
+    backgroundColor: "{colors.panel}"
+  flag-ok:
+    backgroundColor: "{colors.fill-ok}"
+    textColor: "{colors.ok}"
+    rounded: "{rounded.chip}"
+    height: "20px"
+    padding: "0 6px"
+  flag-warn:
+    backgroundColor: "{colors.fill-warn}"
+    textColor: "{colors.warn}"
+    rounded: "{rounded.chip}"
+    height: "20px"
+    padding: "0 6px"
+  flag-bad:
+    backgroundColor: "{colors.fill-bad}"
+    textColor: "{colors.bad}"
+    rounded: "{rounded.chip}"
+    height: "20px"
+    padding: "0 6px"
+  bar:
+    backgroundColor: "{colors.accent}"
+    rounded: "{rounded.bar}"
+    height: "7px"
+  slab:
+    textColor: "#181410"
+    rounded: "{rounded.slab}"
+    padding: "20px 24px"
+  nav-item:
+    rounded: "{rounded.control}"
+    padding: "9px 12px"
+---
+
+# Design System: Tapehouse
+
+## Overview
+
+**Creative North Star: "The Hearth Ledger"**
+
+Tapehouse is the accounting desk set by the fire. The ground is a warm,
+near-black sand; panels sit on it like fitted tiles, raised just enough
+to catch lamplight along their top lip. Light falls from above — a
+select is a tile lifted out of the surface, never a hole pressed into
+it, and pressing one pushes it back down flush with the material. The
+quiet warmth of the ground keeps long number columns humane; the
+lamplight teal of the accent is the single cool voice, reserved for
+what is interactive, what is measured, and what was fetched.
+
+Every destination in the app owns one bright section hue — cobalt for
+Summary, mint for Holdings, cyan for Performance, limes for Income and
+Costs, ember for Tax, gold for Trading, magenta for Data — inherited
+from the rainbow rail into the page caption, the anchor card, and the
+launch band. A screen wears exactly one hue; the hue is the wayfinding,
+not the decoration. Depth is a physical vocabulary: groove, well, cut,
+raised tile, catch-lip. Nothing floats that hasn't earned it.
+
+**Key Characteristics:**
+- Warm sand ground with cool teal lamplight accent; two named editions — Hearth (dark, default) and Sand (light).
+- One destination hue per screen, inherited via `[data-v]` from the rail.
+- Carved depth: everything is the same material, worked to different heights.
+- Barlow Semi Condensed labels above IBM Plex Sans figures; all numerals lining tabular.
+- One loud thing is allowed: the shimmer slab, and only at a funnel moment.
+
+## Colors
+
+The palette is a worked piece of warm material plus a small set of
+signals: one teal accent, three state inks, and eight destination hues
+borrowed from the rail for the duration of a page.
+
+### Primary
+- **Kiln Teal** (`{colors.accent}`): the only permanent cool color. Focus
+  outlines, the measure bar in table cells, the dashed outline of a
+  fetched figure, the rail-splitter hint. Sand edition rides its deep
+  twin, **Forge Teal**, for contrast on paper.
+
+### State signals
+- **Ember** (`{colors.warn}`): watch states, note bullets, warnings.
+- **Coral** (`{colors.bad}`): errors and failed checks — never a default,
+  never a brand voice. Short bars share it.
+- **Verdigris Light / deep twin** (`{colors.ok}`): passes and positive
+  state.
+
+### Destination hues (the rainbow rail, via `[data-v]`)
+`{colors.hue-home}` · `{colors.hue-positions}` · `{colors.hue-perf}` ·
+`{colors.hue-income}` · `{colors.hue-cost}` · `{colors.hue-tax}` ·
+`{colors.hue-trades}` · `{colors.hue-data}`. Night wears the hues as-is
+on washes and ink; Sand keeps the same hues for washes but wears a
+derived ink (≈40% hue + 60% warm black, deep enough that every selected
+label clears WCAG AA on the 32% wash) on text, so a vivid wash never
+costs readability.
+
+### The hearth series (Hearth edition; the Sand pairing in parens)
+- **Hearth Ground** (`{colors.bg}`; Sand `#F3EEE2`): the worked surface.
+- **Tile** (`{colors.panel}`; Sand `#FCF9F3`): the resting surface for content.
+- **Groove** (`{colors.groove}`; Sand `#F7F2E6`): the rail's shelf, table row hover.
+- **Well** (`{colors.inset}`; Sand `#EFE7D6`): the pressed-down surface — bar tracks, input fills, select hover.
+- **Cut** (`{colors.cut}`; Sand `#E4D9C1`): the color of newly cut material — the deepest step, a control under a press.
+- **Raise** (`{colors.raise}`; Sand `#FFFDF8`): the lifted tile a control rests on; the scrollbar thumb.
+- **Seam** (`{colors.edge}`; Sand `#E3D9C6`): every 1px border and rule.
+- **Bone** (`{colors.text-1}`; Sand `#292724`) / **Driftwood** (`{colors.text-2}`; Sand `#6B675E`).
+
+### Named Rules
+**The One Room One Hue Rule.** A screen carries exactly one destination
+hue, inherited from the rail's `[data-v]` context. Hues never mix inside
+one view.
+
+**The State Is A Tint Rule.** A state flag is tinted micro-caps with no
+border; a border would make it read as a field name, and no state is a
+field name.
+
+**The Fetched Figure Rule.** A posted figure wears no badge. A fetched
+figure is dashed-outlined in the accent and names its source — and never
+sums into a posted total.
+
+## Typography
+
+**Display Font:** IBM Plex Sans (with Segoe UI / Noto Sans fallback)
+**Body Font:** IBM Plex Sans
+**Label Font:** Barlow Semi Condensed (600/700 only)
+
+**Character:** Plex is the honest clerk — open, neutral, its numerals set
+lining-tabular so columns behave like a ledger. Barlow Semi Condensed is
+the brass plate: condensed, slightly proud, reserved for headers,
+captions, and uppercase labels. Both are self-hosted latin-subset woff2;
+no CDN is ever contacted.
+
+### Hierarchy
+- **Display** (400, 1.72rem, line-height 1.1, −0.02em): the hero figure of a card — net assets, big stats. Light of weight at large size; the number is the statement.
+- **Headline** (600, 1.34rem, −0.01em): the page caption in the header, worn in the current destination hue.
+- **Title** (Barlow 600, 1.06rem, −0.01em): card and section heads.
+- **Body** (400, 1rem/1.5): prose, notes, cells at 0.9rem.
+- **Label** (Barlow 650, 0.82rem, +0.05em, uppercase): table headers only. State flags are Plex 650 at 0.78rem, uppercase.
+- **Scale control:** root font-size 16px, 18px under the "A" toggle (`html[data-scale=lg]`); everything rem-sized, including the wordmark, rides the control.
+
+### Named Rules
+**The Tabular Truth Rule.** Every numeral everywhere is lining
+tabular (`font-variant-numeric` on the body). Columns must stack
+without jitter; no figures render old-style or proportional.
+
+**The Label Face Rule.** Barlow never runs in body copy; Plex never
+sets uppercase micro-labels. The two faces never swap jobs.
+
+## Layout
+
+The shell is a two-column grid: the rail column (`--rail-w`, default
+236px, drag-resizable 180–480px, saved per browser) and a main column
+capped at 1180px with 30px side padding and a 90px tail. The rail is
+sticky, full-height, and carries logo → account select → hue-coded nav →
+coverage footer, separated only by 1px seams.
+
+Main content stacks full-width sections (34px apart); each section is
+headed by a Baseline-aligned title plus provenance source line. Card
+grids auto-fit: two columns at ≥330px, four at ≥180px, 14px gaps. Tables
+bleed inside panels; right-aligned numeric columns, last column flush to
+the panel edge.
+
+At ≤960px the shell flips to top mode: the rail becomes a horizontal,
+scrollable chip strip with full labels, fixed 44px chips, grip hidden.
+Table bodies scroll inside capped boxes (sticky head, sticky first column,
+sticky totals foot); wide cards span the grid. Below 900px the Data page's
+two columns stack. Print mode is a real edition: grounds flip to white for
+both themes, rail and chrome vanish, all sections print, no split cards.
+
+## Elevation & Depth
+
+Carved, not drawn. The whole UI is one material worked at different
+heights, and shadows only ever state elevation — they are never
+decorative. Three moves: the surface (tile), the material cut down into
+it (groove/well/cut), and the tile lifted out of it (raise). A lifted
+control wears the standard tile recipe: a 1px cast rim, a soft 3px
+drop, and a bright inset catch-lip along the top edge — lamplight from
+above. Hover lifts the drop; the press gives the depth back by painting
+the control in the cut color.
+
+### Shadow Vocabulary
+- **Tile rest / Tile hover** (`--tile`, `--tile-hi`): the control recipe, 1px rim + 3–5px cast + inset catch-lip; only selects and icon buttons wear it.
+- **Panel cast** (`0 1px 3px` in `--cast`): a card resting on the ground; barely-there.
+- **Slab glow** (hue-tinted, `0 12px 30px −10px`): the funnel band's drop; the only colored shadow, and it only appears on the slab.
+
+### Named Rules
+**The Carved Not Drawn Rule.** Depth comes from the five-step ground→cut
+scale and the tile recipe. Never invent a new shadow; pick the step.
+
+**The Press Gives Back Rule.** Every raised control has a pressed
+state that returns it to the material (`--cut`). Elevation is a promise
+you can cancel.
+
+## Shapes
+
+Gently squared, never pillowy. Controls, nav links, and panels share an
+8px corner; state flags take 5px; table measure-bars 2px. The 14px slab
+is the one soft radius, reserved for funnel bands — if it isn't asking
+you to start, it doesn't get to be soft. Borders are 1px seams in the
+edge token; the anchor card thickens its left seam to a 4px hue lip.
+The drop-target state is a dashed landing ring inset 6px inside the
+slab. Icons are stroke-based lucide glyphs inlined at build — no icon
+scripts, no CDN — sized in em and colored by inherited `currentColor`,
+so an icon never adds a new ink to a line of text.
+
+## Components
+
+### Buttons & controls
+- **Shape:** 8px corners, 36px control height (declared, not type-derived).
+- **Select tile:** native chrome switched off; wears the raised tile in the raise token, own chevron masked into the muted ink. Hover: the tile sinks to the well and brightens its cast.
+- **Icon button:** same tile at 36×36; hover paints the panel color; active paints the cut color. The text-size control is an "A" glyph, not an icon.
+- **Focus:** 2px accent outline, 2px offset, everywhere.
+
+### State flags (ok / warn / bad / fetch)
+- **Style:** 20px micro-caps, no border, 14%-alpha fill of the state ink over the surface.
+- **Fetch variant:** the only dashed border in the system; accent ink; names its source.
+
+### Panels (cards)
+- **Corner style:** 8px. **Background:** panel token. **Border:** 1px seam.
+- **Lead variant:** the decision card of each view — 4px hue lip on the left, 8% hue wash on the surface, hue-tinted head. One lead per view.
+- **Internals:** title + provenance `src` line; statementkit notes render as a list with small ember squares.
+
+### Tables
+- **Character:** the ledger itself. Barlow uppercase headers over hairline seams; row hover paints the groove; totals stand under a 2px rule.
+- **Measure bars:** 7px accent bars normalized to the column max, 2px well behind; a short bar goes coral.
+
+### Navigation — the rainbow rail
+- **Style:** cut column at groove depth; 0.94rem links, stroke glyphs at 72% opacity.
+- **Hover:** 26% hue wash. **Selected:** 32% wash, hue ink, weight 650 — hover is not selection.
+- **Mobile:** horizontal chip strip, short labels, tooltips keep the full names.
+- **Splitter:** a 10px grip straddling the rail's seam; drags to resize, arrow keys nudge ±16px, double-click restores 236px; the seam lights teal at 50% while grabbed.
+
+### Shimmer slab (signature)
+Full-width funnel band on the destination hue: 100° gradient toward
+gold, dark ink on top, a light pass sweeping the band every 3.4s
+(transform-only, quantized to ~30fps, killed under reduced motion).
+Used exactly twice: the empty-tab first-upload CTA and the Data drop
+zone. Ink on the band is always the warm near-black `#181410`; the
+"Start / Choose CSVs" affordance is a translucent dark chip.
+
+### Coverage footer
+Rail tail: files read / accounts / through-date, facts at 500 weight
+in bone over driftwood captions.
+
+## Do's and Don'ts
+
+### Do:
+- **Do** inherit the destination hue via `[data-v]`; set it once at the page or rail-item level and let caption, lead card, and slab pick it up.
+- **Do** reuse the tile recipe (`--tile`) for any new control, and give it a press in the cut color.
+- **Do** keep both editions working off the same rules: theme-dependent values are token swaps on `html[data-theme]`, never duplicated selectors.
+- **Do** wear the derived `--ink` for hue-colored text in the Sand edition; washes may keep the vivid hue.
+- **Do** test anything new against: light/dark/system, regular/large scale, ≤960px top mode, and print.
+- **Do** honor `prefers-reduced-motion`: the sweep is the only ambient motion and it must die quietly.
+
+### Don't:
+- **Don't** invent a shadow; there are exactly three (tile, panel cast, slab glow).
+- **Don't** use coral for anything but error/failure — never as a brand accent or a default tag.
+- **Don't** border state flags, and never mix two destination hues in one view.
+- **Don't** press controls into the surface (no inset shadows as the resting state); controls ride raised.
+- **Don't** add a CDN font, icon script, or external asset of any kind; every byte ships from the single binary.
+- **Don't** round-trip a number that reaches the page through a float — display values keep exact decimals.
