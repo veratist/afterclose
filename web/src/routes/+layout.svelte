@@ -113,8 +113,8 @@
 			{/each}
 		</nav>
 		<div class="cov">
-			<b>{account.cov.files}</b> files read<br />
-			<b>{account.cov.accounts}</b> accounts
+			<b>{account.cov.files}</b> file{account.cov.files === 1 ? '' : 's'} read<br />
+			<b>{account.cov.accounts}</b> account{account.cov.accounts === 1 ? '' : 's'}
 			{#if account.cov.through}<br />through <b>{account.cov.through}</b>{/if}
 		</div>
 		<div class="railgrip" class:drag={dragging} role="separator" aria-orientation="vertical"

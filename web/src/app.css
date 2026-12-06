@@ -81,6 +81,9 @@
     font-variant-numeric:lining-nums tabular-nums; -webkit-font-smoothing:antialiased;
   }
   :focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+  /* Links wear the page accent — browser blue is a bug in this world.
+     Rail/wordmark/slab rules below override per surface. */
+  a{ color:var(--accent); }
 
   .shell{ display:grid; grid-template-columns:var(--rail-w) minmax(0,1fr); min-height:100vh; }
 

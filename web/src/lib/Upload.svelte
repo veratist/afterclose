@@ -1,16 +1,22 @@
 <script>
-	import { importFiles } from '$lib/api.js';
+	import { importFiles, say } from '$lib/api.js';
 	import { goto } from '$app/navigation';
 	import { settings } from '$lib/settings.svelte.js';
 
 	// The upload card wears the shared shimmer-slab recipe (app.css): drop
 	// CSVs anywhere on the band, or click it to pick files — either starts
 	// the import right away. `first` re-labels the band for an empty database.
+	// Every dropped file reports a status row — silence on ignored files was
+	// the bug. The import POST is one request, so parsing shows an
+	// indeterminate bar (there is no per-file progress endpoint); Cancel
+	// aborts the in-flight request.
 	let { first = false } = $props();
 
 	let busy = $state(false);
 	let err = $state('');
 	let over = $state(false);
+	let files = $state([]); // [{name, state: ignored|parsing|cancelled|failed}]
+	let ctrl = null;
 
 	const allTargets = (rf, alpha, horizon) => [
 		'nav-series', 'attribution', 'risk-series', `risk-ratios?rf=${rf}`,
@@ -25,30 +31,55 @@
 	];
 
 	async function go(list) {
-		const csvs = [...list].filter((f) => f.name.endsWith('.csv'));
-		if (!csvs.length || busy) return;
+		if (busy) return;
+		const picked = [...list];
+		const csvs = picked.filter((f) => f.name.endsWith('.csv'));
+		files = picked.map((f) => ({
+			name: f.name,
+			state: f.name.endsWith('.csv') ? 'parsing' : 'ignored'
+		}));
+		if (!csvs.length) return;
 		busy = true;
 		err = '';
+		ctrl = new AbortController();
 		try {
 			const res = await importFiles(csvs, {
 				targets: allTargets(settings.rf, settings.alpha, settings.horizon),
 				tickers: settings.tickers.trim(),
-				account: settings.acct
+				account: settings.acct,
+				signal: ctrl.signal
 			});
+			files = [];
 			goto(`/jobs/${res.jobs[0].id}`);
 		} catch (e) {
-			err = String(e.message ?? e);
+			if (e?.name === 'AbortError') {
+				files = files.map((f) => (f.state === 'parsing' ? { ...f, state: 'cancelled' } : f));
+			} else {
+				console.error(e);
+				err = say(e);
+				files = files.map((f) => (f.state === 'parsing' ? { ...f, state: 'failed' } : f));
+			}
 			busy = false;
+		} finally {
+			ctrl = null;
 		}
+	}
+
+	function cancel() {
+		ctrl?.abort();
 	}
 </script>
 
 <label
 	class="slab{over ? ' over' : ''}"
 	data-v="data"
-	on:dragover|preventDefault={() => (over = true)}
-	on:dragleave={() => (over = false)}
-	on:drop|preventDefault={(e) => {
+	ondragover={(e) => {
+		e.preventDefault();
+		over = true;
+	}}
+	ondragleave={() => (over = false)}
+	ondrop={(e) => {
+		e.preventDefault();
 		over = false;
 		go(e.dataTransfer.files);
 	}}
@@ -67,14 +98,77 @@
 		multiple
 		hidden
 		disabled={busy}
-		on:change={(e) => go(e.currentTarget.files)}
+		onchange={(e) => go(e.currentTarget.files)}
 	/>
 </label>
+{#if files.length}
+	<ul class="uploads">
+		{#each files as f (f.name)}
+			<li class={f.state}>
+				<span class="nm">{f.name}</span>
+				{#if f.state === 'ignored'}<span class="flag warn">ignored · not a CSV</span>
+				{:else if f.state === 'parsing'}<span class="parsing"><span class="pbar"></span>parsing…</span>
+				{:else if f.state === 'cancelled'}<span class="sub">cancelled</span>
+				{:else if f.state === 'failed'}<span class="flag bad">failed</span>{/if}
+			</li>
+		{/each}
+		{#if busy}<li><button class="quiet" onclick={cancel}>Cancel import</button></li>{/if}
+	</ul>
+{/if}
 {#if err}<p class="err">{err}</p>{/if}
 
 <style>
 	.err {
 		color: var(--bad);
 		margin-top: 10px;
+	}
+	.uploads {
+		list-style: none;
+		margin: 10px 0 0;
+		padding: 0;
+		font-size: 0.88rem;
+	}
+	.uploads li {
+		display: flex;
+		gap: 10px;
+		align-items: center;
+		padding: 4px 0;
+	}
+	.nm {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.uploads .ignored .nm {
+		color: var(--warn);
+	}
+	.uploads .cancelled .nm {
+		color: var(--text-2);
+	}
+	.parsing {
+		display: inline-flex;
+		gap: 8px;
+		align-items: center;
+		color: var(--text-2);
+	}
+	.pbar {
+		width: 90px;
+		height: 4px;
+		border-radius: 2px;
+		background: linear-gradient(90deg, var(--accent), transparent);
+		animation: slide 1.1s linear infinite;
+	}
+	@keyframes slide {
+		from {
+			clip-path: inset(0 100% 0 0);
+		}
+		to {
+			clip-path: inset(0 0 0 100%);
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.pbar {
+			animation: none;
+		}
 	}
 </style>
