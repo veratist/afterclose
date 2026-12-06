@@ -1,13 +1,14 @@
 <script>
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
-	import { jget } from '$lib/api.js';
+	import { jget, say } from '$lib/api.js';
 	import Panel from '$lib/Panel.svelte';
 	import Table from '$lib/Table.svelte';
+	import Term from '$lib/Term.svelte';
 	import Title from '$lib/Title.svelte';
 	import { viewOf } from '$lib/views.js';
-	import { money, cell, label } from '$lib/fmt.js';
-	import { monthsOf, windowOf, per } from '$lib/period.js';
+	import { money, cell, label, pct, human, checkSentence } from '$lib/fmt.js';
+	import { monthsOf, windowOf, hasDaily, per } from '$lib/period.js';
 
 	const id = page.params.id;
 	let job = $state(null);
@@ -24,6 +25,7 @@
 	}
 	let period = $derived(page.url.searchParams.get('period') ?? '');
 	let months = $derived(monthsOf(view));
+	let daily = $derived(hasDaily(view));
 	let w = $derived(windowOf(period, months));
 	let monthGroups = $derived(
 		[...new Set(months.map((m) => m.slice(0, 4)))].map((y) => [
@@ -41,7 +43,8 @@
 				job = await jget(`/api/jobs/${id}`);
 				view = await jget(`/api/jobs/${id}/view`);
 			} catch (e) {
-				err = String(e.message ?? e);
+				console.error(e);
+				err = say(e);
 			}
 		})();
 	});
@@ -53,10 +56,23 @@
 	const recs = (name, key = 'records') => per(t(name)[key] ?? [], w);
 	const monName = (m) => 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')[m.slice(5, 7) - 1];
 
-	// stats renders label/value pairs as raised tiles.
+	// stats renders label/value pairs as raised tiles; nulls drop, sub-1
+	// ratios read as %.
 	function stats(pairs) {
 		return pairs.filter((p) => p[1] != null);
 	}
+	const fmtv = (v) => (typeof v === 'number' && v !== 0 && Math.abs(v) < 1 ? pct(v) : cell(v));
+
+	// Attribution buckets print in this order under plain-English names.
+	const ATTR_ORDER = ['mtm', 'income', 'fees', 'tax', 'fx', 'flows'];
+	const attrRows = (attr) => {
+		const b = attr?.buckets ?? {};
+		const rows = ATTR_ORDER.filter((k) => k in b).map((k) => ({ bucket: label(k), usd: b[k] }));
+		if (attr) rows.push({ bucket: 'Residual', usd: attr.residual });
+		return rows;
+	};
+	const attrTotal = (attr) =>
+		attr ? ATTR_ORDER.reduce((s, k) => s + (attr.buckets?.[k] ?? 0), 0) : null;
 </script>
 
 {#if err}<p class="err">{err}</p>{/if}
@@ -68,7 +84,7 @@
 				<optgroup label="Reports">
 					<option value="ytd">YTD</option>
 					<option value="mtd">MTD</option>
-					<option value="day">Day</option>
+					{#if daily}<option value="day">Day</option>{/if}
 				</optgroup>
 				{#each monthGroups as [yr, ms] (yr)}
 					<optgroup label={'Months · ' + yr}>
@@ -91,30 +107,77 @@
 	{#if tab === 'summary'}
 		{@const nav = last(recs('nav-series'))}
 		{@const attr = last(recs('attribution'))}
+		{@const open = nav?.opening_nav}
+		{@const close = nav?.closing_nav}
+		{@const delta = open != null && close != null ? close - open : null}
+		{@const deltaPct = delta != null && open ? delta / open : null}
+		{@const checks = t('quality').checks ?? []}
+		{@const failing = checks.filter((c) => (c.failed ?? 0) > 0).sort((a, b) => b.failed - a.failed)}
+		{@const passing = checks.filter((c) => !(c.failed ?? 0) && c.passed)}
+		{@const neutral = checks.filter((c) => !(c.failed ?? 0) && !c.passed)}
 		<div class="grid g2">
 			<Panel title="Net assets" lead notes={notes('nav-series')}>
-				<div class="big">{nav?.closing_nav != null ? money(nav.closing_nav) : '—'}</div>
+				<div class="big">{close != null ? '$' + money(close) : 'n/a'}</div>
 				<div class="sub">{nav?.period ?? 'no NAV record in this set'}</div>
-				<div class="sub">NAV identity exact: {nav?.identity_exact ? 'yes' : 'no'}</div>
+				{#if delta != null}
+					<div class="sub">
+						<span class="sg {delta < 0 ? 'bad' : 'ok'}">{delta < 0 ? '▼' : '▲'}</span>
+						{delta < 0 ? '−' : '+'}${money(Math.abs(delta))} this period ·
+						{delta < 0 ? 'down' : 'up'} {pct(Math.abs(deltaPct))}</div
+					>
+				{/if}
+				{#if nav}
+					<div class="sub">
+						<Term tip="Closing NAV equals opening NAV plus every P&L component, to the cent.">NAV identity</Term>
+						: {nav.identity_exact ? 'exact' : 'not exact'}
+					</div>
+				{/if}
 			</Panel>
 			<Panel title="P&L attribution" notes={notes('attribution')}>
 				<Table
-					rows={attr ? [...Object.entries(attr.buckets ?? {}).map(([k, v]) => ({ bucket: k, usd: v })), { bucket: 'Residual', usd: attr.residual }] : []}
-					cols={[{ k: 'bucket', label: 'Bucket', right: false }, { k: 'usd', label: 'USD' }]}
+					rows={attrRows(attr)}
+					cols={[{ k: 'bucket', label: 'Where it came from', right: false }, { k: 'usd', label: 'USD', sign: true }]}
+					foot={attr ? ['Total', attrTotal(attr)] : null}
 				/>
 			</Panel>
 		</div>
-		<Panel title="Checks" notes={notes('quality')}>
-			<Table rows={t('quality').checks ?? []} cols={[{ k: 'check', label: 'Check', right: false }, { k: 'passed', label: 'Passed' }, { k: 'failed', label: 'Failed' }]} />
+		<Panel title="Data checks" notes={notes('quality')}>
+			<ul class="checks">
+				{#each failing as c (c.check)}
+					<li><span class="flag bad">{c.failed} failed</span>{checkSentence(c)}</li>
+				{/each}
+				{#if failing.length && passing.length}
+					<li class="sub">All {passing.length} other check{passing.length === 1 ? '' : 's'} passed.</li>
+				{:else}
+					{#each passing as c (c.check)}
+						<li><span class="flag ok">passed</span>{checkSentence(c)}</li>
+					{/each}
+				{/if}
+				{#each neutral as c (c.check)}
+					<li class="sub">{checkSentence(c)}</li>
+				{/each}
+			</ul>
 		</Panel>
 		<Panel title="Period returns" notes={notes('twr')}>
-			<Table rows={recs('twr')} max={13} />
+			<Table
+				rows={recs('twr')}
+				cols={[
+					{ k: 'period', label: 'Period', right: false },
+					{ k: 'opening_nav', label: 'Opening NAV' },
+					{ k: 'closing_nav', label: 'Closing NAV' },
+					{ k: 'twr_stated', label: 'TWR stated', pct: true },
+					{ k: 'fallback', label: 'Fallback', pct: true },
+					{ k: 'source', label: 'Source', right: false }
+				]}
+				max={13}
+			/>
 		</Panel>
 	{:else if tab === 'holdings'}
 		{@const wsnap = last(per(t('weights').snapshots ?? [], w))}
 		<div class="grid g2">
-			<Panel title="Allocation" lead notes={notes('allocation')}>
+			<Panel title="Allocation" lead klass="span" notes={notes('allocation')}>
 				<Table
+					cap
 					rows={per(t('allocation').snapshots ?? [], w).flatMap((s) => (s.classes ?? []).map((c) => ({ date: s.period_end, ...c })))}
 					cols={[
 						{ k: 'date', label: 'As of', right: false },
@@ -129,6 +192,7 @@
 			<Panel title="Position weights" notes={notes('weights')}>
 				<div class="sub">{wsnap ? `${wsnap.date} · NAV ${money(wsnap.nav)}` : 'no snapshot in this window'}</div>
 				<Table
+					cap
 					rows={wsnap?.classes ?? []}
 					cols={[
 						{ k: 'class', label: 'Asset class', right: false },
@@ -141,7 +205,7 @@
 				{@const lev = last(per(t('leverage').snapshots ?? [], w))}
 				<div class="grid g4">
 					{#each stats([['Gross/NAV', lev?.gross_over_nav], ['Net/NAV', lev?.net_over_nav], ['Cash', lev?.cash_total], ['NAV', lev?.nav]]) as [label, v]}
-						<div><span class="sub">{label}</span><div class="big">{cell(v)}</div></div>
+						<div><span class="sub">{label}</span><div class="big">{fmtv(v)}</div></div>
 					{/each}
 				</div>
 			</Panel>
@@ -151,8 +215,8 @@
 			<Panel title="FX exposure" notes={notes('fx-exposure')}>
 				<Table rows={per(t('fx-exposure').months ?? [], w)} max={13} />
 			</Panel>
-			<Panel title="Symbol P&L" notes={notes('symbol-pnl')}>
-				<Table rows={t('symbol-pnl').symbols ?? []} max={25} />
+			<Panel title="Symbol P&L" klass="span" notes={notes('symbol-pnl')}>
+				<Table cap rows={t('symbol-pnl').symbols ?? []} max={25} />
 			</Panel>
 		</div>
 	{:else if tab === 'perf'}
@@ -162,23 +226,30 @@
 			<Panel title="Chain" lead notes={notes('twr')}>
 				<div class="grid g4">
 					{#each stats([['Cumulative', chain?.cumulative_return], ['Annualized', chain?.return_annualized], ['Periods', chain?.periods], ['Years', chain?.years]]) as [label, v]}
-						<div><span class="sub">{label}</span><div class="big">{cell(v)}</div></div>
+						<div><span class="sub">{label}</span><div class="big">{fmtv(v)}</div></div>
 					{/each}
 				</div>
-				<div class="sub">chain is computed over the whole import, never per pick</div>
+				<div class="sub">
+					<Term tip="Time-weighted return: how $1 grows across the whole import, neutral to when money moved in or out.">Time-weighted return</Term>
+					— computed over the whole import, never per pick.
+				</div>
 			</Panel>
 			<Panel title="Money-weighted" notes={notes('xirr')}>
 				<div class="grid g4">
-					{#each stats([['XIRR ann.', x?.xirr_annualized], ['P&L', x?.pnl], ['Flows net', x?.flows_net], ['TWR approx', x?.twr_approx]]) as [label, v]}
-						<div><span class="sub">{label}</span><div class="big">{cell(v)}</div></div>
+					{#each stats([['XIRR ann.', x?.xirr_annualized], ['P&L', x?.pnl != null ? '$' + money(x.pnl) : null], ['Flows net', x?.flows_net != null ? '$' + money(x.flows_net) : null], ['TWR approx', x?.twr_approx]]) as [label, v]}
+						<div><span class="sub">{label}</span><div class="big">{fmtv(v)}</div></div>
 					{/each}
+				</div>
+				<div class="sub">
+					<Term tip="Money-weighted return: the annual rate that makes the actual cash flows and end value line up — sensitive to timing.">XIRR</Term>
+					weights the periods by when money was actually at risk.
 				</div>
 			</Panel>
 			<Panel title="Risk ratios" notes={notes('risk-ratios')}>
 				{@const r = last(per(t('risk-ratios').series ?? [], w))}
 				<div class="grid g4">
 					{#each stats(Object.entries(r ?? {}).filter(([, v]) => typeof v === 'number')).slice(0, 4) as [key, v]}
-						<div><span class="sub">{label(key)}</span><div class="big">{cell(v)}</div></div>
+						<div><span class="sub">{label(key)}</span><div class="big">{fmtv(v)}</div></div>
 					{/each}
 				</div>
 			</Panel>
@@ -191,8 +262,8 @@
 					{ k: 'points' },
 					{ k: 'from' },
 					{ k: 'to' },
-					{ k: 'volatility_annualized' },
-					{ k: 'max_drawdown' },
+					{ k: 'volatility_annualized', pct: true },
+					{ k: 'max_drawdown', pct: true },
 					{ k: 'peak_date' },
 					{ k: 'trough_date' }
 				]}
@@ -200,16 +271,51 @@
 			/>
 		</Panel>
 		<Panel title="Tail risk" notes={notes('tail-risk')}>
-			<!-- one row per (series, alpha level): the levels list is the payload -->
+			<div class="sub">
+				one row per (series, confidence level); <Term tip="Conditional VaR: the average loss in the worst-confidence tail, i.e. what losing looks like once VaR is already breached.">CVaR</Term>
+				 averages beyond the VaR threshold.
+			</div>
 			<Table
 				rows={per(t('tail-risk').series ?? [], w).flatMap((s) =>
 					(s.levels ?? []).map((l) => ({ grain: s.grain, from: s.from, to: s.to, ...l }))
 				)}
+				cols={[
+					{ k: 'grain', right: false },
+					{ k: 'from' },
+					{ k: 'to' },
+					{ k: 'alpha' },
+					{ k: 'var_hist_ratio', pct: true },
+					{ k: 'cvar_hist_ratio', pct: true },
+					{ k: 'var_norm_ratio', pct: true },
+					{ k: 'var_cf_ratio', pct: true },
+					{ k: 'var_amount' },
+					{ k: 'cvar_amount' }
+				]}
 				max={13}
 			/>
 		</Panel>
-		<Panel title="Economics" notes={notes('economics')}>
-			<Table rows={recs('economics')} />
+		<Panel title="Economics" klass="span" notes={notes('economics')}>
+			<Table
+				cap
+				rows={recs('economics')}
+				cols={[
+					{ k: 'account', right: false },
+					{ k: 'year' },
+					{ k: 'months' },
+					{ k: 'avg_nav' },
+					{ k: 'nav_min' },
+					{ k: 'nav_max' },
+					{ k: 'turnover_pct' },
+					{ k: 'cost_ratio', pct: true },
+					{ k: 'income_yield', pct: true },
+					{ k: 'tax_efficiency', pct: true },
+					{ k: 'effective_borrow_rate', pct: true },
+					{ k: 'win_rate', pct: true },
+					{ k: 'payoff_ratio' },
+					{ k: 'expectancy' },
+					{ k: 'non_usd_rows' }
+				]}
+			/>
 		</Panel>
 	{:else if tab === 'income'}
 		{@const dv = t('dividends')}
@@ -217,7 +323,7 @@
 		{@const ic = t('idle-cash')}
 		<div class="grid g2">
 			<Panel title="Dividends" lead notes={notes('dividends')}>
-				<div class="big">{money(dv.trailing_12m?.net)}</div>
+				<div class="big">{dv.trailing_12m?.net != null ? '$' + money(dv.trailing_12m.net) : 'n/a'}</div>
 				<div class="sub">trailing {dv.trailing_12m?.months ?? 0} months net</div>
 				<Table rows={per(dv.net_by_pay_month ?? [], w)} max={14} />
 			</Panel>
@@ -239,7 +345,7 @@
 				<Table rows={recs('income', 'account_years')} />
 			</Panel>
 			<Panel title="Dividend symbols" notes={notes('dividends')}>
-				<Table rows={dv.symbols ?? []} />
+				<Table cap rows={dv.symbols ?? []} />
 			</Panel>
 		</div>
 	{:else if tab === 'costs'}
@@ -251,16 +357,17 @@
 						<div><span class="sub">{label}</span><div class="big">{cell(v)}</div></div>
 					{/each}
 				</div>
-				<Table rows={bf.symbols ?? []} />
+				<Table cap rows={bf.symbols ?? []} />
 			</Panel>
 			<Panel title="Financing legs" notes={notes('financing-legs')}>
 				<Table
+					cap
 					rows={(t('financing-legs').legs ?? []).flatMap((l) =>
 						(l.buckets ?? []).map((b) => ({ account: l.account, ...b }))
 					)}
 				/>
 			</Panel>
-			<Panel title="Cost lines by account-year" lead notes={notes('income')}>
+			<Panel title="Cost lines by account-year" lead klass="span" notes={notes('income')}>
 				<Table rows={recs('income', 'account_years')} />
 			</Panel>
 		</div>
@@ -297,7 +404,7 @@
 				<Table rows={per(t('flow-timing').events ?? [], w)} max={13} />
 			</Panel>
 			<Panel title="Fills by hour" notes={notes('trades')}>
-				<Table rows={tr.hours ?? []} max={30} />
+				<Table cap rows={tr.hours ?? []} max={30} />
 			</Panel>
 			<Panel title="Futures roll cost" notes={notes('roll-yield')}>
 				<Table rows={t('roll-yield').rolls ?? []} />
@@ -305,15 +412,17 @@
 		</div>
 	{:else if tab === 'data'}
 		<div class="grid g2">
-			<Panel title="Files">
-				<table>
-					<thead><tr><th class="r" right={false}>Name</th><th>Kind</th><th>Period</th><th>Bytes</th></tr></thead>
-					<tbody>
-						{#each job.files as f}
-							<tr><td>{f.name}</td><td>{f.kind}</td><td>{f.period_start}…{f.period_end}</td><td>{f.bytes.toLocaleString()}</td></tr>
-						{/each}
-					</tbody>
-				</table>
+			<Panel title="Files" klass="span">
+				<div class="tbody">
+					<table>
+						<thead><tr><th>Name</th><th>Kind</th><th>Period</th><th class="r">Bytes</th></tr></thead>
+						<tbody>
+							{#each job.files as f}
+								<tr><td>{f.name}</td><td>{f.kind}</td><td>{f.period_start}…{f.period_end}</td><td class="r">{f.bytes.toLocaleString()}</td></tr>
+							{/each}
+						</tbody>
+					</table>
+				</div>
 			</Panel>
 			<Panel title="Ticker map" notes={notes('ticker-map')}>
 				<Table
@@ -322,7 +431,7 @@
 				/>
 			</Panel>
 		</div>
-		<Panel title="Family stated" notes={notes('family-stated')}>
+		<Panel title="Family stated" klass="span" notes={notes('family-stated')}>
 			<Table
 				rows={(t('family-stated').families ?? []).map((f) => ({ ...f, members: (f.members ?? []).join(' ') }))}
 				cols={[
@@ -339,10 +448,15 @@
 		</Panel>
 	{/if}
 
-	<footer class="sub">
-		targets: {job.job.targets.length} · status: {job.job.status} ·
-		report JSON is statementkit output, verbatim
-	</footer>
+	<details class="prov">
+		<summary>Provenance</summary>
+		<p>
+			{job.job.targets.length} targets · status {job.job.status}
+			{#if job.job.created_at}· parsed {human(job.job.created_at)}{/if} ·
+			report JSON is statementkit output, stored verbatim with exact decimals; the numbers on
+			screen are display-rounded.
+		</p>
+	</details>
 {/if}
 
 <style>
@@ -353,14 +467,36 @@
 		display: grid;
 		gap: 14px;
 		margin-bottom: 14px;
+		align-items: start;
 	}
 	.g2 {
-		grid-template-columns: repeat(auto-fit, minmax(330px, 1fr));
+		grid-template-columns: repeat(auto-fit, minmax(480px, 1fr));
 	}
 	.g4 {
 		grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
 	}
-	footer {
-		margin-top: 22px;
+	.span {
+		grid-column: 1 / -1;
+	}
+	/* :global: child-component roots don't carry this component's scope hash,
+	   so a plain `.grid > *` would never match a <Panel>. */
+	.grid > :global(*) {
+		min-width: 0;
+	}
+	.checks {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	.checks li {
+		display: flex;
+		gap: 10px;
+		align-items: baseline;
+		padding: 4px 0;
+	}
+	@media (max-width: 560px) {
+		.g2 {
+			grid-template-columns: 1fr;
+		}
 	}
 </style>

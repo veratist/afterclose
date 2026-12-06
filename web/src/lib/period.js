@@ -12,6 +12,14 @@ export function monthsOf(view) {
 	return [...ms].sort();
 }
 
+// True when the corpus carries any daily record (grain 'day' or a
+// one-day span). The Day period option is only offered when this holds.
+export function hasDaily(view) {
+	for (const r of view['nav-series']?.records ?? [])
+		if (r.grain === 'day' || (r.period_from && r.period_from === r.period_to)) return true;
+	return false;
+}
+
 // '' -> all; 'ytd'/'mtd' anchor on the newest covered month;
 // 'YYYY'/'YYYY-MM' pick a span; 'day' matches nothing monthly.
 export function windowOf(pick, months) {

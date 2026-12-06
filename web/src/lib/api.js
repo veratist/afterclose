@@ -11,13 +11,22 @@ export async function jsend(url, method) {
 	return r.json();
 }
 
+// One human sentence per known failure; the raw error stays in the console.
+export function say(e) {
+	const raw = String(e?.message ?? e);
+	if (e?.name === 'AbortError') return 'Import cancelled.';
+	if (/failed to fetch|networkerror|err_connection/i.test(raw))
+		return "Can't reach the Tapehouse server — is it running?";
+	return raw;
+}
+
 export async function importFiles(files, opts = {}) {
 	const fd = new FormData();
 	for (const f of files) fd.append('files[]', f, f.name);
 	if (opts.targets) fd.append('targets', opts.targets.join(','));
 	if (opts.tickers) fd.append('tickers', opts.tickers);
 	if (opts.account) fd.append('account', opts.account);
-	const r = await fetch('/api/import', { method: 'POST', body: fd });
+	const r = await fetch('/api/import', { method: 'POST', body: fd, signal: opts.signal });
 	const txt = await r.text();
 	let job = null;
 	try {
