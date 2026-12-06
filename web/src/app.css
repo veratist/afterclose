@@ -1,4 +1,3 @@
-
 /* Fonts: latin-subset woff2 webfonts served from /fonts (web/static/fonts),
    the same faces the design-spec mockups use. Body Plex Sans; table headers
    and card captions Barlow Semi Condensed. Paths are absolute: built CSS
@@ -112,8 +111,8 @@
      magenta sibling of the same family. Wash appears on hover and,
      strongest, on the selected destination. Night wears the palette as-is;
      light rides the night colours on surfaces (wash, cards, slab) and wears
-     a derived ink (--ink = 55% hue + 45% warm black) on text, so a vivid
-     wash never costs readability. */
+     a derived ink (--ink = 40% hue + 60% warm black, D1) on text, so a
+     vivid wash never costs readability. */
   [data-v="home"]{ --hue:#5289F4; }
   [data-v="positions"]{ --hue:#52F4C3; }
   [data-v="perf"]{ --hue:#52D9F4; }
@@ -122,14 +121,14 @@
   [data-v="tax"]{ --hue:#F47252; }
   [data-v="trades"]{ --hue:#F4C352; }
   [data-v="data"]{ --hue:#F452C3; }
-  html[data-theme="light"] [data-v="home"]{ --hue:#5289F4; --ink:#36538D; }
-  html[data-theme="light"] [data-v="positions"]{ --hue:#52F4C3; --ink:#368E72; }
-  html[data-theme="light"] [data-v="perf"]{ --hue:#52D9F4; --ink:#367F8D; }
-  html[data-theme="light"] [data-v="income"]{ --hue:#B0F452; --ink:#6A8E34; }
-  html[data-theme="light"] [data-v="cost"]{ --hue:#52F452; --ink:#368E34; }
-  html[data-theme="light"] [data-v="tax"]{ --hue:#F47252; --ink:#8F4734; }
-  html[data-theme="light"] [data-v="trades"]{ --hue:#F4C352; --ink:#8F7334; }
-  html[data-theme="light"] [data-v="data"]{ --hue:#F452C3; --ink:#8F3572; }
+  html[data-theme="light"] [data-v="home"]{ --hue:#5289F4; --ink:#2D426B; }
+  html[data-theme="light"] [data-v="positions"]{ --hue:#52F4C3; --ink:#2D6C58; }
+  html[data-theme="light"] [data-v="perf"]{ --hue:#52D9F4; --ink:#2D626B; }
+  html[data-theme="light"] [data-v="income"]{ --hue:#B0F452; --ink:#526C2A; }
+  html[data-theme="light"] [data-v="cost"]{ --hue:#52F452; --ink:#2D6C2A; }
+  html[data-theme="light"] [data-v="tax"]{ --hue:#F47252; --ink:#6E382A; }
+  html[data-theme="light"] [data-v="trades"]{ --hue:#F4C352; --ink:#6E592A; }
+  html[data-theme="light"] [data-v="data"]{ --hue:#F452C3; --ink:#6E2C58; }
   .nav a, .icobtn{ cursor:pointer; background-color:transparent; color:var(--text-2);
                         border-radius:8px; }
   .icobtn:hover{ background-color:var(--hov); color:var(--text-1); }
