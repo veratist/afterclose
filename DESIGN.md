@@ -8,6 +8,8 @@ colors:
   inset: "#1A1710"
   cut: "#12100A"
   raise: "#474035"
+  hov: "#302C22"
+  sink: "#232018"
   edge: "#3F3A30"
   text-1: "#EDE6D7"
   text-2: "#A89E8B"
@@ -18,6 +20,7 @@ colors:
   fill-ok: "rgba(94,207,194,.14)"
   fill-warn: "rgba(217,161,92,.14)"
   fill-bad: "rgba(242,139,130,.14)"
+  carve: "rgba(255,255,255,.12)"
   hue-home: "#5289F4"
   hue-positions: "#52F4C3"
   hue-perf: "#52D9F4"
@@ -78,12 +81,24 @@ components:
     height: "{spacing.ctl}"
     padding: "0 24px 0 10px"
   select-tile-hover:
-    backgroundColor: "{colors.inset}"
+    backgroundColor: "{colors.hov}"
   icon-button:
     rounded: "{rounded.control}"
     size: "{spacing.ctl}"
   icon-button-hover:
-    backgroundColor: "{colors.panel}"
+    backgroundColor: "{colors.hov}"
+  button:
+    backgroundColor: "{colors.raise}"
+    textColor: "{colors.text-1}"
+    rounded: "{rounded.control}"
+    height: "{spacing.ctl}"
+    padding: "0 14px"
+  button-primary:
+    backgroundColor: "color-mix(in srgb, {colors.accent} 16%, {colors.panel})"
+    textColor: "{colors.accent}"
+  button-danger:
+    backgroundColor: "color-mix(in srgb, {colors.bad} 16%, {colors.panel})"
+    textColor: "{colors.bad}"
   flag-ok:
     backgroundColor: "{colors.fill-ok}"
     textColor: "{colors.ok}"
@@ -177,10 +192,12 @@ costs readability.
 - **Hearth Ground** (`{colors.bg}`; Sand `#F3EEE2`): the worked surface.
 - **Tile** (`{colors.panel}`; Sand `#FCF9F3`): the resting surface for content.
 - **Groove** (`{colors.groove}`; Sand `#F7F2E6`): the rail's shelf, table row hover.
-- **Well** (`{colors.inset}`; Sand `#EFE7D6`): the pressed-down surface — bar tracks, input fills, select hover.
+- **Well** (`{colors.inset}`; Sand `#EFE7D6`): the pressed-down surface — bar tracks, input fills.
 - **Cut** (`{colors.cut}`; Sand `#E4D9C1`): the color of newly cut material — the deepest step, a control under a press.
-- **Raise** (`{colors.raise}`; Sand `#FFFDF8`): the lifted tile a control rests on; the scrollbar thumb.
+- **Raise** (`{colors.raise}`; Sand `#F4EBDA`): the lifted tile a control rests on; the scrollbar thumb. Sand's rest face is warm buttermilk, never paper-white.
+- **Hover** (`{colors.hov}`, Sand `#F0E7D7`): the half-step face a resting control dips to; tinted controls dip from `--sink`, the same half-step under a hue wash. A dip, never a plunge.
 - **Seam** (`{colors.edge}`; Sand `#E3D9C6`): every 1px border and rule.
+- **Carve** (`{colors.carve}`; Sand `rgba(66,54,34,.16)`): the table row seam only — an alpha line that composites with whatever surface lies under it (white-based on the dark hearth, warm-brown on Sand), so it keeps its depth on hue-washed panes where an opaque seam would go foreign.
 - **Bone** (`{colors.text-1}`; Sand `#292724`) / **Driftwood** (`{colors.text-2}`; Sand `#6B675E`).
 
 ### Named Rules
@@ -263,11 +280,12 @@ decorative. Three moves: the surface (tile), the material cut down into
 it (groove/well/cut), and the tile lifted out of it (raise). A lifted
 control wears the standard tile recipe: a 1px cast rim, a soft 3px
 drop, and a bright inset catch-lip along the top edge — lamplight from
-above. Hover lifts the drop; the press gives the depth back by painting
-the control in the cut color.
+above. Hover lifts the drop and dips the face a half-step toward the
+well; the press gives the depth back by painting the control in the cut
+color, settling it 1px into the surface.
 
 ### Shadow Vocabulary
-- **Tile rest / Tile hover** (`--tile`, `--tile-hi`): the control recipe, 1px rim + 3–5px cast + inset catch-lip; only selects and icon buttons wear it.
+- **Tile rest / Tile hover** (`--tile`, `--tile-hi`): the control recipe, 1px rim + 3–5px cast + inset catch-lip; the whole control family wears it — buttons, selects, icon buttons.
 - **Panel cast** (`0 1px 3px` in `--cast`): a card resting on the ground; barely-there.
 - **Slab glow** (hue-tinted, `0 12px 30px −10px`): the funnel band's drop; the only colored shadow, and it only appears on the slab.
 
@@ -285,7 +303,9 @@ Gently squared, never pillowy. Controls, nav links, and panels share an
 8px corner; state flags take 5px; table measure-bars 2px. The 14px slab
 is the one soft radius, reserved for funnel bands — if it isn't asking
 you to start, it doesn't get to be soft. Borders are 1px seams in the
-edge token; the anchor card thickens its left seam to a 4px hue lip.
+edge token — except table row seams, which ride the carve token (alpha,
+composited rather than drawn); the anchor card thickens its
+left seam to a 4px hue lip.
 The drop-target state is a dashed landing ring inset 6px inside the
 slab. Icons are stroke-based lucide glyphs inlined at build — no icon
 scripts, no CDN — sized in em and colored by inherited `currentColor`,
@@ -294,9 +314,12 @@ so an icon never adds a new ink to a line of text.
 ## Components
 
 ### Buttons & controls
-- **Shape:** 8px corners, 36px control height (declared, not type-derived).
-- **Select tile:** native chrome switched off; wears the raised tile in the raise token, own chevron masked into the muted ink. Hover: the tile sinks to the well and brightens its cast.
-- **Icon button:** same tile at 36×36; hover paints the panel color; active paints the cut color. The text-size control is an "A" glyph, not an icon.
+- **The control family:** every button, select, and icon button wears the same recipe — raised tile at rest, half-step dip on hover, press painted in the cut color with a 1px settle. One family, one geometry: 36px, 8px corner, Plex 550.
+- **Neutral control:** the plain raised tile in the raise token; bone ink.
+- **Intent controls (primary, danger):** intent is a tint, not a slab — the flag law on controls. A 14–16% hue wash over the resting surface (20–24% on hover). Hearth keeps the wash dark and lets the raw hue ink glow; Sand rides a pale wash with a derived dark ink (≈55% hue + 45% warm black) — the same law as the rail hues.
+- **Select tile:** native chrome switched off; own chevron masked into the muted ink. Hover: face dips to the hover token, cast brightens.
+- **Field wells:** inputs are the family's wells — `--inset` fill with an inset shadow, the same corner and height as their raised siblings. Fields are wells, controls ride raised.
+- **Icon button:** same tile at 36×36. The text-size control is an "A" glyph, not an icon.
 - **Focus:** 2px accent outline, 2px offset, everywhere.
 
 ### State flags (ok / warn / bad / fetch)
@@ -309,7 +332,7 @@ so an icon never adds a new ink to a line of text.
 - **Internals:** title + provenance `src` line; statementkit notes render as a list with small ember squares.
 
 ### Tables
-- **Character:** the ledger itself. Barlow uppercase headers over hairline seams; row hover paints the groove; totals stand under a 2px rule.
+- **Character:** the ledger itself. Barlow uppercase headers over carved row seams (`--carve` — alpha, so the line rides any hue wash under the table); row hover paints the groove; totals stand under a 2px rule in the same carve.
 - **Measure bars:** 7px accent bars normalized to the column max, 2px well behind; a short bar goes coral.
 
 ### Navigation — the rainbow rail

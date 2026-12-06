@@ -24,10 +24,12 @@
 	<label>tail horizon (days)<input type="number" step="1" min="1" max="365" bind:value={settings.horizon} placeholder="10" /></label>
 	<label>ticker filter<input class="wide" type="text" bind:value={settings.tickers} placeholder="blank = all" /></label>
 	<label>statement parse
-		<select bind:value={settings.acct}>
-			<option value="auto">per account</option>
-			<option value="all">all (consolidated)</option>
-		</select>
+		<span class="selw">
+			<select bind:value={settings.acct}>
+				<option value="auto">per account</option>
+				<option value="all">all (consolidated)</option>
+			</select>
+		</span>
 	</label>
 	<span class="tick{saved ? ' on' : ''}" aria-live="polite">✓ Saved</span>
 </form>
@@ -46,22 +48,20 @@
 		font-size: 0.8rem;
 		color: var(--text-2);
 	}
-	select {
-		background: var(--inset);
-		color: var(--text-1);
-		border: 1px solid var(--edge);
-		border-radius: 6px;
-		padding: 6px 8px;
-		font: inherit;
-	}
+	/* Selects wear the global tile recipe (app.css); no scoped override.
+	   Fields are the family's wells: inset fill, no border, same corner
+	   and height as the raised controls beside them. */
 	input[type='number'],
 	input[type='text'] {
 		width: 9ch;
+		height: var(--ctl-h);
 		background: var(--inset);
+		border: 0;
+		border-radius: 8px;
 		color: var(--text-1);
-		border: 1px solid var(--edge);
-		border-radius: 6px;
-		padding: 6px 8px;
+		font: inherit;
+		padding: 0 10px;
+		box-shadow: inset 0 1px 3px var(--cast);
 	}
 	input.wide {
 		width: 24ch;

@@ -43,6 +43,7 @@
     --fill-ok:rgba(94,207,194,.14); --fill-warn:rgba(217,161,92,.14); --fill-bad:rgba(242,139,130,.14);
     --rule:rgba(255,255,255,.07);   /* catch-lip on a cut edge */
     --cast:rgba(0,0,0,.5);          /* what a raised tile falls on */
+    --carve:rgba(255,255,255,.12);  /* table seams: alpha seam, lightens any hue under it */
     --scale:16px;
     --rail-w:236px;       /* drag-resized; app.html boot pre-applies the saved px */
     --ctl-h:36px;          /* declared, so height is not a by-product of type size */
@@ -50,7 +51,9 @@
        gives the depth back with the cut colour. */
     --tile:0 0 0 1px var(--cast), 0 3px 8px -3px var(--cast), inset 0 1px 0 var(--rule);
     --tile-hi:0 0 0 1px var(--cast), 0 5px 12px -4px var(--cast), inset 0 1px 0 var(--rule);
-    --hov:var(--panel);
+    /* Hover is a half-step dip from rest toward the well, never a plunge
+       (fix6 owner ruling). --sink: the same half-step base under tint faces. */
+    --hov:#302C22; --sink:#232018;
     --fui:'IBM Plex Sans','Segoe UI','Noto Sans',sans-serif;
     --flab:'Barlow Semi Condensed','Segoe UI','Noto Sans',sans-serif;
     /* Stroked lucide chevron, masked into the current ink: selects draw their
@@ -60,7 +63,7 @@
   html[data-theme="light"]{
     color-scheme:light;
     --bg:#F3EEE2; --panel:#FCF9F3; --groove:#F7F2E6;
-    --inset:#EFE7D6; --cut:#E4D9C1; --raise:#FFFDF8;
+    --inset:#EFE7D6; --cut:#E4D9C1; --raise:#F4EBDA;
     --text-1:#292724; --text-2:#6B675E;
     --edge:#E3D9C6;
     --accent:#0F766E;
@@ -68,7 +71,10 @@
     --fill-ok:rgba(15,107,82,.12); --fill-warn:rgba(138,74,6,.12); --fill-bad:rgba(179,38,30,.12);
     --rule:rgba(255,255,255,.95);
     --cast:rgba(66,54,34,.28);
-    --hov:var(--inset);
+    --carve:rgba(66,54,34,.16);
+    /* Sand raise is warm buttermilk, never paper-white; hover keeps the
+       absolute dip the owner accepted (Δ≈4 below rest). */
+    --hov:#F0E7D7; --sink:#F0E7D7;
   }
   html[data-scale="lg"]{ --scale:18px; }
 
@@ -134,9 +140,8 @@
   html[data-theme="light"] [data-v="tax"]{ --hue:#F47252; --ink:#6E382A; }
   html[data-theme="light"] [data-v="trades"]{ --hue:#F4C352; --ink:#6E592A; }
   html[data-theme="light"] [data-v="data"]{ --hue:#F452C3; --ink:#6E2C58; }
-  .nav a, .icobtn{ cursor:pointer; background-color:transparent; color:var(--text-2);
-                        border-radius:8px; }
-  .icobtn:hover{ background-color:var(--hov); color:var(--text-1); }
+  .nav a{ cursor:pointer; background-color:transparent; color:var(--text-2);
+          border-radius:8px; }
   .nav a{ display:flex; align-items:center; gap:9px; width:100%; text-align:left;
                font:inherit; font-size:.94rem; border:none; padding:9px 12px; margin:1px 0;
                text-decoration:none; }
@@ -172,15 +177,56 @@
           background-color:var(--raise); border:1px solid transparent;
           height:var(--ctl-h); border-radius:8px; padding:0 24px 0 10px; cursor:pointer;
           box-shadow:var(--tile); }
-  select:hover{ background-color:var(--inset); box-shadow:var(--tile-hi); }
+  select:hover{ background-color:var(--hov); box-shadow:var(--tile-hi); }
+  select:active{ background-color:var(--cut); box-shadow:none; transform:translateY(1px); }
   select:focus{ outline:none; }
   select:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
 
+  /* Icon buttons wear the raised tile DESIGN.md specifies (the flat ghost
+     was code drift); press gives the depth back like every control. */
   .icobtn{ display:inline-flex; align-items:center; justify-content:center;
            width:var(--ctl-h); height:var(--ctl-h); padding:0;
-           border:1px solid transparent; }
-  .icobtn:active{ background-color:var(--cut); color:var(--text-1); }
+           border:1px solid transparent; cursor:pointer; border-radius:8px;
+           background-color:var(--raise); color:var(--text-1); box-shadow:var(--tile); }
+  .icobtn:hover{ background-color:var(--hov); box-shadow:var(--tile-hi); }
+  .icobtn:active{ background-color:var(--cut); box-shadow:none; transform:translateY(1px); }
   .icobtn .i{ width:1.2em; height:1.2em; }
+
+  /* The control family (fix6-B): every button wears the select's tile —
+     36px, 8px corner, Plex 550; hover dips the face a half-step, press
+     returns it to the cut. Intent members carry their hue in --c. */
+  .ctl{ height:var(--ctl-h); display:inline-flex; align-items:center; justify-content:center;
+        gap:7px; padding:0 14px; border:0; border-radius:8px; cursor:pointer; white-space:nowrap;
+        font-family:var(--fui); font-size:.88rem; font-weight:550; line-height:1;
+        background-color:var(--raise); color:var(--text-1); box-shadow:var(--tile); }
+  .ctl:hover{ background-color:var(--hov); box-shadow:var(--tile-hi); }
+  .ctl:active{ background-color:var(--cut); color:var(--text-1); box-shadow:none; transform:translateY(1px); }
+  .ctl:focus{ outline:none; }
+  .ctl:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+  .ctl[disabled]{ opacity:.45; pointer-events:none; }
+  .ctl .i{ width:1.05em; height:1.05em; flex:none; }
+  .ctl.primary{ --c:var(--accent); }
+  .ctl.danger{ --c:var(--bad); }
+  .ctl.primary, .ctl.danger{ font-weight:650; }
+  /* Intent is a tint, not a slab (the flag law, on controls). Hearth keeps
+     the wash dark and lets the raw hue ink glow; Sand rides a pale wash
+     with a derived dark ink — the same law as the rail hues' --ink. */
+  @media screen{
+    html[data-theme="dark"] .ctl.primary, html[data-theme="dark"] .ctl.danger{
+      background-color:color-mix(in srgb, var(--c) 16%, var(--panel)); color:var(--c); }
+    html[data-theme="dark"] .ctl.primary:hover, html[data-theme="dark"] .ctl.danger:hover{
+      background-color:color-mix(in srgb, var(--c) 20%, var(--sink)); }
+    html[data-theme="light"] .ctl.primary, html[data-theme="light"] .ctl.danger{
+      background-color:color-mix(in srgb, var(--c) 14%, var(--panel));
+      color:color-mix(in srgb, var(--c) 55%, #141210); }
+    html[data-theme="light"] .ctl.primary:hover, html[data-theme="light"] .ctl.danger:hover{
+      background-color:color-mix(in srgb, var(--c) 24%, var(--hov)); }
+    /* Press must outrank the theme-gated hover (mouse still hovers while
+       pressed), so it repeats that weight — and sits last in the block. */
+    html[data-theme="dark"] .ctl.primary:active, html[data-theme="dark"] .ctl.danger:active,
+    html[data-theme="light"] .ctl.primary:active, html[data-theme="light"] .ctl.danger:active{
+      background-color:var(--cut); color:var(--text-1); }
+  }
   .aGlyph{ font-family:var(--fui); font-weight:650; line-height:1; font-size:.78rem; }
   html[data-scale="lg"] .aGlyph{ font-size:1.2rem; }
   .selw{ position:relative; display:inline-flex; }
@@ -217,12 +263,12 @@
   caption{ text-align:left; font-size:.86rem; color:var(--text-2); padding-bottom:8px; }
   th{ text-align:left; font-family:var(--flab); font-size:.82rem; font-weight:650; color:var(--text-2);
       text-transform:uppercase; letter-spacing:.05em;
-      border-bottom:1px solid var(--edge); padding:0 10px 6px 0; vertical-align:bottom; }
-  td{ border-bottom:1px solid var(--edge); padding:7px 10px 7px 0; vertical-align:top; }
+      border-bottom:1px solid var(--carve); padding:0 10px 6px 0; vertical-align:bottom; }
+  td{ border-bottom:1px solid var(--carve); padding:7px 10px 7px 0; vertical-align:top; }
   th.r,td.r{ text-align:right; }
   th:last-child,td:last-child{ padding-right:0; }  /* edge flush only for the true last column */
   tbody tr:hover{ background-color:var(--pane-hover); }
-  tfoot td{ border-top:2px solid var(--edge); border-bottom:none; font-weight:600; padding-top:8px; }
+  tfoot td{ border-top:2px solid var(--carve); border-bottom:none; font-weight:600; padding-top:8px; }
   /* Capped scroll box (Table.svelte): the page never pans sideways — a long
      book stays one page of rows and the pins keep the header, the first
      column and the totals in place while the body scrolls under them.
@@ -234,19 +280,16 @@
   .tbody.all{ max-height:none; }
   .tbody td, .tbody th{ white-space:nowrap; }
   .tbody thead th{ position:sticky; top:0; z-index:2; background-color:var(--pane);
-                   box-shadow:inset 0 -1px 0 var(--edge); }
+                   box-shadow:inset 0 -1px 0 var(--carve); }
   .tbody th:first-child, .tbody td:first-child{ position:sticky; left:0; z-index:3;
                    background-color:var(--pane); }
   .tbody.x th:first-child, .tbody.x td:first-child{
-                   box-shadow:inset -1px 0 0 var(--edge), 6px 0 8px -6px var(--cast); }
+                   box-shadow:inset -1px 0 0 var(--carve), 6px 0 8px -6px var(--cast); }
   .tbody thead th:first-child{ z-index:4; }
   .tbody tfoot td{ position:sticky; bottom:0; z-index:2; background-color:var(--pane);
-                   box-shadow:inset 0 2px 0 var(--edge); }
+                   box-shadow:inset 0 2px 0 var(--carve); }
   .tbody tr:hover td:first-child{ background-color:var(--pane-hover); }
-  .rowbar{ display:flex; gap:10px; align-items:baseline; margin-top:8px; }
-  .quiet{ border:0; background:none; padding:0; cursor:pointer;
-          font:inherit; font-size:.82rem; color:var(--accent);
-          text-decoration:underline; text-underline-offset:2px; }
+  .rowbar{ display:flex; gap:10px; align-items:center; margin-top:8px; }
   /* Diverging bar: centre rule marks zero; the fill grows right for
      positive, left for negative; the exact number prints beside it, so the
      reading survives CSS off and screen readers. */
@@ -335,9 +378,10 @@
            --raise:#FFFFFF; --text-1:#1A1710; --text-2:#6B675E; --edge:#E3D9C6;
            --accent:#0F766E; --ok:#0F6B52; --warn:#8A4A06; --bad:#B3261E;
            --fill-ok:transparent; --fill-warn:transparent; --fill-bad:transparent;
-           --rule:transparent; --cast:transparent; }
+           --rule:transparent; --cast:transparent; --carve:#E3D9C6; }
     #viewTitle{ color:#1A1710; }
     .rail,.tools{ display:none; }
+    .ctl{ display:none; }  /* row actions and toast buttons are screen chrome */
     section{ display:block !important; page-break-inside:avoid; }
     .shell{ grid-template-columns:1fr; }
   }

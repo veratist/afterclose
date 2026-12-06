@@ -101,9 +101,9 @@
 								<td>{human(j.created_at)}</td>
 								<td>
 									<button
-										class="danger"
+										class="ctl danger"
 										aria-label="Delete import {j.id} — {j.account_id}, {j.file_count} files"
-										onclick={() => del(j)}>Delete</button
+										onclick={() => del(j)}><svg class="i" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"></path><path d="M19 6v14c0 1 1 2 2 2H7c-1 0-2-1-2-2V6"></path><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path><line x1="10" x2="10" y1="11" y2="17"></line><line x1="14" x2="14" y1="11" y2="17"></line></svg>Delete</button
 									>
 								</td>
 							</tr>
@@ -121,7 +121,7 @@
 {#if pending}
 	<div class="toast" role="status">
 		<span>Import #{pending.id} deleted.</span>
-		<button class="undo" onclick={undo}>Undo</button>
+		<button class="ctl primary" onclick={undo}>Undo</button>
 		<span class="drain" style="animation-duration:{DRAIN_MS}ms"></span>
 	</div>
 {/if}
@@ -140,18 +140,6 @@
 	.err {
 		color: var(--bad);
 	}
-	.danger {
-		height: var(--ctl-h);
-		border: 0;
-		border-radius: 8px;
-		padding: 0 14px;
-		cursor: pointer;
-		font: inherit;
-		font-size: 0.84rem;
-		font-weight: 600;
-		color: var(--bg);
-		background-color: var(--bad);
-	}
 	.toast {
 		position: fixed;
 		left: 50%;
@@ -167,17 +155,6 @@
 		padding: 12px 16px;
 		box-shadow: 0 10px 30px -10px var(--cast);
 		overflow: hidden;
-	}
-	.toast .undo {
-		height: var(--ctl-h);
-		border: 0;
-		border-radius: 8px;
-		padding: 0 14px;
-		cursor: pointer;
-		font: inherit;
-		font-weight: 650;
-		color: var(--bg);
-		background-color: var(--accent);
 	}
 	.toast .drain {
 		position: absolute;

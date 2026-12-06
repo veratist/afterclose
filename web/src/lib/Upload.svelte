@@ -112,7 +112,7 @@
 				{:else if f.state === 'failed'}<span class="flag bad">failed</span>{/if}
 			</li>
 		{/each}
-		{#if busy}<li><button class="quiet" onclick={cancel}>Cancel import</button></li>{/if}
+		{#if busy}<li><button class="ctl" onclick={cancel}>Cancel import</button></li>{/if}
 	</ul>
 {/if}
 {#if err}<p class="err">{err}</p>{/if}

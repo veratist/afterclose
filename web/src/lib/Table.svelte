@@ -108,7 +108,7 @@
 				: ''}</span
 		>
 		{#if rows.length > max}
-			<button class="quiet" onclick={() => (showAll = !showAll)}>
+			<button class="ctl" onclick={() => (showAll = !showAll)}>
 				{showAll ? `cap at ${max}` : 'show all'}
 			</button>
 		{/if}

@@ -98,7 +98,7 @@
           "#CFC8BE",
           "#F3EEE6"
         ],
-        "sand": "#FFFDF8"
+        "sand": "#F4EBDA"
       },
       "edge": {
         "role": "neutral",
@@ -421,9 +421,9 @@
       "name": "Select tile",
       "kind": "input",
       "refersTo": "select-tile",
-      "description": "Every dropdown: a raised tile with a self-drawn chevron; sinks on hover, gives depth back on press.",
+      "description": "Every dropdown: a raised tile with a self-drawn chevron; dips a half-step on hover, gives depth back on press.",
       "html": "<select class=\"ds-select\"><option>All periods</option><option>YTD</option></select>",
-      "css": ".ds-select{appearance:none;-webkit-appearance:none;font-family:'IBM Plex Sans',sans-serif;font-size:1rem;color:var(--text-1,#EDE6D7);background-color:var(--raise,#474035);border:1px solid transparent;height:36px;border-radius:8px;padding:0 24px 0 10px;cursor:pointer;box-shadow:0 0 0 1px var(--cast,rgba(0,0,0,.5)),0 3px 8px -3px var(--cast,rgba(0,0,0,.5)),inset 0 1px 0 var(--rule,rgba(255,255,255,.07));background-image:url('data:image/svg+xml;utf8,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22m6 9 6 6 6-6%22/%3E%3C/svg%22%3E');background-repeat:no-repeat;background-position:right 7px center;background-size:14px;-webkit-mask-image:none}.ds-select:hover{background-color:var(--inset,#1A1710);box-shadow:0 0 0 1px var(--cast,rgba(0,0,0,.5)),0 5px 12px -4px var(--cast,rgba(0,0,0,.5)),inset 0 1px 0 var(--rule,rgba(255,255,255,.07))}.ds-select:focus-visible{outline:2px solid var(--accent,#3FC7B8);outline-offset:2px}"
+      "css": ".ds-select{appearance:none;-webkit-appearance:none;font-family:'IBM Plex Sans',sans-serif;font-size:1rem;color:var(--text-1,#EDE6D7);background-color:var(--raise,#474035);border:1px solid transparent;height:36px;border-radius:8px;padding:0 24px 0 10px;cursor:pointer;box-shadow:0 0 0 1px var(--cast,rgba(0,0,0,.5)),0 3px 8px -3px var(--cast,rgba(0,0,0,.5)),inset 0 1px 0 var(--rule,rgba(255,255,255,.07));background-image:url('data:image/svg+xml;utf8,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22m6 9 6 6 6-6%22/%3E%3C/svg%22%3E');background-repeat:no-repeat;background-position:right 7px center;background-size:14px;-webkit-mask-image:none}.ds-select:hover{background-color:var(--hov,#302C22);box-shadow:0 0 0 1px var(--cast,rgba(0,0,0,.5)),0 5px 12px -4px var(--cast,rgba(0,0,0,.5)),inset 0 1px 0 var(--rule,rgba(255,255,255,.07))}.ds-select:focus-visible{outline:2px solid var(--accent,#3FC7B8);outline-offset:2px}"
     },
     {
       "name": "Icon button",
@@ -431,7 +431,15 @@
       "refersTo": "icon-button",
       "description": "36px control tile used by the theme and text-size toggles.",
       "html": "<button class=\"ds-icobtn\"><svg viewBox=\"0 0 24 24\" width=\"17\" height=\"17\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l1.41-1.41\"/></svg></button>",
-      "css": ".ds-icobtn{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;padding:0;border:1px solid transparent;border-radius:8px;background-color:var(--raise,#474035);color:var(--text-1,#EDE6D7);cursor:pointer;box-shadow:0 0 0 1px var(--cast,rgba(0,0,0,.5)),0 3px 8px -3px var(--cast,rgba(0,0,0,.5)),inset 0 1px 0 var(--rule,rgba(255,255,255,.07))}.ds-icobtn:hover{background-color:var(--hov,var(--inset,#1A1710));box-shadow:0 0 0 1px var(--cast,rgba(0,0,0,.5)),0 5px 12px -4px var(--cast,rgba(0,0,0,.5)),inset 0 1px 0 var(--rule,rgba(255,255,255,.07))}.ds-icobtn:active{background-color:var(--cut,#12100A)}.ds-icobtn:focus-visible{outline:2px solid var(--accent,#3FC7B8);outline-offset:2px}"
+      "css": ".ds-icobtn{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;padding:0;border:1px solid transparent;border-radius:8px;background-color:var(--raise,#474035);color:var(--text-1,#EDE6D7);cursor:pointer;box-shadow:0 0 0 1px var(--cast,rgba(0,0,0,.5)),0 3px 8px -3px var(--cast,rgba(0,0,0,.5)),inset 0 1px 0 var(--rule,rgba(255,255,255,.07))}.ds-icobtn:hover{background-color:var(--hov,#302C22);box-shadow:0 0 0 1px var(--cast,rgba(0,0,0,.5)),0 5px 12px -4px var(--cast,rgba(0,0,0,.5)),inset 0 1px 0 var(--rule,rgba(255,255,255,.07))}.ds-icobtn:active{background-color:var(--cut,#12100A)}.ds-icobtn:focus-visible{outline:2px solid var(--accent,#3FC7B8);outline-offset:2px}"
+    },
+    {
+      "name": "Control button",
+      "kind": "button",
+      "refersTo": "button",
+      "description": "The control family's button: the select's tile at 36px/8px, Plex 550. Intent members (primary, danger) wear a 16% hue wash over the panel with hue ink — intent is a tint, not a slab.",
+      "html": "<button class=\"ds-btn\">Delete</button>",
+      "css": ".ds-btn{height:36px;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:0 14px;border:0;border-radius:8px;cursor:pointer;font-family:'IBM Plex Sans',sans-serif;font-size:.88rem;font-weight:550;background-color:var(--raise,#474035);color:var(--text-1,#EDE6D7);box-shadow:0 0 0 1px var(--cast,rgba(0,0,0,.5)),0 3px 8px -3px var(--cast,rgba(0,0,0,.5)),inset 0 1px 0 var(--rule,rgba(255,255,255,.07))}.ds-btn:hover{background-color:var(--hov,#302C22);box-shadow:0 0 0 1px var(--cast,rgba(0,0,0,.5)),0 5px 12px -4px var(--cast,rgba(0,0,0,.5)),inset 0 1px 0 var(--rule,rgba(255,255,255,.07))}.ds-btn:active{background-color:var(--cut,#12100A);box-shadow:none;transform:translateY(1px)}"
     },
     {
       "name": "Rail item (selected)",
