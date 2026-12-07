@@ -9,7 +9,7 @@ import (
 	sk "github.com/heshiming/statementkit/bindings/go"
 )
 
-// Targets lists every named statementkit target (statementkit v0.4.0).
+// Targets lists every named statementkit target (statementkit v0.4.1).
 // Knob targets are requested with the session syntax, e.g.
 // "risk-ratios?rf=0.04".
 var Targets = []string{
@@ -23,11 +23,30 @@ var Targets = []string{
 	"subset-calendar", "income",
 }
 
-// Result is one session's report: the file count plus each target's
-// report JSON, keys without knob suffixes.
+// Result is one session's report: the file count, each target's report
+// JSON (keys without knob suffixes), and the meta block.
 type Result struct {
-	Files   int                      `json:"files"`
+	Files   int                        `json:"files"`
 	Targets map[string]json.RawMessage `json:"targets"`
+	Meta    Meta                       `json:"meta"`
+}
+
+// Meta is statementkit's report meta block: one entry per parsed unit
+// (format, accounts, period) plus the accounts union across all units.
+// Sources (byte/row counters) are not modeled — nothing displays them.
+type Meta struct {
+	Files    []MetaUnit `json:"files"`
+	Accounts []string   `json:"accounts"`
+}
+
+// MetaUnit is one fed unit of the session. Format is decided upstream
+// from the first content byte: "ibkr-stmt-csv" or "ibkr-flex-xml".
+type MetaUnit struct {
+	Index    int      `json:"index"`
+	Format   string   `json:"format"`
+	Accounts []string `json:"accounts"`
+	From     string   `json:"from,omitempty"`
+	To       string   `json:"to,omitempty"`
 }
 
 // Run streams files (each ended as one statement) through a single

@@ -9,6 +9,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"log"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -47,6 +48,8 @@ CREATE TABLE IF NOT EXISTS series(
   job_id INTEGER, account TEXT, target TEXT, grain TEXT,
   period_from TEXT, period_to TEXT, rec TEXT,
   PRIMARY KEY (job_id, account, target, grain, period_from));`,
+	`ALTER TABLE jobs ADD COLUMN meta TEXT NOT NULL DEFAULT '';
+DELETE FROM accounts WHERE id='unknown';`,
 }
 
 type Store struct{ db *sql.DB }
@@ -65,6 +68,8 @@ type Job struct {
 	Status    string   `json:"status"`
 	Err       string   `json:"err,omitempty"`
 	FileCount int      `json:"file_count"`
+	Accounts  []string `json:"accounts"`         // ids parsed from report meta
+	Source    string   `json:"source,omitempty"` // upload | flex (flex_pulls provenance)
 }
 
 // Open prepares the database (WAL) at path, creating parent dirs, and
@@ -229,6 +234,8 @@ func isXML(b []byte) bool {
 // Import runs one statementkit session over files and stores every
 // target report. A failed parse is stored as an error job. account
 // overrides the detected id ("all" marks a consolidated import).
+// Accounts are registered from the report meta only after a successful
+// parse — that is what proves the statement was actually read.
 func (s *Store) Import(files []File, targets, tickers []string, account string) (*Job, error) {
 	if len(files) == 0 {
 		return nil, fmt.Errorf("no files")
@@ -252,13 +259,6 @@ func (s *Store) Import(files []File, targets, tickers []string, account string) 
 	acct := account
 	if acct == "" {
 		acct = detectAccount(files)
-	}
-	if acct != "all" {
-		if _, err := tx.Exec(
-			`INSERT INTO accounts(id, first_seen) VALUES(?, ?)
-			 ON CONFLICT(id) DO NOTHING`, acct, now); err != nil {
-			return nil, err
-		}
 	}
 	tj, _ := json.Marshal(targets)
 	tk, _ := json.Marshal(tickers)
@@ -298,12 +298,25 @@ func (s *Store) Import(files []File, targets, tickers []string, account string) 
 			return nil, err
 		}
 	}
+	// Parsed accounts replace the filename guess: register every one the
+	// report meta names, and when detection saw nothing but the session
+	// parsed a single account, stamp the job with it. "all" stays the
+	// consolidated-session marker.
+	if acct, err = applyMeta(tx, job.ID, acct, res2.Meta, now); err != nil {
+		return nil, err
+	}
+	job.AccountID = acct
+	meta, err := json.Marshal(res2.Meta)
+	if err != nil {
+		return nil, err
+	}
 	if err := snapshots(tx, job.ID, acct, res2.Targets); err != nil {
 		return nil, err
 	}
+	job.Accounts = res2.Meta.Accounts
 	job.Status = "done"
-	if _, err := tx.Exec(`UPDATE jobs SET status='done' WHERE id=?`,
-		job.ID); err != nil {
+	if _, err := tx.Exec(`UPDATE jobs SET status='done', meta=? WHERE id=?`,
+		string(meta), job.ID); err != nil {
 		return nil, err
 	}
 	return job, tx.Commit()
@@ -317,9 +330,128 @@ func filesToBytes(fs []File) [][]byte {
 	return out
 }
 
-// Accounts lists known account ids.
+// applyMeta registers every account the report meta proves and re-stamps
+// an "unknown" job whose single-account session parsed one. It returns
+// the job's account stamp.
+func applyMeta(tx *sql.Tx, jobID int64, acct string, m parse.Meta, now string) (string, error) {
+	if acct == "unknown" && len(m.Accounts) == 1 {
+		acct = m.Accounts[0]
+		if _, err := tx.Exec(`UPDATE jobs SET account_id=? WHERE id=?`,
+			acct, jobID); err != nil {
+			return "", err
+		}
+	}
+	for _, a := range m.Accounts {
+		if _, err := tx.Exec(`INSERT INTO accounts(id, first_seen)
+		  VALUES(?,?) ON CONFLICT(id) DO NOTHING`, a, now); err != nil {
+			return "", err
+		}
+	}
+	return acct, nil
+}
+
+// BackfillMeta re-runs statementkit over the stored files of jobs
+// imported before the meta column existed, so every done job can name
+// the accounts it parsed (the data cards read meta, not filenames).
+// The report is a pure function of the fed bytes, so a v0.4.1 re-parse
+// yields exactly what the import would have stored. A failed re-parse
+// leaves meta empty and simply retries next start.
+func (s *Store) BackfillMeta() error {
+	rows, err := s.db.Query(`SELECT id, account_id, targets, tickers
+	  FROM jobs WHERE status='done' AND meta=''`)
+	if err != nil {
+		return err
+	}
+	type legacy struct {
+		id               int64
+		acct             string
+		targets, tickers []string
+	}
+	var jobs []legacy
+	for rows.Next() {
+		var l legacy
+		var tj, tk string
+		if err := rows.Scan(&l.id, &l.acct, &tj, &tk); err != nil {
+			rows.Close()
+			return err
+		}
+		json.Unmarshal([]byte(tj), &l.targets)
+		json.Unmarshal([]byte(tk), &l.tickers)
+		jobs = append(jobs, l)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	for _, l := range jobs {
+		fs, err := s.jobFiles(l.id)
+		if err != nil {
+			return err
+		}
+		res, perr := parse.Run(filesToBytes(fs), l.targets, l.tickers)
+		if perr != nil {
+			log.Printf("meta backfill: job %d re-parse failed: %v", l.id, perr)
+			continue
+		}
+		tx, err := s.db.Begin()
+		if err != nil {
+			return err
+		}
+		acct, err := applyMeta(tx, l.id, l.acct, res.Meta, time.Now().UTC().Format(time.RFC3339))
+		if err != nil {
+			tx.Rollback()
+			return err
+		}
+		if err := snapshots(tx, l.id, acct, res.Targets); err != nil {
+			tx.Rollback()
+			return err
+		}
+		meta, err := json.Marshal(res.Meta)
+		if err != nil {
+			tx.Rollback()
+			return err
+		}
+		if _, err := tx.Exec(`UPDATE jobs SET meta=? WHERE id=?`,
+			string(meta), l.id); err != nil {
+			tx.Rollback()
+			return err
+		}
+		if err := tx.Commit(); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// jobFiles returns a job's stored statement bytes, in import order.
+func (s *Store) jobFiles(jobID int64) ([]File, error) {
+	rows, err := s.db.Query(`SELECT name, blob FROM files WHERE job_id=?
+	  ORDER BY id`, jobID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []File
+	for rows.Next() {
+		var f File
+		if err := rows.Scan(&f.Name, &f.Data); err != nil {
+			return nil, err
+		}
+		out = append(out, f)
+	}
+	return out, rows.Err()
+}
+
+// metaProves is true for an accounts row some done job's report meta names.
+// Quoted INSTR cannot prefix-match: "U1" never matches inside "U1-P".
+const metaProves = `EXISTS (SELECT 1 FROM jobs j WHERE j.status = 'done'
+  AND j.meta <> '' AND INSTR(j.meta, '"' || accounts.id || '"') > 0)`
+
+// Accounts lists account ids proven by a successful parse (report meta).
+// Rows from deleted or unparsed jobs stay hidden until a job proves them.
 func (s *Store) Accounts() ([]string, error) {
-	rows, err := s.db.Query(`SELECT id FROM accounts ORDER BY first_seen`)
+	rows, err := s.db.Query(`SELECT id FROM accounts WHERE ` + metaProves + `
+	  ORDER BY first_seen`)
 	if err != nil {
 		return nil, err
 	}
@@ -335,10 +467,14 @@ func (s *Store) Accounts() ([]string, error) {
 	return out, rows.Err()
 }
 
-// Jobs lists import jobs, newest first; empty account lists all.
+// Jobs lists import jobs, newest first; empty account lists all. Source
+// comes from the flex_pulls ledger: a job an automatic pull created is
+// "flex", everything else is an "upload".
 func (s *Store) Jobs(account string) ([]Job, error) {
 	q := `SELECT id, account_id, created_at, targets, tickers, status, err,
-	        (SELECT COUNT(*) FROM files f WHERE f.job_id = jobs.id)
+	        (SELECT COUNT(*) FROM files f WHERE f.job_id = jobs.id),
+	        meta,
+	        EXISTS(SELECT 1 FROM flex_pulls fp WHERE fp.job_id = jobs.id)
 	      FROM jobs`
 	args := []any{}
 	if account != "" {
@@ -354,13 +490,21 @@ func (s *Store) Jobs(account string) ([]Job, error) {
 	var out []Job
 	for rows.Next() {
 		var j Job
-		var tj, tk string
+		var tj, tk, meta string
+		var isFlex bool
 		if err := rows.Scan(&j.ID, &j.AccountID, &j.CreatedAt, &tj, &tk,
-			&j.Status, &j.Err, &j.FileCount); err != nil {
+			&j.Status, &j.Err, &j.FileCount, &meta, &isFlex); err != nil {
 			return nil, err
 		}
 		json.Unmarshal([]byte(tj), &j.Targets)
 		json.Unmarshal([]byte(tk), &j.Tickers)
+		var m parse.Meta
+		json.Unmarshal([]byte(meta), &m)
+		j.Accounts = m.Accounts
+		j.Source = "upload"
+		if isFlex {
+			j.Source = "flex"
+		}
 		out = append(out, j)
 	}
 	return out, rows.Err()
@@ -429,7 +573,8 @@ func (s *Store) View(jobID int64) (map[string]json.RawMessage, error) {
 	return out, rows.Err()
 }
 
-// DeleteJob drops a job's rows (and its stored statement bytes).
+// DeleteJob drops a job's rows (and its stored statement bytes), plus
+// account ids no other done job's meta still proves.
 func (s *Store) DeleteJob(jobID int64) error {
 	for _, q := range []string{
 		`DELETE FROM reports WHERE job_id=?`,
@@ -440,7 +585,8 @@ func (s *Store) DeleteJob(jobID int64) error {
 			return err
 		}
 	}
-	return nil
+	_, err := s.db.Exec(`DELETE FROM accounts WHERE NOT ` + metaProves)
+	return err
 }
 
 // Periods counts stored files by period kind for the Coverage card.
@@ -480,6 +626,7 @@ func (s *Store) Coverage() (Coverage, error) {
 	if through != nil {
 		c.Through = *through
 	}
-	err := s.db.QueryRow(`SELECT COUNT(*) FROM accounts`).Scan(&c.Accounts)
+	err := s.db.QueryRow(`SELECT COUNT(*) FROM accounts WHERE ` + metaProves).
+		Scan(&c.Accounts)
 	return c, err
 }

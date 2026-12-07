@@ -48,7 +48,9 @@ func TestImportAnnual(t *testing.T) {
 		t.Errorf("account %q", job.AccountID)
 	}
 	accts, _ := s.Accounts()
-	if len(accts) != 1 || accts[0] != "U88611452" {
+	// Report meta names the statement account and its declared member
+	// (U88611452-P) — both are parsed, so both are registered.
+	if len(accts) != 2 || accts[0] != "U88611452" || accts[1] != "U88611452-P" {
 		t.Errorf("accounts %v", accts)
 	}
 	view, err := s.View(job.ID)
@@ -162,11 +164,18 @@ func TestImportFlexXML(t *testing.T) {
 	if job.Status != "done" {
 		t.Fatalf("job status %s err %s", job.Status, job.Err)
 	}
-	// D1 degradation asserted honestly: no content was read, so the auto
-	// account detector (U-ids) reports unknown and the name-based period
-	// classifier reports unknown too.
-	if job.AccountID != "unknown" {
-		t.Errorf("account %q, want unknown", job.AccountID)
+	// The auto detector (U-ids, filename/head) sees nothing in this XML,
+	// but the report meta names the parsed account, and a successful
+	// parse re-stamps the unknown job with it.
+	if job.AccountID != "AAA0000001" {
+		t.Errorf("account %q, want AAA0000001", job.AccountID)
+	}
+	if len(job.Accounts) != 1 || job.Accounts[0] != "AAA0000001" {
+		t.Errorf("parsed accounts %v", job.Accounts)
+	}
+	accts, _ := s.Accounts()
+	if len(accts) != 1 || accts[0] != "AAA0000001" {
+		t.Errorf("accounts table %v", accts)
 	}
 	fs, _ := s.Files(job.ID)
 	if len(fs) != 1 || fs[0].Kind != "unknown" {
@@ -194,6 +203,122 @@ func TestImportFlexXML(t *testing.T) {
 	btr, _ := s.Report(bj.ID, "trades")
 	if !strings.Contains(string(btr), `"blocks":0`) {
 		t.Errorf("broken xml trades %s", btr)
+	}
+}
+
+func TestJobMetaAndSource(t *testing.T) {
+	s := open(t)
+	files := fixture(t, "U63921102_20220803.csv",
+		"U88611452_20220101_20221016.csv", "flex_sample.xml")
+	job, err := s.Import(files, []string{"quality"}, nil, "all")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The consolidated session keeps its 'all' stamp, but report meta
+	// names every account it parsed across formats.
+	if job.AccountID != "all" {
+		t.Errorf("stamp %q, want all", job.AccountID)
+	}
+	seen := map[string]bool{}
+	for _, a := range job.Accounts {
+		seen[a] = true
+	}
+	for _, a := range []string{"U63921102", "U88611452", "AAA0000001"} {
+		if !seen[a] {
+			t.Errorf("parsed accounts %v missing %s", job.Accounts, a)
+		}
+	}
+	var meta string
+	s.db.QueryRow(`SELECT meta FROM jobs WHERE id=?`, job.ID).Scan(&meta)
+	for _, f := range []string{`"ibkr-stmt-csv"`, `"ibkr-flex-xml"`} {
+		if !strings.Contains(meta, f) {
+			t.Errorf("meta %s lacks %s", meta, f)
+		}
+	}
+	accts, _ := s.Accounts()
+	for _, a := range accts {
+		if a == "all" || a == "unknown" {
+			t.Errorf("junk account %q registered", a)
+		}
+	}
+	jobs, err := s.Jobs("")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if jobs[0].Source != "upload" {
+		t.Errorf("source %q, want upload", jobs[0].Source)
+	}
+	// A flex_pulls ledger row is the provenance: the same job reads as flex.
+	if _, err := s.db.Exec(`INSERT INTO flex_pulls(config_id, at, outcome,
+	  err, sha256, job_id) VALUES(1,'now','ok','','sha',?)`, job.ID); err != nil {
+		t.Fatal(err)
+	}
+	jobs, _ = s.Jobs("")
+	if jobs[0].Source != "flex" {
+		t.Errorf("source %q, want flex", jobs[0].Source)
+	}
+	// Deleting the only job unproves every account: the dropdown must
+	// not keep entries no job can resolve ("No statements yet").
+	if err := s.DeleteJob(job.ID); err != nil {
+		t.Fatal(err)
+	}
+	if accts, _ := s.Accounts(); len(accts) != 0 {
+		t.Errorf("accounts after delete %v, want empty", accts)
+	}
+	if cov, _ := s.Coverage(); cov.Accounts != 0 {
+		t.Errorf("coverage accounts %d, want 0", cov.Accounts)
+	}
+}
+
+func TestBackfillMeta(t *testing.T) {
+	s := open(t)
+	files := fixture(t, "flex_sample.xml")
+	job, err := s.Import(files, []string{"trades"}, nil, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Simulate the legacy row: a done job stored before the meta column.
+	if _, err := s.db.Exec(`UPDATE jobs SET meta='', account_id='unknown'
+	  WHERE id=?`, job.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.db.Exec(`DELETE FROM accounts`); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.BackfillMeta(); err != nil {
+		t.Fatal(err)
+	}
+	jobs, _ := s.Jobs("")
+	if len(jobs[0].Accounts) != 1 || jobs[0].Accounts[0] != "AAA0000001" {
+		t.Errorf("backfilled accounts %v", jobs[0].Accounts)
+	}
+	if jobs[0].AccountID != "AAA0000001" {
+		t.Errorf("re-stamped account %q", jobs[0].AccountID)
+	}
+	if err := s.BackfillMeta(); err != nil {
+		t.Fatal(err)
+	}
+	accts, _ := s.Accounts()
+	if len(accts) != 1 {
+		t.Errorf("accounts after second pass %v", accts)
+	}
+	// A legacy job whose stored targets no longer parse must not lend
+	// its accounts to the dropdown: unproven stays hidden.
+	ujob, err := s.Import(fixture(t, "U63921102_20220803.csv"),
+		[]string{"trades"}, nil, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.db.Exec(`UPDATE jobs SET meta='', targets='["gone"]'
+	  WHERE id=?`, ujob.ID); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.BackfillMeta(); err != nil {
+		t.Fatal(err)
+	}
+	accts, _ = s.Accounts()
+	if len(accts) != 1 || accts[0] != "AAA0000001" {
+		t.Errorf("accounts after failed backfill %v, want only proven", accts)
 	}
 }
 

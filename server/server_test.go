@@ -107,7 +107,7 @@ func TestAPIFlow(t *testing.T) {
 		Accounts []string `json:"accounts"`
 	}
 	if get(t, srv.URL+"/api/accounts", &acc) != 200 ||
-		len(acc.Accounts) != 1 {
+		len(acc.Accounts) != 2 { // statement account + its parsed member
 		t.Fatalf("accounts %+v", acc)
 	}
 	var jl struct {
@@ -240,7 +240,8 @@ func TestImportPerAccountAndConsolidated(t *testing.T) {
 		Through  string `json:"through"`
 	}
 	if get(t, srv.URL+"/api/coverage", &cov) != 200 || cov.Files != 4 ||
-		cov.Accounts != 2 || cov.Through == "" {
+		cov.Accounts != 4 || cov.Through == "" { // two statements, each
+		// declaring its account plus one parsed member
 		t.Fatalf("coverage %+v", cov)
 	}
 }

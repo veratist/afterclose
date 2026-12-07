@@ -56,6 +56,9 @@ func serve() error {
 		return err
 	}
 	defer st.Close()
+	if err := st.BackfillMeta(); err != nil {
+		fmt.Fprintln(os.Stderr, "meta backfill:", err)
+	}
 	m := server.New(st)
 	if os.Getenv("TAPEHOUSE_FLEX_OFF") != "1" {
 		go pull.New(st, filepath.Join(dir, "flex")).Loop(context.Background())
