@@ -107,8 +107,9 @@
 	);
 	const flowPts = $derived(
 		per(ser['nav-series'] ?? [], w)
-			.filter((p) => lit(p.rec, 'Deposits & Withdrawals') != null)
 			.map((p) => ({ x: p.period_to, raw: lit(p.rec, 'Deposits & Withdrawals') }))
+			.concat(per(ser['idle-cash'] ?? [], w).map((p) => ({ x: p.period_from, raw: lit(p.rec, 'credit_interest') })))
+			.filter((p) => p.raw != null && parseFloat(p.raw) !== 0)
 	);
 	const cashPts = $derived(
 		per(ser['idle-cash'] ?? [], w)
@@ -165,12 +166,22 @@
 			.slice(0, 8)
 			.map((s) => ({ k: s.symbol, num: Math.abs(s.weight ?? 0), raw: String(s.weight) + '%' }))
 	);
+	// c-ccy: latest windowed fx month, its top currencies as ratio-of-NAV bars.
+	const ccyRows = $derived.by(() => {
+		const m = last(per(t('fx-exposure').months ?? [], w));
+		if (!m) return [];
+		return (m.top_currencies ?? []).map((c) => ({
+			k: `${m.month} ${c.currency}`,
+			num: Math.abs(c.net_over_nav_avg ?? 0),
+			raw: String(c.net_over_nav_avg)
+		}));
+	});
 
 	// Chart text stays body-size: build each viewBox at the container's
 	// measured px width so SVG user units land 1:1 on screen (fallbacks
 	// cover the first paint before measurement).
 	let cwHome = $state(0), cwBars = $state(0), cwFlow = $state(0), cwWf = $state(0);
-	let cwCash = $state(0), cwHour = $state(0), cwWash = $state(0), cwHold = $state(0);
+	let cwCash = $state(0), cwHour = $state(0), cwWash = $state(0), cwHold = $state(0), cwCcy = $state(0);
 	const svgHome = $derived(navLine(navPts, cwHome || 1000));
 	const svgBars = $derived(twrBars(twrPts, cwBars || 460));
 	const svgFlow = $derived(flowTicks(flowPts, cwFlow || 460));
@@ -179,6 +190,7 @@
 	const svgHour = $derived(hourHist(hourRows, cwHour || 1000));
 	const svgWash = $derived(hbars(washRows, cwWash || 460));
 	const svgHold = $derived(hbars(holdRows, cwHold || 460));
+	const svgCcy = $derived(hbars(ccyRows, cwCcy || 460));
 </script>
 
 <Title v={cur.v} label={cur.full}>
@@ -335,6 +347,7 @@
 				</div>
 			</Panel>
 			<Panel title="FX exposure" notes={notes('fx-exposure')}>
+				{#if svgCcy}<div bind:clientWidth={cwCcy}>{@html svgCcy}</div>{/if}
 				<Table rows={per(t('fx-exposure').months ?? [], w)} max={13} />
 			</Panel>
 			<Panel title="Symbol P&L" klass="span" notes={notes('symbol-pnl')}>
