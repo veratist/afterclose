@@ -124,11 +124,12 @@
 		<Panel title="Analysis settings" src="applied to every import">
 			<Settings />
 		</Panel>
-		<Panel title="Flex reports" src="automatic hourly pull">
-			<FlexSettings />
-		</Panel>
 	</div>
 </div>
+
+<Panel title="Flex reports" src="automatic hourly pull">
+	<FlexSettings />
+</Panel>
 
 {#if pending}
 	<div class="toast" role="status">
@@ -141,13 +142,10 @@
 <style>
 	.cols {
 		display: grid;
-		grid-template-columns: minmax(340px, 460px) 1fr;
+		grid-template-columns: minmax(300px, 460px) 1fr;
 		gap: 18px;
 		align-items: start;
 		margin-top: 16px;
-	}
-	.cols > :global(*) {
-		min-width: 0;
 	}
 	.err {
 		color: var(--bad);
@@ -184,7 +182,7 @@
 			width: 0;
 		}
 	}
-	@media (max-width: 900px) {
+	@media (max-width: 980px) {
 		.cols {
 			grid-template-columns: 1fr;
 		}

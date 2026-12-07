@@ -70,13 +70,15 @@
 	}
 
 	function stat(r) {
-		if (r.last_status === 'ok') return { t: 'ok · ' + human(r.last_ok_at), tone: 'ok' };
+		if (r.last_status === 'ok')
+			return { t: r.last_ok_at ? 'ok · ' + human(r.last_ok_at) : 'ok', tone: 'ok' };
 		if (r.last_error) return { t: r.last_error, tone: 'bad' };
 		return { t: r.last_status || 'never', tone: '' };
 	}
 </script>
 
 {#if err}<p class="err">{err}</p>{/if}
+<div class="fx">
 <table class="flex">
 	<tbody>
 		{#each rows as r (r.id)}
@@ -123,7 +125,7 @@
 					autocomplete="off" aria-label="New report token"
 					oninput={(e) => (add = { ...add, token: e.target.value })} />
 			</td>
-			<td></td>
+			<td class="st"></td>
 			<td class="btns">
 				<button class="ctl primary" disabled={!add.token.trim() || !/^\d+$/.test(add.query.trim())}
 					onclick={addRow}>Add report</button>
@@ -131,14 +133,21 @@
 		</tr>
 	</tbody>
 </table>
+</div>
 <p class="sub">Polling: automatic (hourly). One token and query id per Flex report; requests go only to Interactive Brokers.</p>
 
 <style>
 	.err {
 		color: var(--bad);
 	}
+	.fx {
+		overflow-x: auto;
+	}
 	table.flex {
 		width: 100%;
+		/* 50rem floor keeps the card scroll-free down to a 1280px window */
+		min-width: 50rem;
+		table-layout: fixed;
 		border-collapse: collapse;
 	}
 	table.flex td {
@@ -157,21 +166,27 @@
 		box-shadow: inset 0 1px 3px var(--cast);
 	}
 	.q {
-		width: 9ch;
+		width: 7.5rem;
+	}
+	/* token is the slack column: it absorbs the row width above the 50rem floor */
+	.tk {
+		width: auto;
 	}
 	.st {
+		width: 12.5rem;
 		font-size: 0.8rem;
 		color: var(--text-2);
-		white-space: nowrap;
+		white-space: normal;
 	}
 	.st[data-tone='ok'] {
 		color: var(--ok);
+		white-space: nowrap;
 	}
 	.st[data-tone='bad'] {
 		color: var(--bad);
-		white-space: normal;
 	}
 	.btns {
+		width: 21rem;
 		text-align: right;
 		white-space: nowrap;
 	}
