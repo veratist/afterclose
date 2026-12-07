@@ -1,6 +1,7 @@
 package store
 
 import (
+	"database/sql"
 	"encoding/json"
 	"os"
 	"path/filepath"
@@ -148,5 +149,64 @@ func TestImportRejectsBadTarget(t *testing.T) {
 	files := fixture(t, "U63921102_20220803.csv")
 	if _, err := s.Import(files, []string{"nav-series; DROP"}, nil, ""); err == nil {
 		t.Fatal("want error")
+	}
+}
+
+func TestMigrations(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "t.db")
+	s, err := Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var ver int
+	s.db.QueryRow(`PRAGMA user_version`).Scan(&ver)
+	if ver != len(migrations) {
+		t.Errorf("user_version %d, want %d", ver, len(migrations))
+	}
+	for _, obj := range []string{"flex_configs", "flex_pulls", "series",
+		"flex_pulls_sha"} {
+		var n int
+		s.db.QueryRow(`SELECT COUNT(*) FROM sqlite_master WHERE name=?`,
+			obj).Scan(&n)
+		if n != 1 {
+			t.Errorf("%s missing", obj)
+		}
+	}
+	var busy, sync int
+	var mode string
+	s.db.QueryRow(`PRAGMA busy_timeout`).Scan(&busy)
+	s.db.QueryRow(`PRAGMA synchronous`).Scan(&sync)
+	s.db.QueryRow(`PRAGMA journal_mode`).Scan(&mode)
+	if busy != 5000 || sync != 1 || mode != "wal" {
+		t.Errorf("pragmas busy=%d sync=%d mode=%s", busy, sync, mode)
+	}
+	s.Close()
+
+	// A pre-versioning DB (tables at user_version 0) upgrades in place.
+	legacy := filepath.Join(t.TempDir(), "legacy.db")
+	db, err := sql.Open("sqlite", legacy)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(migrations[0]); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(`INSERT INTO jobs(account_id, created_at, targets,
+	  tickers, status, err) VALUES('U1','now','[]','[]','done','')`); err != nil {
+		t.Fatal(err)
+	}
+	db.Close()
+	s2, err := Open(legacy)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s2.Close()
+	s2.db.QueryRow(`PRAGMA user_version`).Scan(&ver)
+	if ver != len(migrations) {
+		t.Errorf("legacy user_version %d", ver)
+	}
+	jobs, err := s2.Jobs("")
+	if err != nil || len(jobs) != 1 {
+		t.Errorf("legacy jobs %v err %v", jobs, err)
 	}
 }

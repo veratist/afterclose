@@ -18,8 +18,11 @@ import (
 	_ "modernc.org/sqlite"
 )
 
-const schema = `
-CREATE TABLE IF NOT EXISTS accounts(
+// migrations are ordered DDL batches; batch i lands PRAGMA user_version=i+1.
+// Every statement stays IF NOT EXISTS so a pre-versioning database (version 0
+// with the original four tables) replays batch 1 as a no-op and then upgrades.
+var migrations = []string{
+	`CREATE TABLE IF NOT EXISTS accounts(
   id TEXT PRIMARY KEY, first_seen TEXT);
 CREATE TABLE IF NOT EXISTS jobs(
   id INTEGER PRIMARY KEY, account_id TEXT, created_at TEXT,
@@ -29,8 +32,22 @@ CREATE TABLE IF NOT EXISTS files(
   bytes INTEGER, kind TEXT, period_start TEXT, period_end TEXT, blob BLOB);
 CREATE TABLE IF NOT EXISTS reports(
   job_id INTEGER, target TEXT, report TEXT,
-  PRIMARY KEY (job_id, target));
-`
+  PRIMARY KEY (job_id, target));`,
+	`CREATE TABLE IF NOT EXISTS flex_configs(
+  id INTEGER PRIMARY KEY, token TEXT, query_id TEXT,
+  enabled INTEGER DEFAULT 1, created_at TEXT, last_attempt_at TEXT,
+  last_ok_at TEXT, last_status TEXT DEFAULT '', last_error TEXT DEFAULT '',
+  ref_code TEXT DEFAULT '', ref_since TEXT DEFAULT '');
+CREATE TABLE IF NOT EXISTS flex_pulls(
+  id INTEGER PRIMARY KEY, config_id INTEGER, at TEXT, outcome TEXT,
+  err TEXT, sha256 TEXT, job_id INTEGER);
+CREATE INDEX IF NOT EXISTS flex_pulls_sha
+  ON flex_pulls(config_id, sha256);
+CREATE TABLE IF NOT EXISTS series(
+  job_id INTEGER, account TEXT, target TEXT, grain TEXT,
+  period_from TEXT, period_to TEXT, rec TEXT,
+  PRIMARY KEY (job_id, account, target, grain, period_from));`,
+}
 
 type Store struct{ db *sql.DB }
 
@@ -50,22 +67,55 @@ type Job struct {
 	FileCount int      `json:"file_count"`
 }
 
-// Open prepares the database (WAL) at path, creating parent dirs.
+// Open prepares the database (WAL) at path, creating parent dirs, and
+// runs pending migrations. busy_timeout/synchronous are per-connection and
+// ride the URI DSN (paths must not need URI-escaping; data paths here
+// never do).
 func Open(path string) (*Store, error) {
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return nil, err
 	}
-	db, err := sql.Open("sqlite", path)
+	dsn := "file:" + path +
+		"?_pragma=busy_timeout(5000)&_pragma=synchronous(NORMAL)"
+	db, err := sql.Open("sqlite", dsn)
 	if err != nil {
 		return nil, err
 	}
-	if _, err := db.Exec(schema); err != nil {
+	if err := migrate(db); err != nil {
+		db.Close()
 		return nil, err
 	}
 	if _, err := db.Exec("PRAGMA journal_mode=WAL"); err != nil {
+		db.Close()
 		return nil, err
 	}
 	return &Store{db}, nil
+}
+
+// migrate applies migrations[i:] for user_version i, each in one tx.
+func migrate(db *sql.DB) error {
+	var ver int
+	if err := db.QueryRow(`PRAGMA user_version`).Scan(&ver); err != nil {
+		return err
+	}
+	for i := ver; i < len(migrations); i++ {
+		tx, err := db.Begin()
+		if err != nil {
+			return err
+		}
+		if _, err := tx.Exec(migrations[i]); err != nil {
+			tx.Rollback()
+			return fmt.Errorf("migration %d: %w", i+1, err)
+		}
+		if _, err := tx.Exec(fmt.Sprintf(`PRAGMA user_version=%d`, i+1)); err != nil {
+			tx.Rollback()
+			return err
+		}
+		if err := tx.Commit(); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (s *Store) Close() error { return s.db.Close() }
