@@ -48,20 +48,10 @@
 		font-size: 0.8rem;
 		color: var(--text-2);
 	}
-	/* Selects wear the global tile recipe (app.css); no scoped override.
-	   Fields are the family's wells: inset fill, no border, same corner
-	   and height as the raised controls beside them. */
+	/* Tiles and wells are the global recipes (app.css); widths are local. */
 	input[type='number'],
 	input[type='text'] {
 		width: 9ch;
-		height: var(--ctl-h);
-		background: var(--inset);
-		border: 0;
-		border-radius: 8px;
-		color: var(--text-1);
-		font: inherit;
-		padding: 0 10px;
-		box-shadow: inset 0 1px 3px var(--cast);
 	}
 	input.wide {
 		width: 24ch;

@@ -147,9 +147,6 @@
 		align-items: start;
 		margin-top: 16px;
 	}
-	.err {
-		color: var(--bad);
-	}
 	.toast {
 		position: fixed;
 		left: 50%;

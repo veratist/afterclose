@@ -71,23 +71,3 @@
 		</Panel>
 	{/each}
 </div>
-
-<style>
-	/* mirrors the jobs page grid so the placeholder occupies the same tracks */
-	.grid {
-		display: grid;
-		gap: 14px;
-		margin-bottom: 14px;
-	}
-	.g2 {
-		grid-template-columns: repeat(auto-fit, minmax(480px, 1fr));
-	}
-	.grid > :global(*) {
-		min-width: 0;
-	}
-	@media (max-width: 560px) {
-		.g2 {
-			grid-template-columns: 1fr;
-		}
-	}
-</style>

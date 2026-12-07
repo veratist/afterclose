@@ -119,7 +119,6 @@
 
 <style>
 	.err {
-		color: var(--bad);
 		margin-top: 10px;
 	}
 	.uploads {

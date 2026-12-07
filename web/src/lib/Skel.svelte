@@ -8,16 +8,16 @@
 </script>
 
 {#if tiles}
-	<div class="g4">
+	<div class="grid g4">
 		{#each [0, 1, 2, 3] as i (i)}
 			<div>
 				<div class="skel lb"></div>
-				<div class="skel big" style="width:{62 + i * 9}%"></div>
+				<div class="skel lg" style="width:{62 + i * 9}%"></div>
 			</div>
 		{/each}
 	</div>
 {:else}
-	{#if big}<div class="skel big" style="width:46%"></div>{/if}
+	{#if big}<div class="skel lg" style="width:46%"></div>{/if}
 	{#each Array(rows) as _, i (i)}
 		<div class="skel ln" style="width:{W[i % W.length]}"></div>
 	{/each}
@@ -28,7 +28,7 @@
 		height: 12px;
 		margin-top: 10px;
 	}
-	.big {
+	.lg {
 		height: 26px;
 		margin-top: 2px;
 	}
@@ -36,11 +36,5 @@
 		width: 44%;
 		height: 10px;
 		margin-bottom: 8px;
-	}
-	/* same floor as the pages' real g4 stat tiles, so 2x2 vs 4-across matches */
-	.g4 {
-		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-		gap: 14px;
 	}
 </style>

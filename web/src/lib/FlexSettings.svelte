@@ -137,9 +137,6 @@
 <p class="sub">Polling: automatic (hourly). One token and query id per Flex report; requests go only to Interactive Brokers.</p>
 
 <style>
-	.err {
-		color: var(--bad);
-	}
 	.fx {
 		overflow-x: auto;
 	}
@@ -156,14 +153,6 @@
 	}
 	.well {
 		width: 100%;
-		height: var(--ctl-h);
-		background: var(--inset);
-		border: 0;
-		border-radius: 8px;
-		color: var(--text-1);
-		font: inherit;
-		padding: 0 10px;
-		box-shadow: inset 0 1px 3px var(--cast);
 	}
 	.q {
 		width: 7.5rem;

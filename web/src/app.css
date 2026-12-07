@@ -31,361 +31,376 @@
 }
 
 
-  /* scrubbed */
-  :root{
-    color-scheme:dark;
-    --bg:#242019; --panel:#2C2820; --groove:#211D16;
-    --inset:#1A1710; --cut:#12100A; --raise:#474035;
-    --text-1:#EDE6D7; --text-2:#A89E8B;
-    --edge:#3F3A30;
-    --accent:#3FC7B8;
-    --ok:#5ECFC2; --warn:#D9A15C; --bad:#F28B82;
-    --fill-ok:rgba(94,207,194,.14); --fill-warn:rgba(217,161,92,.14); --fill-bad:rgba(242,139,130,.14);
-    --rule:rgba(255,255,255,.07);   /* catch-lip on a cut edge */
-    --cast:rgba(0,0,0,.5);          /* what a raised tile falls on */
-    --carve:rgba(255,255,255,.12);  /* table seams: alpha seam, lightens any hue under it */
-    --scale:16px;
-    --rail-w:236px;       /* drag-resized; app.html boot pre-applies the saved px */
-    --ctl-h:36px;          /* declared, so height is not a by-product of type size */
-    /* The raised-tile recipe every control wears: rest, then hover. A press
-       gives the depth back with the cut colour. */
-    --tile:0 0 0 1px var(--cast), 0 3px 8px -3px var(--cast), inset 0 1px 0 var(--rule);
-    --tile-hi:0 0 0 1px var(--cast), 0 5px 12px -4px var(--cast), inset 0 1px 0 var(--rule);
-    /* Hover is a half-step dip from rest toward the well, never a plunge
-       (fix6 owner ruling). --sink: the same half-step base under tint faces. */
-    --hov:#302C22; --sink:#232018;
-    --fui:'IBM Plex Sans','Segoe UI','Noto Sans',sans-serif;
-    --flab:'Barlow Semi Condensed','Segoe UI','Noto Sans',sans-serif;
-    /* Stroked lucide chevron, masked into the current ink: selects draw their
-       own, carrying no band the buttons don't have. */
-    --chev:url('data:image/svg+xml;utf8,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22m6 9 6 6 6-6%22/%3E%3C/svg%3E');
-  }
-  html[data-theme="light"]{
-    color-scheme:light;
-    --bg:#F3EEE2; --panel:#FCF9F3; --groove:#F7F2E6;
-    --inset:#EFE7D6; --cut:#E4D9C1; --raise:#F4EBDA;
-    --text-1:#292724; --text-2:#6B675E;
-    --edge:#E3D9C6;
-    --accent:#0F766E;
-    --ok:#0F6B52; --warn:#8A4A06; --bad:#B3261E;
-    --fill-ok:rgba(15,107,82,.12); --fill-warn:rgba(138,74,6,.12); --fill-bad:rgba(179,38,30,.12);
-    --rule:rgba(255,255,255,.95);
-    --cast:rgba(66,54,34,.28);
-    --carve:rgba(66,54,34,.16);
-    /* Sand raise is warm buttermilk, never paper-white; hover keeps the
-       absolute dip the owner accepted (Δ≈4 below rest). */
-    --hov:#F0E7D7; --sink:#F0E7D7;
-  }
-  html[data-scale="lg"]{ --scale:18px; }
+:root{
+  color-scheme:dark;
+  --bg:#242019; --panel:#2C2820; --groove:#211D16;
+  --inset:#1A1710; --cut:#12100A; --raise:#474035;
+  --text-1:#EDE6D7; --text-2:#A89E8B; --text-3:#9E9481;
+  --edge:#3F3A30;
+  --accent:#3FC7B8;
+  --ok:#5ECFC2; --warn:#D9A15C; --bad:#F28B82;
+  --fill-ok:rgba(94,207,194,.14); --fill-warn:rgba(217,161,92,.14); --fill-bad:rgba(242,139,130,.14);
+  --rule:rgba(255,255,255,.07);   /* catch-lip on a cut edge */
+  --cast:rgba(0,0,0,.5);          /* what a raised tile falls on */
+  --carve:rgba(255,255,255,.12);  /* table seams: alpha seam, lightens any hue under it */
+  --scale:16px;
+  --rail-w:236px;       /* drag-resized; app.html boot pre-applies the saved px */
+  --ctl-h:36px;          /* declared, so height is not a by-product of type size */
+  /* The raised-tile recipe every control wears: rest, then hover. A press
+     gives the depth back with the cut colour. */
+  --tile:0 0 0 1px var(--cast), 0 3px 8px -3px var(--cast), inset 0 1px 0 var(--rule);
+  --tile-hi:0 0 0 1px var(--cast), 0 5px 12px -4px var(--cast), inset 0 1px 0 var(--rule);
+  /* Hover is a half-step dip from rest toward the well, never a plunge
+     (fix6 owner ruling). --sink: the same half-step base under tint faces. */
+  --hov:#302C22; --sink:#232018;
+  --fui:'IBM Plex Sans','Segoe UI','Noto Sans',sans-serif;
+  --flab:'Barlow Semi Condensed','Segoe UI','Noto Sans',sans-serif;
+  /* Stroked lucide chevron, masked into the current ink: selects draw their
+     own, carrying no band the buttons don't have. */
+  --chev:url('data:image/svg+xml;utf8,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22m6 9 6 6 6-6%22/%3E%3C/svg%3E');
+}
+html[data-theme="light"]{
+  color-scheme:light;
+  --bg:#F3EEE2; --panel:#FCF9F3; --groove:#F7F2E6;
+  --inset:#EFE7D6; --cut:#E4D9C1; --raise:#F4EBDA;
+  --text-1:#292724; --text-2:#6B675E; --text-3:#716D5F;
+  --edge:#E3D9C6;
+  --accent:#0F766E;
+  --ok:#0F6B52; --warn:#8A4A06; --bad:#B3261E;
+  --fill-ok:rgba(15,107,82,.12); --fill-warn:rgba(138,74,6,.12); --fill-bad:rgba(179,38,30,.12);
+  --rule:rgba(255,255,255,.95);
+  --cast:rgba(66,54,34,.28);
+  --carve:rgba(66,54,34,.16);
+  /* Sand raise is warm buttermilk, never paper-white; hover keeps the
+     absolute dip the owner accepted (Δ≈4 below rest). */
+  --hov:#F0E7D7;
+}
+html[data-scale="lg"]{ --scale:18px; }
 
-  *{ box-sizing:border-box; }
-  html{ background-color:var(--bg); scrollbar-color:var(--raise) var(--bg);
-        font-size:var(--scale); }
-  body{
-    margin:0; background-color:var(--bg); color:var(--text-1);
-    font-family:var(--fui); font-size:1rem; line-height:1.5;
-    font-variant-numeric:lining-nums tabular-nums; -webkit-font-smoothing:antialiased;
-  }
-  :focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
-  /* Links wear the page accent — browser blue is a bug in this world.
-     Rail/wordmark/slab rules below override per surface. */
-  a{ color:var(--accent); }
+*{ box-sizing:border-box; }
+html{ background-color:var(--bg); scrollbar-color:var(--raise) var(--bg);
+      font-size:var(--scale); }
+body{
+  margin:0; background-color:var(--bg); color:var(--text-1);
+  font-family:var(--fui); font-size:1rem; line-height:1.5;
+  font-variant-numeric:lining-nums tabular-nums; -webkit-font-smoothing:antialiased;
+}
+:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+/* Links wear the page accent — browser blue is a bug in this world.
+   Rail/wordmark/slab rules below override per surface. */
+a{ color:var(--accent); }
 
-  .shell{ display:grid; grid-template-columns:var(--rail-w) minmax(0,1fr); min-height:100vh; }
+.shell{ display:grid; grid-template-columns:var(--rail-w) minmax(0,1fr); min-height:100vh; }
 
-  /* Rail = the cut column: the same depth scale as a field well, read large.
-     Children below sit on the rail's own groove — none repaints it. */
-  .rail{ background-color:var(--groove); color:var(--text-2);
-         display:flex; flex-direction:column; position:sticky; top:0; height:100vh;
-         border-right:1px solid var(--edge); }
-  .mark{ color:var(--text-1); padding:22px 20px 18px; border-bottom:1px solid var(--edge); }
-  /* Splitter straddling the rail's right border (vertical mode only; the
-     top-mode block hides it). Drag logic lives in +layout.svelte. */
-  .railgrip{ position:absolute; top:0; bottom:0; right:-5px; width:10px; z-index:6;
-             cursor:ew-resize; }
-  .railgrip::after{ content:""; position:absolute; top:0; bottom:0; left:4px; width:2px;
-                    background-color:var(--accent); opacity:0; }
-  .railgrip:hover::after, .railgrip.drag::after{ opacity:.5; }
-  .acct{ padding:14px 20px; border-bottom:1px solid var(--edge); position:relative; }
-  .acct select{ width:100%; font:inherit; font-size:.86rem; }
-  .acct::after, .selw::after{ content:""; position:absolute; right:5px; top:50%; width:14px; height:14px;
-                transform:translateY(-50%); pointer-events:none; background-color:var(--text-2);
-                -webkit-mask:var(--chev) center/contain no-repeat; mask:var(--chev) center/contain no-repeat; }
-  .acct::after{ right:25px; }
-  .nav{ padding:10px 8px 0; flex:1 1 auto; overflow:auto; }
-  /* Rainbow rail: every destination owns a hue, revealed on hover and while
-     selected; the page caption carries the colour of its nav counterpart.
-     --hue is the section palette shared with the broadsheet face — the
-     HUE_D/HUE_N table in build_hnw2.py (home=front, positions=book,
-     income=cash, cost=fin, trades=trade), with Data as a
-     magenta sibling of the same family. Wash appears on hover and,
-     strongest, on the selected destination. Night wears the palette as-is;
-     light rides the night colours on surfaces (wash, cards, slab) and wears
-     a derived ink (--ink = 40% hue + 60% warm black, D1: every selected
-     label clears WCAG AA 4.5 on the 32% wash) on text, so a vivid wash never
-     costs readability. */
-  [data-v="home"]{ --hue:#5289F4; }
-  [data-v="positions"]{ --hue:#52F4C3; }
-  [data-v="perf"]{ --hue:#52D9F4; }
-  [data-v="income"]{ --hue:#B0F452; }
-  [data-v="cost"]{ --hue:#52F452; }
-  [data-v="tax"]{ --hue:#F47252; }
-  [data-v="trades"]{ --hue:#F4C352; }
-  [data-v="data"]{ --hue:#F452C3; }
-  html[data-theme="light"] [data-v="home"]{ --hue:#5289F4; --ink:#2D426B; }
-  html[data-theme="light"] [data-v="positions"]{ --hue:#52F4C3; --ink:#2D6C58; }
-  html[data-theme="light"] [data-v="perf"]{ --hue:#52D9F4; --ink:#2D626B; }
-  html[data-theme="light"] [data-v="income"]{ --hue:#B0F452; --ink:#526C2A; }
-  html[data-theme="light"] [data-v="cost"]{ --hue:#52F452; --ink:#2D6C2A; }
-  html[data-theme="light"] [data-v="tax"]{ --hue:#F47252; --ink:#6E382A; }
-  html[data-theme="light"] [data-v="trades"]{ --hue:#F4C352; --ink:#6E592A; }
-  html[data-theme="light"] [data-v="data"]{ --hue:#F452C3; --ink:#6E2C58; }
-  .nav a{ cursor:pointer; background-color:transparent; color:var(--text-2);
-          border-radius:8px; }
-  .nav a{ display:flex; align-items:center; gap:9px; width:100%; text-align:left;
-               font:inherit; font-size:.94rem; border:none; padding:9px 12px; margin:1px 0;
-               text-decoration:none; }
-  .nav a:hover{ background-color:color-mix(in srgb, var(--hue) 26%, transparent);
-                     color:var(--text-1); }
-  /* Selected destination: strongest wash plus weight — hover is not selection. */
-  .nav a[aria-current="true"]{
-      background-color:color-mix(in srgb, var(--hue) 32%, transparent);
-      color:var(--hue); font-weight:650; }
-  html[data-theme="light"] .nav a[aria-current="true"]{ color:var(--ink); }
-  /* Tab mode shows .lb-short instead of .lb-full; the tooltip keeps the full name. */
-  .nav .lb-short{ display:none; }
-  .cov{ padding:14px 20px 18px; border-top:1px solid var(--edge);
-        font-size:.84rem; line-height:1.85; color:var(--text-2); }
-  .cov b{ color:var(--text-1); font-weight:500; }
+/* Rail = the cut column: the same depth scale as a field well, read large.
+   Children below sit on the rail's own groove — none repaints it. */
+.rail{ background-color:var(--groove); color:var(--text-2);
+       display:flex; flex-direction:column; position:sticky; top:0; height:100vh;
+       border-right:1px solid var(--edge); }
+.mark{ color:var(--text-1); padding:22px 20px 18px; border-bottom:1px solid var(--edge); }
+/* Splitter straddling the rail's right border (vertical mode only; the
+   top-mode block hides it). Drag logic lives in +layout.svelte. */
+.railgrip{ position:absolute; top:0; bottom:0; right:-5px; width:10px; z-index:6;
+           cursor:ew-resize; }
+.railgrip::after{ content:""; position:absolute; top:0; bottom:0; left:4px; width:2px;
+                  background-color:var(--accent); opacity:0; }
+.railgrip:hover::after, .railgrip.drag::after{ opacity:.5; }
+.acct{ padding:14px 20px; border-bottom:1px solid var(--edge); position:relative; }
+.acct select{ width:100%; font:inherit; font-size:.86rem; }
+.acct::after, .selw::after{ content:""; position:absolute; right:5px; top:50%; width:14px; height:14px;
+              transform:translateY(-50%); pointer-events:none; background-color:var(--text-2);
+              -webkit-mask:var(--chev) center/contain no-repeat; mask:var(--chev) center/contain no-repeat; }
+.acct::after{ right:25px; }
+.nav{ padding:10px 8px 0; flex:1 1 auto; overflow:auto; }
+/* Rainbow rail: every destination owns a hue, revealed on hover and while
+   selected; the page caption carries the colour of its nav counterpart.
+   --hue is the section palette shared with the broadsheet face — the
+   HUE_D/HUE_N table in build_hnw2.py (home=front, positions=book,
+   income=cash, cost=fin, trades=trade), with Data as a
+   magenta sibling of the same family. Wash appears on hover and,
+   strongest, on the selected destination. Night wears the palette as-is;
+   light rides the night colours on surfaces (wash, cards, slab) and wears
+   a derived ink (--ink = 40% hue + 60% warm black, D1: every selected
+   label clears WCAG AA 4.5 on the 32% wash) on text, so a vivid wash never
+   costs readability. */
+[data-v="home"]{ --hue:#5289F4; }
+[data-v="positions"]{ --hue:#52F4C3; }
+[data-v="perf"]{ --hue:#52D9F4; }
+[data-v="income"]{ --hue:#B0F452; }
+[data-v="cost"]{ --hue:#52F452; }
+[data-v="tax"]{ --hue:#F47252; }
+[data-v="trades"]{ --hue:#F4C352; }
+[data-v="data"]{ --hue:#F452C3; }
+html[data-theme="light"] [data-v="home"]{ --ink:#2D426B; }
+html[data-theme="light"] [data-v="positions"]{ --ink:#2D6C58; }
+html[data-theme="light"] [data-v="perf"]{ --ink:#2D626B; }
+html[data-theme="light"] [data-v="income"]{ --ink:#526C2A; }
+html[data-theme="light"] [data-v="cost"]{ --ink:#2D6C2A; }
+html[data-theme="light"] [data-v="tax"]{ --ink:#6E382A; }
+html[data-theme="light"] [data-v="trades"]{ --ink:#6E592A; }
+html[data-theme="light"] [data-v="data"]{ --ink:#6E2C58; }
+.nav a{ display:flex; align-items:center; gap:9px; width:100%; text-align:left;
+        cursor:pointer; background-color:transparent; color:var(--text-2);
+        font:inherit; font-size:.94rem; border:none; border-radius:8px;
+        padding:9px 12px; margin:1px 0; text-decoration:none; }
+.nav a:hover{ background-color:color-mix(in srgb, var(--hue) 26%, transparent);
+                   color:var(--text-1); }
+/* Selected destination: strongest wash plus weight — hover is not selection. */
+.nav a[aria-current="true"]{
+    background-color:color-mix(in srgb, var(--hue) 32%, transparent);
+    color:var(--hue); font-weight:650; }
+html[data-theme="light"] .nav a[aria-current="true"]{ color:var(--ink); }
+/* Tab mode shows .lb-short instead of .lb-full; the tooltip keeps the full name. */
+.nav .lb-short{ display:none; }
+.cov{ padding:14px 20px 18px; border-top:1px solid var(--edge);
+      font-size:.84rem; line-height:1.85; color:var(--text-2); }
+.cov b{ color:var(--text-1); font-weight:500; }
 
-  main{ min-width:0; padding:0 30px 90px; max-width:1180px; }
-  .top{ display:flex; align-items:center; gap:10px; flex-wrap:wrap;
-        padding:22px 0 14px; border-bottom:1px solid var(--edge); margin-bottom:22px; }
-  .top h1{ display:inline-flex; align-items:center; gap:10px; margin:0 8px 0 0;
-           font-size:1.34rem; font-weight:600; letter-spacing:-.01em;
-           color:var(--hue); }
-  /* The page caption wears the hue of its nav counterpart via the shared
-     [data-v] table above; light wears the derived ink. The glyph rides on. */
-  .top h1 .i{ color:inherit; }
-  html[data-theme="light"] .top h1{ color:var(--ink); }
+main{ min-width:0; padding:0 30px 90px; max-width:1180px; }
+.top{ display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+      padding:22px 0 14px; border-bottom:1px solid var(--edge); margin-bottom:22px; }
+.top h1{ display:inline-flex; align-items:center; gap:10px; margin:0 8px 0 0;
+         font-size:1.34rem; font-weight:600; letter-spacing:-.01em;
+         color:var(--hue); }
+/* The page caption wears the hue of its nav counterpart via the shared
+   [data-v] table above; light wears the derived ink. The glyph rides on. */
+.top h1 .i{ color:inherit; }
+html[data-theme="light"] .top h1{ color:var(--ink); }
 
-  /* A select wears the raised tile, so it never reads as a well pressed into
-     the surface. The native dropdown chrome is switched off; the page draws
-     its own chevron. Keyboard focus uses the page outline. */
-  select{ appearance:none; -webkit-appearance:none;
-          font-family:var(--fui); font-size:1rem; color:var(--text-1);
-          background-color:var(--raise); border:1px solid transparent;
-          height:var(--ctl-h); border-radius:8px; padding:0 24px 0 10px; cursor:pointer;
-          box-shadow:var(--tile); }
-  select:hover{ background-color:var(--hov); box-shadow:var(--tile-hi); }
-  select:active{ background-color:var(--cut); box-shadow:none; transform:translateY(1px); }
-  select:focus{ outline:none; }
-  select:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+/* A select wears the raised tile, so it never reads as a well pressed into
+   the surface. The native dropdown chrome is switched off; the page draws
+   its own chevron. Keyboard focus uses the page outline. */
+select{ appearance:none; -webkit-appearance:none;
+        font-family:var(--fui); font-size:1rem; color:var(--text-1);
+        background-color:var(--raise); border:1px solid transparent;
+        height:var(--ctl-h); border-radius:8px; padding:0 24px 0 10px; cursor:pointer;
+        box-shadow:var(--tile); }
+select:focus{ outline:none; }
 
-  /* Icon buttons wear the raised tile DESIGN.md specifies (the flat ghost
-     was code drift); press gives the depth back like every control. */
-  .icobtn{ display:inline-flex; align-items:center; justify-content:center;
-           width:var(--ctl-h); height:var(--ctl-h); padding:0;
-           border:1px solid transparent; cursor:pointer; border-radius:8px;
-           background-color:var(--raise); color:var(--text-1); box-shadow:var(--tile); }
-  .icobtn:hover{ background-color:var(--hov); box-shadow:var(--tile-hi); }
-  .icobtn:active{ background-color:var(--cut); box-shadow:none; transform:translateY(1px); }
-  .icobtn .i{ width:1.2em; height:1.2em; }
+/* Icon buttons wear the raised tile DESIGN.md specifies (the flat ghost
+   was code drift); press gives the depth back like every control. */
+.icobtn{ display:inline-flex; align-items:center; justify-content:center;
+         width:var(--ctl-h); height:var(--ctl-h); padding:0;
+         border:1px solid transparent; cursor:pointer; border-radius:8px;
+         background-color:var(--raise); color:var(--text-1); box-shadow:var(--tile); }
+.icobtn .i{ width:1.2em; height:1.2em; }
+/* The hover dip / press law every raised tile obeys (fix6 half-step):
+   written once for select, button and icon button. */
+select:hover, .ctl:hover, .icobtn:hover{ background-color:var(--hov); box-shadow:var(--tile-hi); }
+select:active, .ctl:active, .icobtn:active{ background-color:var(--cut); color:var(--text-1);
+  box-shadow:none; transform:translateY(1px); }
+/* Field wells — the inset counterpart of the raised tile (Settings, Flex). */
+input[type='number'], input[type='text'], .well{
+  height:var(--ctl-h); background:var(--inset); border:0; border-radius:8px;
+  color:var(--text-1); font:inherit; padding:0 10px;
+  box-shadow:inset 0 1px 3px var(--cast); }
 
-  /* The control family (fix6-B): every button wears the select's tile —
-     36px, 8px corner, Plex 550; hover dips the face a half-step, press
-     returns it to the cut. Intent members carry their hue in --c. */
-  .ctl{ height:var(--ctl-h); display:inline-flex; align-items:center; justify-content:center;
-        gap:7px; padding:0 14px; border:0; border-radius:8px; cursor:pointer; white-space:nowrap;
-        font-family:var(--fui); font-size:.88rem; font-weight:550; line-height:1;
-        background-color:var(--raise); color:var(--text-1); box-shadow:var(--tile); }
-  .ctl:hover{ background-color:var(--hov); box-shadow:var(--tile-hi); }
-  .ctl:active{ background-color:var(--cut); color:var(--text-1); box-shadow:none; transform:translateY(1px); }
-  .ctl:focus{ outline:none; }
-  .ctl:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
-  .ctl[disabled]{ opacity:.45; pointer-events:none; }
-  .ctl .i{ width:1.05em; height:1.05em; flex:none; }
-  .ctl.primary{ --c:var(--accent); }
-  .ctl.danger{ --c:var(--bad); }
-  .ctl.primary, .ctl.danger{ font-weight:650; }
-  /* Intent is a tint, not a slab (the flag law, on controls). Hearth keeps
-     the wash dark and lets the raw hue ink glow; Sand rides a pale wash
-     with a derived dark ink — the same law as the rail hues' --ink. */
-  @media screen{
-    html[data-theme="dark"] .ctl.primary, html[data-theme="dark"] .ctl.danger{
-      background-color:color-mix(in srgb, var(--c) 16%, var(--panel)); color:var(--c); }
-    html[data-theme="dark"] .ctl.primary:hover, html[data-theme="dark"] .ctl.danger:hover{
-      background-color:color-mix(in srgb, var(--c) 20%, var(--sink)); }
-    html[data-theme="light"] .ctl.primary, html[data-theme="light"] .ctl.danger{
-      background-color:color-mix(in srgb, var(--c) 14%, var(--panel));
-      color:color-mix(in srgb, var(--c) 55%, #141210); }
-    html[data-theme="light"] .ctl.primary:hover, html[data-theme="light"] .ctl.danger:hover{
-      background-color:color-mix(in srgb, var(--c) 24%, var(--hov)); }
-    /* Press must outrank the theme-gated hover (mouse still hovers while
-       pressed), so it repeats that weight — and sits last in the block. */
-    html[data-theme="dark"] .ctl.primary:active, html[data-theme="dark"] .ctl.danger:active,
-    html[data-theme="light"] .ctl.primary:active, html[data-theme="light"] .ctl.danger:active{
-      background-color:var(--cut); color:var(--text-1); }
-  }
-  .aGlyph{ font-family:var(--fui); font-weight:650; line-height:1; font-size:.78rem; }
-  html[data-scale="lg"] .aGlyph{ font-size:1.2rem; }
-  .selw{ position:relative; display:inline-flex; }
-  #periodSel{ min-width:5.5em; }
-  .tools{ margin-left:auto; display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+/* The control family (fix6-B): every button wears the select's tile —
+   36px, 8px corner, Plex 550; hover dips the face a half-step, press
+   returns it to the cut. Intent members carry their hue in --c. */
+.ctl{ height:var(--ctl-h); display:inline-flex; align-items:center; justify-content:center;
+      gap:7px; padding:0 14px; border:0; border-radius:8px; cursor:pointer; white-space:nowrap;
+      font-family:var(--fui); font-size:.88rem; font-weight:550; line-height:1;
+      background-color:var(--raise); color:var(--text-1); box-shadow:var(--tile); }
+.ctl:focus{ outline:none; }
+.ctl[disabled]{ opacity:.45; pointer-events:none; }
+.ctl .i{ width:1.05em; height:1.05em; flex:none; }
+.ctl.primary{ --c:var(--accent); }
+.ctl.danger{ --c:var(--bad); }
+.ctl.primary, .ctl.danger{ font-weight:650; }
+/* Intent is a tint, not a slab (the flag law, on controls). Hearth keeps
+   the wash dark and lets the raw hue ink glow; Sand rides a pale wash
+   with a derived dark ink — the same law as the rail hues' --ink. */
+@media screen{
+  html[data-theme="dark"] .ctl.primary, html[data-theme="dark"] .ctl.danger{
+    background-color:color-mix(in srgb, var(--c) 16%, var(--panel)); color:var(--c); }
+  html[data-theme="dark"] .ctl.primary:hover, html[data-theme="dark"] .ctl.danger:hover{
+    background-color:color-mix(in srgb, var(--c) 20%, var(--sink)); }
+  html[data-theme="light"] .ctl.primary, html[data-theme="light"] .ctl.danger{
+    background-color:color-mix(in srgb, var(--c) 14%, var(--panel));
+    color:color-mix(in srgb, var(--c) 55%, #141210); }
+  html[data-theme="light"] .ctl.primary:hover, html[data-theme="light"] .ctl.danger:hover{
+    background-color:color-mix(in srgb, var(--c) 24%, var(--hov)); }
+  /* Press must outrank the theme-gated hover (mouse still hovers while
+     pressed), so it repeats that weight — and sits last in the block. */
+  html[data-theme="dark"] .ctl.primary:active, html[data-theme="dark"] .ctl.danger:active,
+  html[data-theme="light"] .ctl.primary:active, html[data-theme="light"] .ctl.danger:active{
+    background-color:var(--cut); color:var(--text-1); }
+}
+.aGlyph{ font-family:var(--fui); font-weight:650; line-height:1; font-size:.78rem; }
+html[data-scale="lg"] .aGlyph{ font-size:1.2rem; }
+.selw{ position:relative; display:inline-flex; }
+.selw select{ min-width:5.5em; }
+.tools{ margin-left:auto; display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
 
-  section{ margin:0 0 34px; }
-  section[hidden]{ display:none; }
-  .panel{ margin:0 0 14px; }  /* stacked panels match the grid rhythm */
-  .grid > .panel{ margin:0; } /* inside a grid, the gap owns card spacing */
-  .grid + .panel{ margin-top:14px; }  /* grid -> stacked panel keeps the rhythm */
-  .cols + .panel{ margin-top:14px; }  /* /data: full-row card under the two-column grid */
-  .shead{ display:flex; align-items:baseline; gap:12px; flex-wrap:wrap; margin:0 0 12px; }
-  .shead h2{ margin:0; font-family:var(--flab); font-size:1.06rem; font-weight:600; letter-spacing:-.01em; }
-  .src,.src b{ font-size:.82rem; color:var(--text-2); font-weight:500; }
-  .note{ font-size:.9rem; color:var(--text-2); margin:2px 0 12px; max-width:92ch; }
-  .panel{ background-color:var(--panel); border:1px solid var(--edge); border-radius:8px;
-          padding:16px 18px; box-shadow:0 1px 3px var(--cast);
-          /* --pane = the surface a sticky/hover table cell must match; a lead
-             card's wash changes it, and the table follows automatically. */
-          --pane: var(--panel); --pane-hover: var(--groove); }
-  .panel.lead{ --pane: color-mix(in srgb, var(--hue) 8%, var(--panel));
-               --pane-hover: color-mix(in srgb, var(--hue) 15%, var(--panel)); }
-  .panel.span{ grid-column: 1 / -1; }  /* wide content gets the full row */
-  /* full-width ledgers read denser with a tighter cell gutter — enough for
-     the 12-col tax table to fit its row without a sideways scroll */
-  .panel.span .tbody td, .panel.span .tbody th{ padding-right:7px; }
-  .grid{ display:grid; gap:14px; }
-  .g2{ grid-template-columns:repeat(auto-fit,minmax(330px,1fr)); }
-  .g4{ grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); }
-  .big{ font-size:1.72rem; line-height:1.1; letter-spacing:-.02em; }
-  .sub{ font-size:.84rem; color:var(--text-2); margin-top:5px; }
+.panel{ margin:0 0 14px; }  /* stacked panels match the grid rhythm */
+.grid > .panel{ margin:0; } /* inside a grid, the gap owns card spacing */
+.grid + .panel{ margin-top:14px; }  /* grid -> stacked panel keeps the rhythm */
+.cols + .panel{ margin-top:14px; }  /* /data: full-row card under the two-column grid */
+.shead{ display:flex; align-items:baseline; gap:12px; flex-wrap:wrap; margin:0 0 12px; }
+.shead h2{ margin:0; font-family:var(--flab); font-size:1.06rem; font-weight:600; letter-spacing:-.01em; }
+.src,.src b{ font-size:.82rem; color:var(--text-2); font-weight:500; }
+.note{ font-size:.9rem; color:var(--text-2); margin:2px 0 12px; max-width:92ch; }
+.panel{ background-color:var(--panel); border:1px solid var(--edge); border-radius:8px;
+        padding:16px 18px; box-shadow:0 1px 3px var(--cast);
+        /* --pane = the surface a sticky/hover table cell must match; a lead
+           card's wash changes it, and the table follows automatically. */
+        --pane: var(--panel); --pane-hover: var(--groove); }
+.panel.lead{ --pane: color-mix(in srgb, var(--hue) 8%, var(--panel));
+             --pane-hover: color-mix(in srgb, var(--hue) 15%, var(--panel)); }
+.panel.span{ grid-column: 1 / -1; }  /* wide content gets the full row */
+/* full-width ledgers read denser with a tighter cell gutter — enough for
+   the 12-col tax table to fit its row without a sideways scroll */
+.panel.span .tbody td, .panel.span .tbody th{ padding-right:7px; }
+/* The report grid (jobs page + skeletons share it): g2 pairs the wide
+   cards, g4 floors at 240px so a half-width card fits 2x2 stats and a
+   span gets 4 across; children may shrink below content width. */
+.grid{ display:grid; gap:14px; margin-bottom:14px; }
+.grid > *{ min-width:0; }
+.g2{ grid-template-columns:repeat(auto-fit,minmax(480px,1fr)); }
+.g4{ grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); }
+@media (max-width:560px){ .g2{ grid-template-columns:1fr; } }
+.big{ font-size:1.72rem; line-height:1.1; letter-spacing:-.02em; }
+.sub{ font-size:.84rem; color:var(--text-2); margin-top:5px; }
 
-  table{ border-collapse:collapse; width:100%; font-size:.9rem; }
-  caption{ text-align:left; font-size:.86rem; color:var(--text-2); padding-bottom:8px; }
-  th{ text-align:left; font-family:var(--flab); font-size:.82rem; font-weight:650; color:var(--text-2);
-      text-transform:uppercase; letter-spacing:.05em;
-      border-bottom:1px solid var(--carve); padding:0 10px 6px 0; vertical-align:bottom; }
-  td{ border-bottom:1px solid var(--carve); padding:7px 10px 7px 0; vertical-align:top; }
-  th.r,td.r{ text-align:right; }
-  th:last-child,td:last-child{ padding-right:0; }  /* edge flush only for the true last column */
-  tbody tr:hover{ background-color:var(--pane-hover); }
-  tfoot td{ border-top:2px solid var(--carve); border-bottom:none; font-weight:600; padding-top:8px; }
-  /* Capped scroll box (Table.svelte): the page never pans sideways — a long
-     book stays one page of rows and the pins keep the header, the first
-     column and the totals in place while the body scrolls under them.
-     The collapsed borders vanish on sticky cells, so seams are inset
-     shadows. The first column's cast only appears when columns actually
-     scroll under it (.x, measured in Table). */
-  .tbody{ overflow:auto; max-height:calc(100dvh - 240px); }
-  .tbody.cap{ max-height:52vh; }
-  .tbody.all{ max-height:none; }
-  .tbody td, .tbody th{ white-space:nowrap; }
-  .tbody thead th{ position:sticky; top:0; z-index:2; background-color:var(--pane);
-                   box-shadow:inset 0 -1px 0 var(--carve); }
-  .tbody th:first-child, .tbody td:first-child{ position:sticky; left:0; z-index:3;
-                   background-color:var(--pane); }
-  .tbody.x th:first-child, .tbody.x td:first-child{
-                   box-shadow:inset -1px 0 0 var(--carve), 6px 0 8px -6px var(--cast); }
-  .tbody thead th:first-child{ z-index:4; }
-  .tbody tfoot td{ position:sticky; bottom:0; z-index:2; background-color:var(--pane);
-                   box-shadow:inset 0 2px 0 var(--carve); }
-  .tbody tr:hover td:first-child{ background-color:var(--pane-hover); }
-  .rowbar{ display:flex; gap:10px; align-items:center; margin-top:8px; }
-  /* Diverging bar: centre rule marks zero; the fill grows right for
-     positive, left for negative; the exact number prints beside it, so the
-     reading survives CSS off and screen readers. */
-  .dv{ display:inline-block; width:90px; height:7px; background-color:var(--inset);
-       border-radius:2px; position:relative; vertical-align:middle; margin-right:8px; }
-  .dv::before{ content:""; position:absolute; left:50%; top:-1px; bottom:-1px; width:1px;
-               background-color:var(--edge); }
-  .dvfill{ position:absolute; top:0; bottom:0; border-radius:2px; min-width:2px; }
-  .dvfill.pos{ left:50%; background-color:var(--accent); }
-  .dvfill.neg{ right:50%; background-color:var(--bad); }
-  td:has(.dv){ vertical-align:middle; }
-  /* Signed values: only the mark carries state colour — the number keeps
-     text ink, so meaning is never color-only. */
-  .sg{ font-size:.82em; }
-  .sg.ok{ color:var(--ok); } .sg.bad{ color:var(--bad); }
+table{ border-collapse:collapse; width:100%; font-size:.9rem; }
+th{ text-align:left; font-family:var(--flab); font-size:.82rem; font-weight:650; color:var(--text-2);
+    text-transform:uppercase; letter-spacing:.05em;
+    border-bottom:1px solid var(--carve); padding:0 10px 6px 0; vertical-align:bottom; }
+td{ border-bottom:1px solid var(--carve); padding:7px 10px 7px 0; vertical-align:top; }
+th.r,td.r{ text-align:right; }
+th:last-child,td:last-child{ padding-right:0; }  /* edge flush only for the true last column */
+tbody tr:hover{ background-color:var(--pane-hover); }
+tfoot td{ border-top:2px solid var(--carve); border-bottom:none; font-weight:600; padding-top:8px; }
+/* Capped scroll box (Table.svelte): the page never pans sideways — a long
+   book stays one page of rows and the pins keep the header, the first
+   column and the totals in place while the body scrolls under them.
+   The collapsed borders vanish on sticky cells, so seams are inset
+   shadows. The first column's cast only appears when columns actually
+   scroll under it (.x, measured in Table). */
+.tbody{ overflow:auto; max-height:calc(100dvh - 240px); }
+.tbody.cap{ max-height:52vh; }
+.tbody.all{ max-height:none; }
+.tbody td, .tbody th{ white-space:nowrap; }
+.tbody thead th{ position:sticky; top:0; z-index:2; background-color:var(--pane);
+                 box-shadow:inset 0 -1px 0 var(--carve); }
+.tbody th:first-child, .tbody td:first-child{ position:sticky; left:0; z-index:3;
+                 background-color:var(--pane); }
+.tbody.x th:first-child, .tbody.x td:first-child{
+                 box-shadow:inset -1px 0 0 var(--carve), 6px 0 8px -6px var(--cast); }
+.tbody thead th:first-child{ z-index:4; }
+.tbody tfoot td{ position:sticky; bottom:0; z-index:2; background-color:var(--pane);
+                 box-shadow:inset 0 2px 0 var(--carve); }
+.tbody tr:hover td:first-child{ background-color:var(--pane-hover); }
+.rowbar{ display:flex; gap:10px; align-items:center; margin-top:8px; }
+/* Diverging bar: centre rule marks zero; the fill grows right for
+   positive, left for negative; the exact number prints beside it, so the
+   reading survives CSS off and screen readers. */
+.dv{ display:inline-block; width:90px; height:7px; background-color:var(--inset);
+     border-radius:2px; position:relative; vertical-align:middle; margin-right:8px; }
+.dv::before{ content:""; position:absolute; left:50%; top:-1px; bottom:-1px; width:1px;
+             background-color:var(--edge); }
+.dvfill{ position:absolute; top:0; bottom:0; border-radius:2px; min-width:2px; }
+.dvfill.pos{ left:50%; background-color:var(--accent); }
+.dvfill.neg{ right:50%; background-color:var(--bad); }
+td:has(.dv){ vertical-align:middle; }
+/* Signed values: only the mark carries state colour — the number keeps
+   text ink, so meaning is never color-only. */
+.sg{ font-size:.82em; }
+.sg.ok{ color:var(--ok); } .sg.bad{ color:var(--bad); }
 
-  .notes{ margin:12px 0 0; padding:0; list-style:none; font-size:.88rem; color:var(--text-2); }
-  .notes li{ padding:4px 0 4px 14px; position:relative; }
-  .notes li::before{ content:""; position:absolute; left:2px; top:13px; width:5px; height:5px;
-                     background-color:var(--warn); border-radius:1px; }
-  /* State, not data: tinted micro-caps, no border. A border would make it read
-     as a field name, and nothing here is a field name. */
-  .flag{ display:inline-flex; align-items:center; height:20px; padding:0 6px; border-radius:5px;
-         font-size:.78rem; font-weight:650;
-         letter-spacing:.02em; text-transform:uppercase; line-height:1; white-space:nowrap; }
-  .flag.ok{ background-color:var(--fill-ok); color:var(--ok); }
-  .flag.bad{ background-color:var(--fill-bad); color:var(--bad); }
-  .flag.warn{ background-color:var(--fill-warn); color:var(--warn); }
-  /* Provenance badge: posted is the default and wears no badge; a fetched
-     figure is dashed-outlined and names its source. It never sums into a
-     posted total. */
-  .flag.fetch{ border:1px dashed var(--accent); color:var(--accent); }
-  /* CSS-only glossary: a dotted term reveals its one-sentence tip on hover
-     or keyboard focus (markup carries tabindex="0"). No tooltip library. */
-  .term{ border-bottom:1px dotted var(--text-2); position:relative; cursor:help; }
-  .term .tip{ display:none; position:absolute; left:0; bottom:calc(100% + 6px); z-index:5;
-              width:max-content; max-width:34ch; background-color:var(--panel);
-              border:1px solid var(--edge); border-radius:8px; padding:8px 10px;
-              font-size:.82rem; font-weight:400; line-height:1.45; color:var(--text-1);
-              letter-spacing:0; text-transform:none; font-family:var(--fui);
-              box-shadow:0 6px 18px -6px var(--cast); white-space:normal; }
-  .term:hover .tip, .term:focus .tip{ display:block; }
-  /* Provenance: the engineering layer, collapsed by default. */
-  .prov{ margin:22px 0 0; font-size:.84rem; color:var(--text-2); }
-  .prov summary{ cursor:pointer; }
-  .prov p{ margin:6px 0 0; max-width:92ch; }
-  figure{ margin:0; }
-  figcaption{ font-size:.88rem; color:var(--text-2); margin-top:6px; }
-  svg{ display:block; width:100%; height:auto; }
+.notes{ margin:12px 0 0; padding:0; list-style:none; font-size:.88rem; color:var(--text-2); }
+.notes li{ padding:4px 0 4px 14px; position:relative; }
+.notes li::before{ content:""; position:absolute; left:2px; top:13px; width:5px; height:5px;
+                   background-color:var(--warn); border-radius:1px; }
+/* Error line shared by every form (Upload, Settings, Flex, jobs). */
+.err{ color:var(--bad); }
+/* State, not data: tinted micro-caps, no border. A border would make it read
+   as a field name, and nothing here is a field name. */
+.flag{ display:inline-flex; align-items:center; height:20px; padding:0 6px; border-radius:5px;
+       font-size:.78rem; font-weight:650;
+       letter-spacing:.02em; text-transform:uppercase; line-height:1; white-space:nowrap; }
+.flag.ok{ background-color:var(--fill-ok); color:var(--ok); }
+.flag.bad{ background-color:var(--fill-bad); color:var(--bad); }
+.flag.warn{ background-color:var(--fill-warn); color:var(--warn); }
+/* Provenance badge: posted is the default and wears no badge; a fetched
+   figure is dashed-outlined and names its source. It never sums into a
+   posted total. */
+.flag.fetch{ border:1px dashed var(--accent); color:var(--accent); }
+/* CSS-only glossary: a dotted term reveals its one-sentence tip on hover
+   or keyboard focus (markup carries tabindex="0"). No tooltip library. */
+.term{ border-bottom:1px dotted var(--text-2); position:relative; cursor:help; }
+.term .tip{ display:none; position:absolute; left:0; bottom:calc(100% + 6px); z-index:5;
+            width:max-content; max-width:34ch; background-color:var(--panel);
+            border:1px solid var(--edge); border-radius:8px; padding:8px 10px;
+            font-size:.82rem; font-weight:400; line-height:1.45; color:var(--text-1);
+            letter-spacing:0; text-transform:none; font-family:var(--fui);
+            box-shadow:0 6px 18px -6px var(--cast); white-space:normal; }
+.term:hover .tip, .term:focus .tip{ display:block; }
+/* Provenance: the engineering layer, collapsed by default. */
+.prov{ margin:22px 0 0; font-size:.84rem; color:var(--text-2); }
+.prov summary{ cursor:pointer; }
+.prov p{ margin:6px 0 0; max-width:92ch; }
+svg{ display:block; width:100%; height:auto; }
+/* Chart text rides the body size (1rem): builders draw 1:1 (viewBox =
+   measured container px), so this lands as real 16/18px on screen. */
+svg text{ font-size:1rem; }
+/* Chart builders (lib/charts.js): theme tokens only, both themes. */
+.cx-grid{ stroke:var(--rule); fill:none; stroke-width:1; }
+.cx-axis{ stroke:var(--text-3); fill:none; stroke-width:1; }
+.cx-line2{ stroke:var(--accent); fill:none; stroke-width:2.2; }
+.cx-dash{ stroke:var(--text-3); fill:none; stroke-width:1.5; stroke-dasharray:5 4; }
+.cx-dot{ fill:var(--accent); stroke:var(--accent); }
+.cx-anchor{ fill:var(--text-3); stroke:var(--text-3); opacity:.75; }
+.cx-up{ fill:var(--ok); stroke:var(--ok); }
+.cx-down{ fill:var(--bad); stroke:var(--bad); }
+.cx-flow{ fill:var(--warn); stroke:var(--warn); }
+.cx-tx{ fill:var(--text-3); stroke:none; }
 
-  /* Lucide glyphs, inlined as static SVG: no icon script, no CDN, offline-safe.
-     Sized in em so a glyph tracks the text beside it and the page's own
-     type-scale control; 1.75 stroke keeps 15px glyphs open.
-     Colour is inherited (stroke=currentColor), so icons add no new ink.
-     display:inline-block overrides the block display the chart rule gives every
-     svg, so a heading icon stays on its text's line and the vertical-align bites. */
-  .i{ display:inline-block; width:1.05em; height:1.05em; flex:none; stroke-width:1.75; vertical-align:-0.16em; }
-  .nav a .i{ width:1.15em; height:1.15em; opacity:.72; }
-  .nav a[aria-current="true"] .i{ opacity:1; }
-  h2 .i{ opacity:.5; margin-right:7px; }
+/* Lucide glyphs, inlined as static SVG: no icon script, no CDN, offline-safe.
+   Sized in em so a glyph tracks the text beside it and the page's own
+   type-scale control; 1.75 stroke keeps 15px glyphs open.
+   Colour is inherited (stroke=currentColor), so icons add no new ink.
+   display:inline-block overrides the block display the chart rule gives every
+   svg, so a heading icon stays on its text's line and the vertical-align bites. */
+.i{ display:inline-block; width:1.05em; height:1.05em; flex:none; stroke-width:1.75; vertical-align:-0.16em; }
+.nav a .i{ width:1.15em; height:1.15em; opacity:.72; }
+.nav a[aria-current="true"] .i{ opacity:1; }
+h2 .i{ opacity:.5; margin-right:7px; }
 
-  @media (max-width:960px){
-    /* auto 1fr: rail row = content; the 1fr row absorbs the min-height:100vh
-       slack — default align-content:stretch would otherwise grow the auto
-       rail row and drop dead space at the rail's tail. */
-    .shell{ grid-template-columns:1fr; grid-template-rows:auto 1fr; }
-    .rail{ position:static; height:auto; min-width:0; }
-    .railgrip{ display:none; }
-    .nav{ display:flex; flex-wrap:nowrap; padding:8px; overflow-x:auto;
-          scrollbar-width:none; flex:0 0 auto; align-items:center; }
-    .nav::-webkit-scrollbar{ display:none; }
-    /* Fixed chip height + zeroed min-height: every tab identical across
-       engines, immune to per-tab font metrics and UA/extension link rules.
-       Full words at ≥44px: a sliced short label is the bug this removes. */
-    .nav a{ width:auto; flex:none; border-radius:8px; white-space:nowrap;
-            height:44px; min-height:0; padding:0 14px; }
-    .nav .lb-full{ display:inline; } .nav .lb-short{ display:none; }
-    main{ padding:0 16px 60px; }
-    /* Phone: the scroll box caps tighter so the card never eats the screen. */
-    .tbody, .tbody.cap{ max-height:40vh; }
-  }
-  /* Print follows the medium: ink on white paper, chrome gone. The ground flips
-     for both themes because neither screen ground prints usefully. */
-  @media print{
-    :root{ --bg:#FFFFFF; --panel:#FFFFFF; --groove:#FFFFFF; --inset:#FFFFFF; --cut:#FFFFFF;
-           --raise:#FFFFFF; --text-1:#1A1710; --text-2:#6B675E; --edge:#E3D9C6;
-           --accent:#0F766E; --ok:#0F6B52; --warn:#8A4A06; --bad:#B3261E;
-           --fill-ok:transparent; --fill-warn:transparent; --fill-bad:transparent;
-           --rule:transparent; --cast:transparent; --carve:#E3D9C6; }
-    #viewTitle{ color:#1A1710; }
-    .rail,.tools{ display:none; }
-    .ctl{ display:none; }  /* row actions and toast buttons are screen chrome */
-    section{ display:block !important; page-break-inside:avoid; }
-    .shell{ grid-template-columns:1fr; }
-  }
+@media (max-width:960px){
+  /* auto 1fr: rail row = content; the 1fr row absorbs the min-height:100vh
+     slack — default align-content:stretch would otherwise grow the auto
+     rail row and drop dead space at the rail's tail. */
+  .shell{ grid-template-columns:1fr; grid-template-rows:auto 1fr; }
+  .rail{ position:static; height:auto; min-width:0; }
+  .railgrip{ display:none; }
+  .nav{ display:flex; flex-wrap:nowrap; padding:8px; overflow-x:auto;
+        scrollbar-width:none; flex:0 0 auto; align-items:center; }
+  .nav::-webkit-scrollbar{ display:none; }
+  /* Fixed chip height + zeroed min-height: every tab identical across
+     engines, immune to per-tab font metrics and UA/extension link rules.
+     Full words at ≥44px: a sliced short label is the bug this removes. */
+  .nav a{ width:auto; flex:none; border-radius:8px; white-space:nowrap;
+          height:44px; min-height:0; padding:0 14px; }
+  .nav .lb-full{ display:inline; } .nav .lb-short{ display:none; }
+  main{ padding:0 16px 60px; }
+  /* Phone: the scroll box caps tighter so the card never eats the screen. */
+  .tbody, .tbody.cap{ max-height:40vh; }
+}
+/* Print follows the medium: ink on white paper, chrome gone. The ground flips
+   for both themes because neither screen ground prints usefully. */
+@media print{
+  :root{ --bg:#FFFFFF; --panel:#FFFFFF; --groove:#FFFFFF; --inset:#FFFFFF; --cut:#FFFFFF;
+         --raise:#FFFFFF; --text-1:#1A1710; --text-2:#6B675E; --text-3:#6B675E; --edge:#E3D9C6;
+         --accent:#0F766E; --ok:#0F6B52; --warn:#8A4A06; --bad:#B3261E;
+         --fill-ok:transparent; --fill-warn:transparent; --fill-bad:transparent;
+         --rule:transparent; --cast:transparent; --carve:#E3D9C6; }
+  .rail,.tools{ display:none; }
+  .ctl{ display:none; }  /* row actions and toast buttons are screen chrome */
+  section{ display:block !important; page-break-inside:avoid; }
+  .shell{ grid-template-columns:1fr; }
+}
 
 
 /* Anchor card: the decision card of each view carries its section hue (left
@@ -427,7 +442,7 @@
     background:linear-gradient(105deg, transparent, rgba(255,255,255,.25), transparent);
     animation:slab-sweep 3.4s steps(56, end) infinite; }
   @keyframes slab-sweep{ 0%{ transform:translateX(0); } 55%,100%{ transform:translateX(452.4%); } }
-  @media (prefers-reduced-motion: reduce){ .slab::after{ display:none; } }
+  @media (prefers-reduced-motion: reduce){ .slab::after, .skel::after{ display:none; } }
   .slab .t{ font-family:var(--flab); font-weight:700; font-size:1.3rem; letter-spacing:.015em; }
   .slab .s{ display:block; font-family:var(--fui); font-weight:400; font-size:.84rem; opacity:.75; margin-top:2px; }
   .slab .go{ flex:none; display:inline-flex; align-items:center; gap:8px; padding:9px 16px; border-radius:9px;
@@ -456,5 +471,4 @@
      tile, .subln rides inside a real p.sub to inherit its margins. */
   .selp{ display:inline-block; width:7em; height:var(--ctl-h); border-radius:8px; }
   .subln{ display:inline-block; width:16em; height:11px; }
-  @media (prefers-reduced-motion: reduce){ .skel::after{ display:none; } }
 }
