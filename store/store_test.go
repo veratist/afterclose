@@ -152,6 +152,51 @@ func TestImportRejectsBadTarget(t *testing.T) {
 	}
 }
 
+func TestImportFlexXML(t *testing.T) {
+	s := open(t)
+	files := fixture(t, "flex_sample.xml")
+	job, err := s.Import(files, parse.Targets, nil, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if job.Status != "done" {
+		t.Fatalf("job status %s err %s", job.Status, job.Err)
+	}
+	// D1 degradation asserted honestly: no content was read, so the auto
+	// account detector (U-ids) reports unknown and the name-based period
+	// classifier reports unknown too.
+	if job.AccountID != "unknown" {
+		t.Errorf("account %q, want unknown", job.AccountID)
+	}
+	fs, _ := s.Files(job.ID)
+	if len(fs) != 1 || fs[0].Kind != "unknown" {
+		t.Errorf("files %+v", fs)
+	}
+	tr, err := s.Report(job.ID, "trades")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// pinned by statementkit's own flex vector (flex_stream.json)
+	if !strings.Contains(string(tr), `"blocks":1`) {
+		t.Errorf("trades report %s", tr)
+	}
+	// malformed XML inside: statementkit's FSM tolerates it (counts bad
+	// elements, reports empty) — tapehouse stays content-blind and stores
+	// the honest empty report rather than rejecting.
+	bad := []File{{Name: "broken.xml", Data: []byte("<x not xml")}}
+	bj, err := s.Import(bad, []string{"trades"}, nil, "all")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if bj.Status != "done" {
+		t.Errorf("broken xml job %+v", bj)
+	}
+	btr, _ := s.Report(bj.ID, "trades")
+	if !strings.Contains(string(btr), `"blocks":0`) {
+		t.Errorf("broken xml trades %s", btr)
+	}
+}
+
 func TestMigrations(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "t.db")
 	s, err := Open(path)

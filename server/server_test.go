@@ -195,6 +195,20 @@ func importJobs(t *testing.T, srv *httptest.Server, account string, files ...str
 	return out.Jobs
 }
 
+// Flex XML rides the same POST; consolidated mode is the puller's path.
+func TestImportFlexXML(t *testing.T) {
+	srv := newTest(t)
+	jobs := importJobs(t, srv, "all", fixture(t, "flex_sample.xml"))
+	if len(jobs) != 1 || jobs[0].Status != "done" ||
+		jobs[0].AccountID != "all" {
+		t.Fatalf("flex jobs %+v", jobs)
+	}
+	if get(t, srv.URL+"/api/jobs/"+itoa(jobs[0].ID)+"/report/trades",
+		nil) != 200 {
+		t.Fatal("trades report missing")
+	}
+}
+
 func TestImportPerAccountAndConsolidated(t *testing.T) {
 	srv := newTest(t)
 	f1 := fixture(t, "U63921102_20220803.csv")

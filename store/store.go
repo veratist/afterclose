@@ -212,6 +212,20 @@ func periodFromName(name string) (kind, start, end string) {
 	return "unknown", "", ""
 }
 
+// isXML routes on the first content byte (BOM/whitespace skipped): `<` is
+// Flex XML. That byte is the ONLY content tapehouse reads from an XML report
+// — everything inside belongs to statementkit (plan ruling D1).
+func isXML(b []byte) bool {
+	for len(b) > 0 && (b[0] == ' ' || b[0] == '	' || b[0] == '\r' ||
+		b[0] == '\n') {
+		b = b[1:]
+	}
+	if len(b) >= 3 && b[0] == 0xEF && b[1] == 0xBB && b[2] == 0xBF {
+		b = b[3:]
+	}
+	return len(b) > 0 && b[0] == '<'
+}
+
 // Import runs one statementkit session over files and stores every
 // target report. A failed parse is stored as an error job. account
 // overrides the detected id ("all" marks a consolidated import).
@@ -220,8 +234,8 @@ func (s *Store) Import(files []File, targets, tickers []string, account string) 
 		return nil, fmt.Errorf("no files")
 	}
 	for _, f := range files {
-		if !bytes.Contains(f.Data, []byte(",Data,")) {
-			return nil, fmt.Errorf("%s is not an IBKR CSV statement", f.Name)
+		if !isXML(f.Data) && !bytes.Contains(f.Data, []byte(",Data,")) {
+			return nil, fmt.Errorf("%s is not an IBKR statement (CSV or Flex XML)", f.Name)
 		}
 	}
 	for _, t := range targets {
