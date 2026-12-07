@@ -88,6 +88,7 @@ func New(st *store.Store) http.Handler {
 		}
 		writeJSON(w, map[string]bool{"deleted": true}, st.DeleteJob(id))
 	})
+	flexRoutes(m, st)
 	return m
 }
 

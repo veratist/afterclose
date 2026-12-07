@@ -1,0 +1,198 @@
+package store
+
+import (
+	"database/sql"
+	"errors"
+	"fmt"
+	"regexp"
+	"time"
+)
+
+// ErrNoFlex marks operations against a missing report setup.
+var ErrNoFlex = errors.New("no such report setup")
+
+// ErrBadFlex marks invalid report setup input.
+var ErrBadFlex = errors.New("bad report setup")
+
+// FlexConfig is the API-visible (masked) view of one Flex Web Service
+// report setup. The raw token never leaves the database through this type.
+type FlexConfig struct {
+	ID            int64  `json:"id"`
+	QueryID       string `json:"query_id"`
+	TokenHint     string `json:"token_hint"`
+	Enabled       bool   `json:"enabled"`
+	CreatedAt     string `json:"created_at"`
+	LastAttemptAt string `json:"last_attempt_at,omitempty"`
+	LastOKAt      string `json:"last_ok_at,omitempty"`
+	LastStatus    string `json:"last_status,omitempty"`
+	LastError     string `json:"last_error,omitempty"`
+}
+
+// FlexAuth is the puller-only full row. It carries the raw token and the
+// in-flight reference code; it must never be marshaled into an API reply.
+type FlexAuth struct {
+	ID            int64
+	Token         string
+	QueryID       string
+	RefCode       string
+	RefSince      string
+	LastAttemptAt string
+}
+
+var queryIDRe = regexp.MustCompile(`^\d+$`)
+
+func tokenHint(tok string) string {
+	if len(tok) <= 4 {
+		return "••••"
+	}
+	return "••••" + tok[len(tok)-4:]
+}
+
+// AddFlex stores one report setup and returns its masked view.
+func (s *Store) AddFlex(token, queryID string) (*FlexConfig, error) {
+	if token == "" {
+		return nil, fmt.Errorf("%w: token is required", ErrBadFlex)
+	}
+	if !queryIDRe.MatchString(queryID) {
+		return nil, fmt.Errorf("%w: query id must be digits", ErrBadFlex)
+	}
+	now := time.Now().UTC().Format(time.RFC3339)
+	res, err := s.db.Exec(`INSERT INTO flex_configs(token, query_id,
+	  created_at) VALUES(?,?,?)`, token, queryID, now)
+	if err != nil {
+		return nil, err
+	}
+	id, _ := res.LastInsertId()
+	return s.flexConfig(id)
+}
+
+// ListFlex returns all report setups, tokens masked.
+func (s *Store) ListFlex() ([]FlexConfig, error) {
+	rows, err := s.db.Query(`SELECT id FROM flex_configs ORDER BY id`)
+	if err != nil {
+		return nil, err
+	}
+	var ids []int64
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		ids = append(ids, id)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	var out []FlexConfig
+	for _, id := range ids {
+		c, err := s.flexConfig(id)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, *c)
+	}
+	return out, nil
+}
+
+func (s *Store) flexConfig(id int64) (*FlexConfig, error) {
+	var c FlexConfig
+	var tok string
+	var enabled int
+	err := s.db.QueryRow(`SELECT id, query_id, token, enabled, created_at,
+	  COALESCE(last_attempt_at,''), COALESCE(last_ok_at,''), last_status,
+	  last_error FROM flex_configs WHERE id=?`, id).
+		Scan(&c.ID, &c.QueryID, &tok, &enabled, &c.CreatedAt,
+			&c.LastAttemptAt, &c.LastOKAt, &c.LastStatus, &c.LastError)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, ErrNoFlex
+		}
+		return nil, err
+	}
+	c.TokenHint = tokenHint(tok)
+	c.Enabled = enabled == 1
+	return &c, nil
+}
+
+// UpdateFlex patches present fields: empty token/query keep stored values,
+// nil enabled leaves the flag. Returns the masked view.
+func (s *Store) UpdateFlex(id int64, token, queryID string, enabled *bool) (*FlexConfig, error) {
+	if queryID != "" && !queryIDRe.MatchString(queryID) {
+		return nil, fmt.Errorf("%w: query id must be digits", ErrBadFlex)
+	}
+	if token != "" {
+		if _, err := s.db.Exec(`UPDATE flex_configs SET token=? WHERE id=?`,
+			token, id); err != nil {
+			return nil, err
+		}
+	}
+	if queryID != "" {
+		if _, err := s.db.Exec(`UPDATE flex_configs SET query_id=? WHERE id=?`,
+			queryID, id); err != nil {
+			return nil, err
+		}
+	}
+	if enabled != nil {
+		v := 0
+		if *enabled {
+			v = 1
+		}
+		if _, err := s.db.Exec(`UPDATE flex_configs SET enabled=? WHERE id=?`,
+			v, id); err != nil {
+			return nil, err
+		}
+	}
+	return s.flexConfig(id)
+}
+
+// DeleteFlex drops a setup and its pull ledger rows.
+func (s *Store) DeleteFlex(id int64) error {
+	if _, err := s.db.Exec(`DELETE FROM flex_pulls WHERE config_id=?`, id); err != nil {
+		return err
+	}
+	res, err := s.db.Exec(`DELETE FROM flex_configs WHERE id=?`, id)
+	if err != nil {
+		return err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return ErrNoFlex
+	}
+	return nil
+}
+
+// QueueFlex marks a setup due for its next pull ("pull now" from the UI);
+// the puller claims it on the next tick.
+func (s *Store) QueueFlex(id int64) error {
+	res, err := s.db.Exec(`UPDATE flex_configs SET last_status='queued',
+	  last_error='' WHERE id=?`, id)
+	if err != nil {
+		return err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return ErrNoFlex
+	}
+	return nil
+}
+
+// FlexAuths lists enabled rows for the puller (raw token in hand).
+func (s *Store) FlexAuths() ([]FlexAuth, error) {
+	rows, err := s.db.Query(`SELECT id, token, query_id, ref_code, ref_since,
+	  COALESCE(last_attempt_at,'') FROM flex_configs WHERE enabled=1
+	  ORDER BY id`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []FlexAuth
+	for rows.Next() {
+		var a FlexAuth
+		if err := rows.Scan(&a.ID, &a.Token, &a.QueryID, &a.RefCode,
+			&a.RefSince, &a.LastAttemptAt); err != nil {
+			return nil, err
+		}
+		out = append(out, a)
+	}
+	return out, rows.Err()
+}
