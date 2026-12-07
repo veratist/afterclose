@@ -298,6 +298,9 @@ func (s *Store) Import(files []File, targets, tickers []string, account string) 
 			return nil, err
 		}
 	}
+	if err := snapshots(tx, job.ID, acct, res2.Targets); err != nil {
+		return nil, err
+	}
 	job.Status = "done"
 	if _, err := tx.Exec(`UPDATE jobs SET status='done' WHERE id=?`,
 		job.ID); err != nil {
@@ -430,6 +433,7 @@ func (s *Store) View(jobID int64) (map[string]json.RawMessage, error) {
 func (s *Store) DeleteJob(jobID int64) error {
 	for _, q := range []string{
 		`DELETE FROM reports WHERE job_id=?`,
+		`DELETE FROM series WHERE job_id=?`,
 		`DELETE FROM files WHERE job_id=?`,
 		`DELETE FROM jobs WHERE id=?`} {
 		if _, err := s.db.Exec(q, jobID); err != nil {
