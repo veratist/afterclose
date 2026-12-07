@@ -17,6 +17,9 @@ const txt = (x, y, s, c = 'cx-tx', a = 'start') =>
 const hov = (body, tip) => `<g>${body}<title>${esc(tip)}</title></g>`;
 
 const H = 300, PL = 66, PR = 20, PT = 18, PB = 34;
+// A time-series chart must read left-to-right; the series API orders by
+// (grain, period), not chronologically, so x-sort here.
+const chron = (pts) => pts.slice().sort((a, b) => (a.x < b.x ? -1 : 1));
 const lohi = (vs, pad = 0.12) => {
 	let lo = Math.min(...vs), hi = Math.max(...vs);
 	const p = (hi - lo || Math.abs(hi) || 1) * pad;
@@ -37,8 +40,9 @@ function frame(lo, hi, W, h, ticks = 4) {
 // points: [{x, num, raw, dw}] — raw is the exact closing literal (label
 // material); dw is the period's deposits & withdrawals (flows), for the
 // flow-adjusted dashed line: NAV with flows taken back out.
-export function navLine(points, W = 1000) {
-	if (!points || points.length < 2) return '';
+export function navLine(pointsIn, W = 1000) {
+	const points = chron(pointsIn ?? []);
+	if (points.length < 2) return '';
 	const closes = points.map((p) => p.num);
 	const adj = [];
 	let f = 0;
@@ -67,8 +71,9 @@ export function navLine(points, W = 1000) {
 }
 
 // points: [{x, num, raw}] signed % bars from the zero line.
-export function twrBars(points, W = 460, h = 210) {
-	if (!points || points.length < 2) return '';
+export function twrBars(pointsIn, W = 460, h = 210) {
+	const points = chron(pointsIn ?? []);
+	if (points.length < 2) return '';
 	const vs = points.map((p) => p.num);
 	const [lo, hi] = lohi([0, ...vs]);
 	const Y = (v) => PT + (hi - v) * (h - PT - PB) / (hi - lo);
@@ -86,8 +91,9 @@ export function twrBars(points, W = 460, h = 210) {
 }
 
 // points: [{x, raw}] flows as dated ticks; raw is the exact amount literal.
-export function flowTicks(points, W = 460, h = 150) {
-	if (!points || !points.length) return '';
+export function flowTicks(pointsIn, W = 460, h = 150) {
+	const points = chron(pointsIn ?? []);
+	if (!points.length) return '';
 	const xs = points.map((p) => p.x);
 	const x0 = Date.parse(xs[0]), x1 = Date.parse(xs.at(-1)) || x0 + 1;
 	const X = (x) => PL + ((Date.parse(x) - x0) * (W - PL - PR)) / Math.max(x1 - x0, 1);
@@ -129,8 +135,9 @@ export function waterfall(rows, W = 1000, h = 250) {
 }
 
 // months: [{x, num, raw, cash, cashRaw}] realized idle-cash rate dots.
-export function cashChart(months, W = 1000, h = 220) {
-	if (!months || months.length < 2) return '';
+export function cashChart(monthsIn, W = 1000, h = 220) {
+	const months = chron(monthsIn ?? []);
+	if (months.length < 2) return '';
 	const vs = months.map((m) => m.num);
 	const [lo, hi] = lohi(vs, 0.2);
 	const Y = (v) => PT + (hi - v) * (h - PT - PB) / (hi - lo);
