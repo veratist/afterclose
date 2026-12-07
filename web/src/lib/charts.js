@@ -84,7 +84,7 @@ export function twrBars(pointsIn, W = 460, h = 210) {
 		const cx = PL + (i + 0.5) * slot;
 		const cls = p.num >= 0 ? 'cx-up' : 'cx-down';
 		b += hov(rct(cx - bw / 2, Math.min(Y(0), Y(p.num)), bw, Math.abs(Y(p.num) - Y(0)), cls),
-			`${p.x}  ${p.raw}%`);
+			`${p.x}  ${p.raw}`);
 		b += txt(cx, h - 12, p.x.slice(5) || p.x, 'cx-tx', 'middle');
 	});
 	return svg(W, h, b);

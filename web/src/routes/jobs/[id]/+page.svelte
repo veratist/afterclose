@@ -100,9 +100,14 @@
 			}))
 			.filter((p) => p.num != null)
 	);
+	// stated is null whenever the CSV lacks a TWR table; the record's own
+	// fallback (source nav_chain) is the same-unit rate — never both.
 	const twrPts = $derived(
 		per(ser.twr ?? [], w)
-			.map((p) => ({ x: p.period_to, num: num(p.rec, 'twr_stated'), raw: lit(p.rec, 'twr_stated') }))
+			.map((p) => {
+				const raw = lit(p.rec, 'twr_stated') ?? lit(p.rec, 'fallback');
+				return { x: p.period_to, raw, num: raw == null ? null : parseFloat(raw) };
+			})
 			.filter((p) => p.num != null)
 	);
 	const flowPts = $derived(
