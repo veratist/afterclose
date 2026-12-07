@@ -104,11 +104,15 @@ func TestSeriesEndpoint(t *testing.T) {
 	if used != "all" {
 		t.Errorf("account_used %s, want 'all'", used)
 	}
-	// Drop both consolidated nav jobs -> falls back to the account space.
+	// Drop every consolidated nav job -> falls back to the account
+	// space. Job 3 counts too: v0.4.1 dates the Flex XML NAV blocks.
 	if err := st.DeleteJob(1); err != nil {
 		t.Fatal(err)
 	}
 	if err := st.DeleteJob(2); err != nil {
+		t.Fatal(err)
+	}
+	if err := st.DeleteJob(3); err != nil {
 		t.Fatal(err)
 	}
 	_, used, pts = getSeries(t, srv, "/api/series/nav-series?account=U88611452")

@@ -14,7 +14,7 @@ type seriesCfg struct {
 // seriesTargets maps each chartable report to the dated array inside it:
 // the array key, the period keys on each element, and the grain — "rec"
 // means take the element's own "grain" field. Shapes mirror statementkit
-// v0.4.0 (nav_series/twr/attribution/idle_cash/income/subset_calendar).
+// v0.4.1 (nav_series/twr/attribution/idle_cash/income/subset_calendar).
 var seriesTargets = []seriesCfg{
 	{"nav-series", "records", "period_from", "period_to", "rec"},
 	{"twr", "records", "period_from", "period_to", "rec"},
