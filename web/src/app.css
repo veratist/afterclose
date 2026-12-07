@@ -234,7 +234,7 @@ html[data-scale="lg"] .aGlyph{ font-size:1.2rem; }
 .tools{ margin-left:auto; display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
 
 .panel{ margin:0 0 14px; }  /* stacked panels match the grid rhythm */
-.grid > .panel{ margin:0; } /* inside a grid, the gap owns card spacing */
+.grid > .panel, .cols > .panel{ margin:0; } /* in a grid, the gap owns card spacing */
 .grid + .panel{ margin-top:14px; }  /* grid -> stacked panel keeps the rhythm */
 .cols + .panel{ margin-top:14px; }  /* /data: full-row card under the two-column grid */
 .shead{ display:flex; align-items:baseline; gap:12px; flex-wrap:wrap; margin:0 0 12px; }
