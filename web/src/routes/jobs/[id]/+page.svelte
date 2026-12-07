@@ -54,7 +54,13 @@
 	});
 
 	const t = (name) => view[name] ?? {};
-	const notes = (name) => t(name).notes ?? [];
+	// Notes explain the card that carries them and print once per tab: pick
+	// keeps this card's lines, drop removes lines a sibling card in the tab
+	// states instead (prefix match; a reworded upstream line simply reappears).
+	const notes = (name, pick = [], drop = []) =>
+		(t(name).notes ?? []).filter(
+			(n) => (!pick.length || pick.some((p) => n.startsWith(p))) && !drop.some((d) => n.startsWith(d))
+		);
 	const last = (arr) => (Array.isArray(arr) && arr.length ? arr[arr.length - 1] : null);
 	// recs returns a target's period-window rows (all rows when unpicked).
 	const recs = (name, key = 'records') => per(t(name)[key] ?? [], w);
@@ -269,13 +275,13 @@
 			</Panel>
 		</div>
 		<div class="grid g2">
-			<Panel title="NAV over time" klass="span" notes={notes('nav-series')}>
+			<Panel title="NAV over time" klass="span">
 				{#if svgHome}<div bind:clientWidth={cwHome}>{@html svgHome}</div>{:else}<p class="sub">Charts read the snapshot store: two or more dated NAV periods needed.</p>{/if}
 			</Panel>
-			<Panel title="TWR by period" notes={notes('twr')}>
+			<Panel title="TWR by period" notes={notes('twr', ['periods chain'])}>
 				{#if svgBars}<div bind:clientWidth={cwBars}>{@html svgBars}</div>{:else}<p class="sub">No TWR periods in this window.</p>{/if}
 			</Panel>
-			<Panel title="Dated flows" notes={notes('nav-series')}>
+			<Panel title="Dated flows">
 				{#if svgFlow}<div bind:clientWidth={cwFlow}>{@html svgFlow}</div>{:else}<p class="sub">No dated flows in this window.</p>{/if}
 			</Panel>
 		</div>
@@ -296,7 +302,7 @@
 				{/each}
 			</ul>
 		</Panel>
-		<Panel title="Period returns" notes={notes('twr')}>
+		<Panel title="Period returns" notes={notes('twr', ['files whose table 2'])}>
 			<Table
 				rows={recs('twr')}
 				cols={[
@@ -343,7 +349,7 @@
 			<Panel title="Cash coverage" notes={notes('cash-coverage')}>
 				<Table rows={per(t('cash-coverage').periods ?? [], w)} max={13} />
 			</Panel>
-			<Panel title="Leverage" notes={notes('leverage')}>
+			<Panel title="Leverage" notes={notes('leverage', [], ['no margin requirement', 'overnight snapshots'])}>
 				{@const lev = last(per(t('leverage').snapshots ?? [], w))}
 				<div class="grid g4">
 					{#each stats([['Gross/NAV', lev?.gross_over_nav], ['Net/NAV', lev?.net_over_nav], ['Cash', lev?.cash_total], ['NAV', lev?.nav]]) as [label, v]}
@@ -388,7 +394,7 @@
 			<Panel title="Attribution bridge" klass="span" notes={notes('attribution')}>
 				{#if svgWf}<div bind:clientWidth={cwWf}>{@html svgWf}</div>{:else}<p class="sub">Needs an attribution period paired with its NAV record.</p>{/if}
 			</Panel>
-			<Panel title="Risk ratios" klass="span" notes={notes('risk-ratios')}>
+			<Panel title="Risk ratios" klass="span" notes={notes('risk-ratios', ['ratios are f64'])}>
 				{@const r = last(per(t('risk-ratios').series ?? [], w))}
 				<div class="grid g4">
 					{#each stats(Object.entries(r ?? {}).filter(([, v]) => typeof v === 'number')).slice(0, 4) as [key, v]}
@@ -397,7 +403,7 @@
 				</div>
 			</Panel>
 		</div>
-		<Panel title="Risk series" notes={notes('risk-series')}>
+		<Panel title="Risk series" notes={notes('risk-series', ['files skipped', 'same-date points'])}>
 			<Table
 				rows={per(t('risk-series').series ?? [], w)}
 				cols={[
@@ -413,7 +419,7 @@
 				max={13}
 			/>
 		</Panel>
-		<Panel title="Tail risk" klass="span" notes={notes('tail-risk')}>
+		<Panel title="Tail risk" klass="span" notes={notes('tail-risk', [], ['measures below the point-count floor', 'files skipped', 'same-date points'])}>
 			<div class="sub">
 				one row per (series, confidence level); <Term tip="Conditional VaR: the average loss in the worst-confidence tail, i.e. what losing looks like once VaR is already breached.">CVaR</Term>
 				 averages beyond the VaR threshold.
@@ -465,12 +471,12 @@
 		{@const it = t('interest')}
 		{@const ic = t('idle-cash')}
 		<div class="grid g2">
-			<Panel title="Dividends" lead notes={notes('dividends')}>
+			<Panel title="Dividends" lead notes={notes('dividends', [], ['Gross Rate'])}>
 				<div class="big">{dv.trailing_12m?.net != null ? '$' + money(dv.trailing_12m.net) : 'n/a'}</div>
 				<div class="sub">trailing {dv.trailing_12m?.months ?? 0} months net</div>
 				<Table rows={per(dv.net_by_pay_month ?? [], w)} max={14} />
 			</Panel>
-			<Panel title="Dividend symbols" notes={notes('dividends')}>
+			<Panel title="Dividend symbols" notes={notes('dividends', ['Gross Rate'])}>
 				<Table cap rows={dv.symbols ?? []} />
 			</Panel>
 			<Panel title="Interest" notes={notes('interest')}>
@@ -517,7 +523,7 @@
 		</div>
 	{:else if tab === 'tax'}
 		<div class="grid g2">
-			<Panel title="Wash sales" lead notes={notes('wash-sales')}>
+			<Panel title="Wash sales" lead notes={notes('wash-sales', [], ['duplicate fills dropped'])}>
 				{#if svgWash}<div bind:clientWidth={cwWash}>{@html svgWash}</div>{/if}
 				<!-- row cap tuned so the card matches its Basis-reconciliation row-mate (owner rule: no dead half-cards) -->
 				<Table rows={t('wash-sales').symbols ?? []} max={18} />
@@ -532,14 +538,14 @@
 	{:else if tab === 'trading'}
 		{@const tr = t('trades')}
 		<div class="grid g2">
-			<Panel title="Fill structure" notes={notes('trades')}>
+			<Panel title="Fill structure" notes={notes('trades', ['open rows', 'close rows', 'duplicate fills', 'rows with unparsable'])}>
 				<div class="grid g4">
 					{#each stats([['Fills', tr.fills], ['Blocks', tr.blocks], ['Transfers', tr.transfers], ['Closes matched', tr.closes_matched]]) as [label, v]}
 						<div><span class="sub">{label}</span><div class="big">{cell(v)}</div></div>
 					{/each}
 				</div>
 			</Panel>
-			<Panel title="Holding time" notes={notes('trades')}>
+			<Panel title="Holding time" notes={notes('trades', ['holds are FIFO', 'censored closes', 'left-censored'])}>
 				<div class="grid g4">
 					{#each stats([['p25', tr.hold_seconds?.p25], ['p50', tr.hold_seconds?.p50], ['p75', tr.hold_seconds?.p75], ['p90', tr.hold_seconds?.p90]]) as [label, v]}
 						<div><span class="sub">{label} s</span><div class="big">{cell(v)}</div></div>
@@ -549,7 +555,7 @@
 			<Panel title="Flow timing" notes={notes('flow-timing')}>
 				<Table rows={per(t('flow-timing').events ?? [], w)} max={13} />
 			</Panel>
-			<Panel title="Fills by hour" klass="span" notes={notes('trades')}>
+			<Panel title="Fills by hour" klass="span" notes={notes('trades', ['stamps', 'session class'])}>
 				{#if svgHour}<div bind:clientWidth={cwHour}>{@html svgHour}</div>{/if}
 				<Table cap rows={tr.hours ?? []} max={30} />
 			</Panel>
