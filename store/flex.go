@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"sort"
+	"strings"
 	"time"
 )
 
@@ -37,6 +39,8 @@ type FlexAuth struct {
 	RefCode       string
 	RefSince      string
 	LastAttemptAt string
+	LastStatus    string
+	LastOKAt      string
 }
 
 var queryIDRe = regexp.MustCompile(`^\d+$`)
@@ -179,8 +183,8 @@ func (s *Store) QueueFlex(id int64) error {
 // FlexAuths lists enabled rows for the puller (raw token in hand).
 func (s *Store) FlexAuths() ([]FlexAuth, error) {
 	rows, err := s.db.Query(`SELECT id, token, query_id, ref_code, ref_since,
-	  COALESCE(last_attempt_at,'') FROM flex_configs WHERE enabled=1
-	  ORDER BY id`)
+	  COALESCE(last_attempt_at,''), last_status, COALESCE(last_ok_at,'')
+	  FROM flex_configs WHERE enabled=1 ORDER BY id`)
 	if err != nil {
 		return nil, err
 	}
@@ -189,10 +193,72 @@ func (s *Store) FlexAuths() ([]FlexAuth, error) {
 	for rows.Next() {
 		var a FlexAuth
 		if err := rows.Scan(&a.ID, &a.Token, &a.QueryID, &a.RefCode,
-			&a.RefSince, &a.LastAttemptAt); err != nil {
+			&a.RefSince, &a.LastAttemptAt, &a.LastStatus, &a.LastOKAt); err != nil {
 			return nil, err
 		}
 		out = append(out, a)
+	}
+	return out, rows.Err()
+}
+
+// SetFlex writes puller state columns; keys must be column names fixed
+// in code (never user input).
+func (s *Store) SetFlex(id int64, sets map[string]any) error {
+	cols := make([]string, 0, len(sets))
+	for k := range sets {
+		cols = append(cols, k)
+	}
+	sort.Strings(cols)
+	var args []any
+	for _, k := range cols {
+		args = append(args, sets[k])
+	}
+	args = append(args, id)
+	_, err := s.db.Exec(`UPDATE flex_configs SET `+
+		strings.Join(cols, `=?,`)+`=? WHERE id=?`, args...)
+	return err
+}
+
+// FlexLedger appends one pull outcome; the ledger is a ring of the last
+// 500 rows per setup (disk-writes discipline, review F8).
+func (s *Store) FlexLedger(cfgID int64, outcome, perr, sha string,
+	jobID int64) error {
+	if _, err := s.db.Exec(`INSERT INTO flex_pulls(config_id, at, outcome,
+	  err, sha256, job_id) VALUES(?,?,?,?,?,?)`, cfgID,
+		time.Now().UTC().Format(time.RFC3339), outcome, perr, sha,
+		jobID); err != nil {
+		return err
+	}
+	_, err := s.db.Exec(`DELETE FROM flex_pulls WHERE config_id=? AND
+	  id NOT IN (SELECT id FROM flex_pulls WHERE config_id=?
+	             ORDER BY id DESC LIMIT 500)`, cfgID, cfgID)
+	return err
+}
+
+// FlexHasSHA reports whether a body with this hash was already imported
+// for the setup (the D3 redundancy memory lives in the ledger).
+func (s *Store) FlexHasSHA(cfgID int64, sha string) (bool, error) {
+	var n int
+	err := s.db.QueryRow(`SELECT COUNT(*) FROM flex_pulls WHERE
+	  config_id=? AND sha256=? AND outcome='ok'`, cfgID, sha).Scan(&n)
+	return n > 0, err
+}
+
+// FlexLedgerOutcomes lists ledger outcomes oldest-first.
+func (s *Store) FlexLedgerOutcomes(cfgID int64) ([]string, error) {
+	rows, err := s.db.Query(`SELECT outcome FROM flex_pulls WHERE
+	  config_id=? ORDER BY id`, cfgID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []string
+	for rows.Next() {
+		var o string
+		if err := rows.Scan(&o); err != nil {
+			return nil, err
+		}
+		out = append(out, o)
 	}
 	return out, rows.Err()
 }

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"io/fs"
 	"net/http"
@@ -10,6 +11,7 @@ import (
 
 	sk "github.com/heshiming/statementkit/bindings/go"
 	_ "github.com/heshiming/tapehouse/native" // keys the link to the native lib stamp
+	"github.com/heshiming/tapehouse/pull"
 	"github.com/heshiming/tapehouse/server"
 	"github.com/heshiming/tapehouse/store"
 	"github.com/heshiming/tapehouse/web"
@@ -55,6 +57,9 @@ func serve() error {
 	}
 	defer st.Close()
 	m := server.New(st)
+	if os.Getenv("TAPEHOUSE_FLEX_OFF") != "1" {
+		go pull.New(st, filepath.Join(dir, "flex")).Loop(context.Background())
+	}
 	root := http.NewServeMux()
 	root.Handle("/api/", m)
 	root.Handle("/", static())
