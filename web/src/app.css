@@ -112,17 +112,14 @@ a{ color:var(--accent); }
               -webkit-mask:var(--chev) center/contain no-repeat; mask:var(--chev) center/contain no-repeat; }
 .acct::after{ right:25px; }
 .nav{ padding:10px 8px 0; flex:1 1 auto; overflow:auto; }
-/* Rainbow rail: every destination owns a hue, revealed on hover and while
-   selected; the page caption carries the colour of its nav counterpart.
-   --hue is the section palette shared with the broadsheet face — the
-   HUE_D/HUE_N table in build_hnw2.py (home=front, positions=book,
-   income=cash, cost=fin, trades=trade), with Data as a
-   magenta sibling of the same family. Wash appears on hover and,
-   strongest, on the selected destination. Night wears the palette as-is;
-   light rides the night colours on surfaces (wash, cards, slab) and wears
-   a derived ink (--ink = 40% hue + 60% warm black, D1: every selected
-   label clears WCAG AA 4.5 on the 32% wash) on text, so a vivid wash never
-   costs readability. */
+/* Rainbow rail: every destination owns a hue — the section palette shared
+   with the broadsheet face, the HUE_D/HUE_N table in build_hnw2.py
+   (home=front, positions=book, income=cash, cost=fin, trades=trade), with
+   Data as a magenta sibling of the same family. The hue rides on the
+   entry's front bar (which glows) and on the cards' shadow bleed; entry
+   washes and labels wear fixed neutral ink in both themes. Light also
+   derives an ink (--ink = 40% hue + 60% warm black, D1) for caption and
+   slab text, where the raw hues would be too light. */
 [data-v="home"]{ --hue:#5289F4; }
 [data-v="positions"]{ --hue:#52F4C3; }
 [data-v="perf"]{ --hue:#52D9F4; }
@@ -140,16 +137,25 @@ html[data-theme="light"] [data-v="tax"]{ --ink:#6E382A; }
 html[data-theme="light"] [data-v="trades"]{ --ink:#6E592A; }
 html[data-theme="light"] [data-v="data"]{ --ink:#6E2C58; }
 .nav a{ display:flex; align-items:center; gap:9px; width:100%; text-align:left;
-        cursor:pointer; background-color:transparent; color:var(--text-2);
+        cursor:pointer; background-color:transparent; color:var(--text-2); position:relative;
         font:inherit; font-size:.94rem; border:none; border-radius:8px;
         padding:9px 12px; margin:1px 0; text-decoration:none; }
-.nav a:hover{ background-color:color-mix(in srgb, var(--hue) 26%, transparent);
-                   color:var(--text-1); }
-/* Selected destination: strongest wash plus weight — hover is not selection. */
-.nav a[aria-current="true"]{
-    background-color:color-mix(in srgb, var(--hue) 32%, transparent);
-    color:var(--hue); font-weight:650; }
-html[data-theme="light"] .nav a[aria-current="true"]{ color:var(--ink); }
+/* Front stripe: the only hue a nav entry wears — full-height, flush to the
+   entry's left edge, aglow (brighter when selected); wash, label and icon
+   stay fixed neutral ink. */
+.nav a::before{ content:""; position:absolute; left:0; top:0; bottom:0; width:5px;
+                border-radius:8px 0 0 8px; background-color:var(--hue);
+                box-shadow:0 0 8px 1px color-mix(in srgb, var(--hue) 50%, transparent); }
+.nav a:hover{ background-color:var(--hov); color:var(--text-1); }
+/* Selected destination: fixed raise plus weight — hover is not selection. */
+.nav a[aria-current="true"]{ background-color:var(--raise);
+    color:var(--text-1); font-weight:650; }
+/* Sand: the rail's groove is already brighter than raise, so the selected
+   entry steps DOWN — a firm warm tan, still neutral (no hue). */
+html[data-theme="light"] .nav a[aria-current="true"]{
+    background-color:color-mix(in srgb, var(--cut) 60%, var(--inset)); }
+.nav a[aria-current="true"]::before{
+    box-shadow:0 0 12px 2px color-mix(in srgb, var(--hue) 65%, transparent); }
 /* Tab mode shows .lb-short instead of .lb-full; the tooltip keeps the full name. */
 .nav .lb-short{ display:none; }
 .cov{ padding:14px 20px 18px; border-top:1px solid var(--edge);
@@ -242,12 +248,21 @@ html[data-scale="lg"] .aGlyph{ font-size:1.2rem; }
 .src,.src b{ font-size:.82rem; color:var(--text-2); font-weight:500; }
 .note{ font-size:.9rem; color:var(--text-2); margin:2px 0 12px; max-width:92ch; }
 .panel{ background-color:var(--panel); border:1px solid var(--edge); border-radius:8px;
-        padding:16px 18px; box-shadow:0 1px 3px var(--cast);
+        padding:16px 18px;
+        /* Carved pool: cards float on a deep black cast; only the view's
+           lead card bleeds its hue (see .panel.lead). Top edge catch-lip. */
+        --bleed:rgba(0,0,0,.9);
+        box-shadow:0 14px 24px -12px var(--bleed), inset 0 1px 0 var(--rule);
         /* --pane = the surface a sticky/hover table cell must match; a lead
            card's wash changes it, and the table follows automatically. */
         --pane: var(--panel); --pane-hover: var(--groove); }
+/* Sand: black is the warm brown cast. */
+html[data-theme="light"] .panel{ --bleed:var(--cast); }
 .panel.lead{ --pane: color-mix(in srgb, var(--hue) 8%, var(--panel));
-             --pane-hover: color-mix(in srgb, var(--hue) 15%, var(--panel)); }
+             --pane-hover: color-mix(in srgb, var(--hue) 15%, var(--panel));
+             --bleed:color-mix(in srgb, var(--hue, var(--accent)) 34%, rgba(0,0,0,.9)); }
+/* Sand lead: vivid hue rides a lighter mix. */
+html[data-theme="light"] .panel.lead{ --bleed:color-mix(in srgb, var(--hue, var(--accent)) 30%, var(--cast)); }
 .panel.span{ grid-column: 1 / -1; }  /* wide content gets the full row */
 /* full-width ledgers read denser with a tighter cell gutter — enough for
    the 12-col tax table to fit its row without a sideways scroll */

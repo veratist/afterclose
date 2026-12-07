@@ -182,11 +182,11 @@ borrowed from the rail for the duration of a page.
 ### Destination hues (the rainbow rail, via `[data-v]`)
 `{colors.hue-home}` · `{colors.hue-positions}` · `{colors.hue-perf}` ·
 `{colors.hue-income}` · `{colors.hue-cost}` · `{colors.hue-tax}` ·
-`{colors.hue-trades}` · `{colors.hue-data}`. Night wears the hues as-is
-on washes and ink; Sand keeps the same hues for washes but wears a
-derived ink (≈40% hue + 60% warm black, deep enough that every selected
-label clears WCAG AA on the 32% wash) on text, so a vivid wash never
-costs readability.
+`{colors.hue-trades}` · `{colors.hue-data}`. The hue rides the nav entry's
+front bar (which glows), the cards' shadow bleed, the caption, the lead
+card and the slab; entry washes and labels wear fixed neutral ink in both
+editions. Sand wears a derived ink (≈40% hue + 60% warm black) wherever
+hue colors text, so a vivid hue never costs readability.
 
 ### The hearth series (Hearth edition; the Sand pairing in parens)
 - **Hearth Ground** (`{colors.bg}`; Sand `#F3EEE2`): the worked surface.
@@ -328,6 +328,7 @@ so an icon never adds a new ink to a line of text.
 
 ### Panels (cards)
 - **Corner style:** 8px. **Background:** panel token. **Border:** 1px seam.
+- **Pool:** each card floats on a deep black cast (`0 14px 24px -12px`; Sand rides the warm brown cast), plus a catch-lip on the top edge. Only the lead card bleeds the view's hue into its pool (34% hue into near-black; Sand 30%).
 - **Lead variant:** the decision card of each view — 4px hue lip on the left, 8% hue wash on the surface, hue-tinted head. One lead per view.
 - **Internals:** title + provenance `src` line; statementkit notes render as a list with small ember squares.
 
@@ -337,7 +338,7 @@ so an icon never adds a new ink to a line of text.
 
 ### Navigation — the rainbow rail
 - **Style:** cut column at groove depth; 0.94rem links, stroke glyphs at 72% opacity.
-- **Hover:** 26% hue wash. **Selected:** 32% wash, hue ink, weight 650 — hover is not selection.
+- **Front stripe:** every entry wears a 5px stripe in its destination hue, full-height and flush to the entry's left edge, aglow (8px blur, brighter at 12px when selected). Entry faces stay neutral: **Hover** half-step dip (`{colors.hov}`); **Selected** the raise face plus weight 650, labels neutral ink — in Sand the selected row steps DOWN to a firm warm tan (the rail groove is already brighter than raise). Hover is not selection.
 - **Mobile:** horizontal chip strip, short labels, tooltips keep the full names.
 - **Splitter:** a 10px grip straddling the rail's seam; drags to resize, arrow keys nudge ±16px, double-click restores 236px; the seam lights teal at 50% while grabbed.
 
@@ -364,7 +365,7 @@ in bone over driftwood captions.
 - **Do** honor `prefers-reduced-motion`: the sweep is the only ambient motion and it must die quietly.
 
 ### Don't:
-- **Don't** invent a shadow; there are exactly three (tile, panel cast, slab glow).
+- **Don't** invent a shadow; there are exactly three (tile, panel pool with the view-hue bleed, slab glow).
 - **Don't** use coral for anything but error/failure — never as a brand accent or a default tag.
 - **Don't** border state flags, and never mix two destination hues in one view.
 - **Don't** press controls into the surface (no inset shadows as the resting state); controls ride raised.

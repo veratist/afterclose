@@ -1,541 +1,541 @@
 {
-  "schemaVersion": 2,
-  "generatedAt": "2026-12-06T00:46:20+00:00",
-  "title": "Design System: Tapehouse",
-  "extensions": {
-    "colorMeta": {
-      "bg": {
-        "role": "neutral",
-        "displayName": "Hearth Ground",
-        "canonical": "oklch(25% 0.014 82)",
-        "tonalRamp": [
-          "#0D0B08",
-          "#28251F",
-          "#46413A",
-          "#656158",
-          "#878279",
-          "#A9A49C",
-          "#CDC9C1",
-          "#F1EEE9"
-        ],
-        "sand": "#F3EEE2"
-      },
-      "panel": {
-        "role": "neutral",
-        "displayName": "Tile",
-        "canonical": "oklch(28% 0.015 85)",
-        "tonalRamp": [
-          "#0D0B07",
-          "#28251F",
-          "#464139",
-          "#656158",
-          "#878278",
-          "#A9A49B",
-          "#CDC9C1",
-          "#F1EEE8"
-        ],
-        "sand": "#FCF9F3"
-      },
-      "groove": {
-        "role": "neutral",
-        "displayName": "Groove",
-        "canonical": "oklch(23% 0.014 82)",
-        "tonalRamp": [
-          "#0D0B08",
-          "#28251F",
-          "#46413A",
-          "#656158",
-          "#878279",
-          "#A9A49B",
-          "#CDC9C1",
-          "#F1EEE9"
-        ],
-        "sand": "#F7F2E6"
-      },
-      "inset": {
-        "role": "neutral",
-        "displayName": "Well",
-        "canonical": "oklch(21% 0.014 88)",
-        "tonalRamp": [
-          "#0C0B08",
-          "#27251F",
-          "#45423A",
-          "#656158",
-          "#868279",
-          "#A9A59C",
-          "#CCC9C1",
-          "#F1EEE9"
-        ],
-        "sand": "#EFE7D6"
-      },
-      "cut": {
-        "role": "neutral",
-        "displayName": "Cut",
-        "canonical": "oklch(17% 0.012 92)",
-        "tonalRamp": [
-          "#0C0B08",
-          "#272520",
-          "#44423B",
-          "#64615A",
-          "#85827A",
-          "#A8A59D",
-          "#CBC9C2",
-          "#F0EEE9"
-        ],
-        "sand": "#E4D9C1"
-      },
-      "raise": {
-        "role": "neutral",
-        "displayName": "Raise",
-        "canonical": "oklch(38% 0.02 79)",
-        "tonalRamp": [
-          "#0E0B06",
-          "#29241D",
-          "#484136",
-          "#686054",
-          "#898175",
-          "#ACA497",
-          "#CFC8BE",
-          "#F3EEE6"
-        ],
-        "sand": "#F4EBDA"
-      },
-      "edge": {
-        "role": "neutral",
-        "displayName": "Seam",
-        "canonical": "oklch(35% 0.018 85)",
-        "tonalRamp": [
-          "#0D0B07",
-          "#28251D",
-          "#464137",
-          "#666156",
-          "#878276",
-          "#AAA499",
-          "#CDC9BF",
-          "#F2EEE7"
-        ],
-        "sand": "#E3D9C6"
-      },
-      "text-1": {
-        "role": "neutral",
-        "displayName": "Bone",
-        "canonical": "oklch(93% 0.021 86)",
-        "tonalRamp": [
-          "#0D0B06",
-          "#29251C",
-          "#474135",
-          "#676154",
-          "#888274",
-          "#ABA497",
-          "#CEC9BD",
-          "#F2EEE6"
-        ],
-        "sand": "#292724"
-      },
-      "text-2": {
-        "role": "neutral",
-        "displayName": "Driftwood",
-        "canonical": "oklch(70% 0.029 84)",
-        "tonalRamp": [
-          "#0E0B04",
-          "#2A2419",
-          "#494131",
-          "#69604F",
-          "#8B816F",
-          "#AEA491",
-          "#D0C8B9",
-          "#F4EEE3"
-        ],
-        "sand": "#6B675E"
-      },
-      "accent": {
-        "role": "primary",
-        "displayName": "Kiln Teal",
-        "canonical": "oklch(75% 0.117 184)",
-        "tonalRamp": [
-          "#00120E",
-          "#00312A",
-          "#005449",
-          "#007569",
-          "#00988B",
-          "#36BCAE",
-          "#82DDD0",
-          "#BEFDF4"
-        ],
-        "sand": "#0F766E"
-      },
-      "ok": {
-        "role": "secondary",
-        "displayName": "Verdigris Light",
-        "canonical": "oklch(79% 0.105 185)",
-        "tonalRamp": [
-          "#00120E",
-          "#00302A",
-          "#005249",
-          "#007469",
-          "#0D968B",
-          "#4ABAAE",
-          "#8BDBD0",
-          "#C4FCF4"
-        ],
-        "sand": "#0F6B52"
-      },
-      "warn": {
-        "role": "secondary",
-        "displayName": "Ember",
-        "canonical": "oklch(75% 0.109 71)",
-        "tonalRamp": [
-          "#1A0500",
-          "#3D1B00",
-          "#643500",
-          "#875400",
-          "#AB762F",
-          "#CF9956",
-          "#ECC08D",
-          "#FFE8C3"
-        ],
-        "sand": "#8A4A06"
-      },
-      "bad": {
-        "role": "secondary",
-        "displayName": "Coral",
-        "canonical": "oklch(74% 0.127 26)",
-        "tonalRamp": [
-          "#210000",
-          "#4A0709",
-          "#761D1C",
-          "#9D3E39",
-          "#C36159",
-          "#E9857C",
-          "#FFB1A8",
-          "#FFDDD6"
-        ],
-        "sand": "#B3261E"
-      },
-      "hue-home": {
-        "role": "hue",
-        "displayName": "Summary Cobalt",
-        "canonical": "oklch(65% 0.17 262)",
-        "tonalRamp": [
-          "#000331",
-          "#001B63",
-          "#063798",
-          "#2659C0",
-          "#477DE7",
-          "#6AA2FF",
-          "#9BC9FF",
-          "#CDEFFF"
-        ]
-      },
-      "hue-positions": {
-        "role": "hue",
-        "displayName": "Holdings Mint",
-        "canonical": "oklch(87% 0.151 169)",
-        "tonalRamp": [
-          "#001405",
-          "#00341A",
-          "#005833",
-          "#007A52",
-          "#009E72",
-          "#00C295",
-          "#74E2BC",
-          "#B7FFE5"
-        ]
-      },
-      "hue-perf": {
-        "role": "hue",
-        "displayName": "Perf Cyan",
-        "canonical": "oklch(82% 0.121 214)",
-        "tonalRamp": [
-          "#00101C",
-          "#002E40",
-          "#004F67",
-          "#00718A",
-          "#0094AE",
-          "#2AB8D1",
-          "#7DD9ED",
-          "#BBFBFF"
-        ]
-      },
-      "hue-income": {
-        "role": "hue",
-        "displayName": "Income Lime",
-        "canonical": "oklch(89% 0.201 129)",
-        "tonalRamp": [
-          "#001100",
-          "#072F00",
-          "#1A5100",
-          "#397300",
-          "#5A9700",
-          "#7CBB00",
-          "#A9DC6B",
-          "#D7FEAE"
-        ]
-      },
-      "hue-cost": {
-        "role": "hue",
-        "displayName": "Cost Green",
-        "canonical": "oklch(85% 0.243 143)",
-        "tonalRamp": [
-          "#001500",
-          "#003600",
-          "#005B00",
-          "#007E00",
-          "#00A300",
-          "#0FC71E",
-          "#77E773",
-          "#B8FFB3"
-        ]
-      },
-      "hue-tax": {
-        "role": "hue",
-        "displayName": "Tax Ember-Red",
-        "canonical": "oklch(70% 0.167 35)",
-        "tonalRamp": [
-          "#260000",
-          "#530000",
-          "#830000",
-          "#AB2E09",
-          "#D35435",
-          "#FA7A5A",
-          "#FFAA90",
-          "#FFD9C5"
-        ]
-      },
-      "hue-trades": {
-        "role": "hue",
-        "displayName": "Trading Gold",
-        "canonical": "oklch(84% 0.14 85)",
-        "tonalRamp": [
-          "#190600",
-          "#3C1D00",
-          "#623800",
-          "#855800",
-          "#A87A00",
-          "#CC9D27",
-          "#E9C475",
-          "#FFEBB4"
-        ]
-      },
-      "hue-data": {
-        "role": "hue",
-        "displayName": "Data Magenta",
-        "canonical": "oklch(69% 0.228 342)",
-        "tonalRamp": [
-          "#270019",
-          "#53003B",
-          "#840061",
-          "#AD0084",
-          "#D531A7",
-          "#FC5ECB",
-          "#FF98E9",
-          "#FFCDFF"
-        ]
-      }
-    },
-    "typographyMeta": {
-      "display": {
-        "displayName": "Ledger figure",
-        "purpose": "Hero stat per card; light weight at large size; lining tabular."
-      },
-      "headline": {
-        "displayName": "Page caption",
-        "purpose": "View name in the header, worn in the destination hue."
-      },
-      "title": {
-        "displayName": "Brass plate",
-        "purpose": "Card/section heads in Barlow Semi Condensed."
-      },
-      "body": {
-        "displayName": "Clerk",
-        "purpose": "Prose, notes, table cells (0.9rem)."
-      },
-      "label": {
-        "displayName": "Header plate",
-        "purpose": "Table headers: Barlow uppercase +0.05em."
-      }
-    },
-    "shadows": [
-      {
-        "name": "tile",
-        "value": "0 0 0 1px var(--cast), 0 3px 8px -3px var(--cast), inset 0 1px 0 var(--rule)",
-        "purpose": "Resting recipe for raised controls (rim, cast, catch-lip)."
-      },
-      {
-        "name": "tile-hi",
-        "value": "0 0 0 1px var(--cast), 0 5px 12px -4px var(--cast), inset 0 1px 0 var(--rule)",
-        "purpose": "Hover lift of the same recipe."
-      },
-      {
-        "name": "panel-cast",
-        "value": "0 1px 3px var(--cast)",
-        "purpose": "Card resting on the ground."
-      },
-      {
-        "name": "slab-glow",
-        "value": "0 0 0 1px color-mix(in srgb, hue 55%, black), 0 12px 30px -10px color-mix(in srgb, hue 65%, transparent)",
-        "purpose": "The only colored shadow; funnel slab only."
-      }
+ "schemaVersion": 2,
+ "generatedAt": "2026-12-07T21:14:03",
+ "title": "Design System: Tapehouse",
+ "extensions": {
+  "colorMeta": {
+   "bg": {
+    "role": "neutral",
+    "displayName": "Hearth Ground",
+    "canonical": "oklch(25% 0.014 82)",
+    "tonalRamp": [
+     "#0D0B08",
+     "#28251F",
+     "#46413A",
+     "#656158",
+     "#878279",
+     "#A9A49C",
+     "#CDC9C1",
+     "#F1EEE9"
     ],
-    "motion": [
-      {
-        "name": "slab-sweep",
-        "value": "3.4s steps(56, end) infinite (transform-only, ~30fps)",
-        "purpose": "Light pass on the shimmer slab; display:none under prefers-reduced-motion."
-      },
-      {
-        "name": "press-return",
-        "value": "instant background swap to var(--cut)",
-        "purpose": "Pressed controls give their elevation back; no transition needed."
-      }
+    "sand": "#F3EEE2"
+   },
+   "panel": {
+    "role": "neutral",
+    "displayName": "Tile",
+    "canonical": "oklch(28% 0.015 85)",
+    "tonalRamp": [
+     "#0D0B07",
+     "#28251F",
+     "#464139",
+     "#656158",
+     "#878278",
+     "#A9A49B",
+     "#CDC9C1",
+     "#F1EEE8"
     ],
-    "breakpoints": [
-      {
-        "name": "top-mode",
-        "value": "960px"
-      },
-      {
-        "name": "data-stack",
-        "value": "900px"
-      }
+    "sand": "#FCF9F3"
+   },
+   "groove": {
+    "role": "neutral",
+    "displayName": "Groove",
+    "canonical": "oklch(23% 0.014 82)",
+    "tonalRamp": [
+     "#0D0B08",
+     "#28251F",
+     "#46413A",
+     "#656158",
+     "#878279",
+     "#A9A49B",
+     "#CDC9C1",
+     "#F1EEE9"
+    ],
+    "sand": "#F7F2E6"
+   },
+   "inset": {
+    "role": "neutral",
+    "displayName": "Well",
+    "canonical": "oklch(21% 0.014 88)",
+    "tonalRamp": [
+     "#0C0B08",
+     "#27251F",
+     "#45423A",
+     "#656158",
+     "#868279",
+     "#A9A59C",
+     "#CCC9C1",
+     "#F1EEE9"
+    ],
+    "sand": "#EFE7D6"
+   },
+   "cut": {
+    "role": "neutral",
+    "displayName": "Cut",
+    "canonical": "oklch(17% 0.012 92)",
+    "tonalRamp": [
+     "#0C0B08",
+     "#272520",
+     "#44423B",
+     "#64615A",
+     "#85827A",
+     "#A8A59D",
+     "#CBC9C2",
+     "#F0EEE9"
+    ],
+    "sand": "#E4D9C1"
+   },
+   "raise": {
+    "role": "neutral",
+    "displayName": "Raise",
+    "canonical": "oklch(38% 0.02 79)",
+    "tonalRamp": [
+     "#0E0B06",
+     "#29241D",
+     "#484136",
+     "#686054",
+     "#898175",
+     "#ACA497",
+     "#CFC8BE",
+     "#F3EEE6"
+    ],
+    "sand": "#F4EBDA"
+   },
+   "edge": {
+    "role": "neutral",
+    "displayName": "Seam",
+    "canonical": "oklch(35% 0.018 85)",
+    "tonalRamp": [
+     "#0D0B07",
+     "#28251D",
+     "#464137",
+     "#666156",
+     "#878276",
+     "#AAA499",
+     "#CDC9BF",
+     "#F2EEE7"
+    ],
+    "sand": "#E3D9C6"
+   },
+   "text-1": {
+    "role": "neutral",
+    "displayName": "Bone",
+    "canonical": "oklch(93% 0.021 86)",
+    "tonalRamp": [
+     "#0D0B06",
+     "#29251C",
+     "#474135",
+     "#676154",
+     "#888274",
+     "#ABA497",
+     "#CEC9BD",
+     "#F2EEE6"
+    ],
+    "sand": "#292724"
+   },
+   "text-2": {
+    "role": "neutral",
+    "displayName": "Driftwood",
+    "canonical": "oklch(70% 0.029 84)",
+    "tonalRamp": [
+     "#0E0B04",
+     "#2A2419",
+     "#494131",
+     "#69604F",
+     "#8B816F",
+     "#AEA491",
+     "#D0C8B9",
+     "#F4EEE3"
+    ],
+    "sand": "#6B675E"
+   },
+   "accent": {
+    "role": "primary",
+    "displayName": "Kiln Teal",
+    "canonical": "oklch(75% 0.117 184)",
+    "tonalRamp": [
+     "#00120E",
+     "#00312A",
+     "#005449",
+     "#007569",
+     "#00988B",
+     "#36BCAE",
+     "#82DDD0",
+     "#BEFDF4"
+    ],
+    "sand": "#0F766E"
+   },
+   "ok": {
+    "role": "secondary",
+    "displayName": "Verdigris Light",
+    "canonical": "oklch(79% 0.105 185)",
+    "tonalRamp": [
+     "#00120E",
+     "#00302A",
+     "#005249",
+     "#007469",
+     "#0D968B",
+     "#4ABAAE",
+     "#8BDBD0",
+     "#C4FCF4"
+    ],
+    "sand": "#0F6B52"
+   },
+   "warn": {
+    "role": "secondary",
+    "displayName": "Ember",
+    "canonical": "oklch(75% 0.109 71)",
+    "tonalRamp": [
+     "#1A0500",
+     "#3D1B00",
+     "#643500",
+     "#875400",
+     "#AB762F",
+     "#CF9956",
+     "#ECC08D",
+     "#FFE8C3"
+    ],
+    "sand": "#8A4A06"
+   },
+   "bad": {
+    "role": "secondary",
+    "displayName": "Coral",
+    "canonical": "oklch(74% 0.127 26)",
+    "tonalRamp": [
+     "#210000",
+     "#4A0709",
+     "#761D1C",
+     "#9D3E39",
+     "#C36159",
+     "#E9857C",
+     "#FFB1A8",
+     "#FFDDD6"
+    ],
+    "sand": "#B3261E"
+   },
+   "hue-home": {
+    "role": "hue",
+    "displayName": "Summary Cobalt",
+    "canonical": "oklch(65% 0.17 262)",
+    "tonalRamp": [
+     "#000331",
+     "#001B63",
+     "#063798",
+     "#2659C0",
+     "#477DE7",
+     "#6AA2FF",
+     "#9BC9FF",
+     "#CDEFFF"
     ]
+   },
+   "hue-positions": {
+    "role": "hue",
+    "displayName": "Holdings Mint",
+    "canonical": "oklch(87% 0.151 169)",
+    "tonalRamp": [
+     "#001405",
+     "#00341A",
+     "#005833",
+     "#007A52",
+     "#009E72",
+     "#00C295",
+     "#74E2BC",
+     "#B7FFE5"
+    ]
+   },
+   "hue-perf": {
+    "role": "hue",
+    "displayName": "Perf Cyan",
+    "canonical": "oklch(82% 0.121 214)",
+    "tonalRamp": [
+     "#00101C",
+     "#002E40",
+     "#004F67",
+     "#00718A",
+     "#0094AE",
+     "#2AB8D1",
+     "#7DD9ED",
+     "#BBFBFF"
+    ]
+   },
+   "hue-income": {
+    "role": "hue",
+    "displayName": "Income Lime",
+    "canonical": "oklch(89% 0.201 129)",
+    "tonalRamp": [
+     "#001100",
+     "#072F00",
+     "#1A5100",
+     "#397300",
+     "#5A9700",
+     "#7CBB00",
+     "#A9DC6B",
+     "#D7FEAE"
+    ]
+   },
+   "hue-cost": {
+    "role": "hue",
+    "displayName": "Cost Green",
+    "canonical": "oklch(85% 0.243 143)",
+    "tonalRamp": [
+     "#001500",
+     "#003600",
+     "#005B00",
+     "#007E00",
+     "#00A300",
+     "#0FC71E",
+     "#77E773",
+     "#B8FFB3"
+    ]
+   },
+   "hue-tax": {
+    "role": "hue",
+    "displayName": "Tax Ember-Red",
+    "canonical": "oklch(70% 0.167 35)",
+    "tonalRamp": [
+     "#260000",
+     "#530000",
+     "#830000",
+     "#AB2E09",
+     "#D35435",
+     "#FA7A5A",
+     "#FFAA90",
+     "#FFD9C5"
+    ]
+   },
+   "hue-trades": {
+    "role": "hue",
+    "displayName": "Trading Gold",
+    "canonical": "oklch(84% 0.14 85)",
+    "tonalRamp": [
+     "#190600",
+     "#3C1D00",
+     "#623800",
+     "#855800",
+     "#A87A00",
+     "#CC9D27",
+     "#E9C475",
+     "#FFEBB4"
+    ]
+   },
+   "hue-data": {
+    "role": "hue",
+    "displayName": "Data Magenta",
+    "canonical": "oklch(69% 0.228 342)",
+    "tonalRamp": [
+     "#270019",
+     "#53003B",
+     "#840061",
+     "#AD0084",
+     "#D531A7",
+     "#FC5ECB",
+     "#FF98E9",
+     "#FFCDFF"
+    ]
+   }
   },
-  "components": [
-    {
-      "name": "Panel",
-      "kind": "card",
-      "refersTo": "panel",
-      "description": "The resting card for every content block; title + provenance line on top.",
-      "html": "<section class=\"ds-panel\"><div class=\"ds-shead\"><h2>Net assets</h2><span class=\"ds-src\">from nav-series</span></div><div class=\"ds-big\">$248,912.44</div></section>",
-      "css": ".ds-panel{background:var(--panel,#2C2820);border:1px solid var(--edge,#3F3A30);border-radius:8px;padding:16px 18px;box-shadow:0 1px 3px var(--cast,rgba(0,0,0,.5));font-family:'IBM Plex Sans',sans-serif;color:var(--text-1,#EDE6D7)}.ds-shead{display:flex;align-items:baseline;gap:12px;margin:0 0 12px}.ds-shead h2{margin:0;font-family:'Barlow Semi Condensed',sans-serif;font-size:1.06rem;font-weight:600;letter-spacing:-.01em}.ds-src{font-size:.82rem;color:var(--text-2,#A89E8B);font-weight:500}.ds-big{font-size:1.72rem;line-height:1.1;letter-spacing:-.02em;font-variant-numeric:lining-nums tabular-nums}"
-    },
-    {
-      "name": "Lead panel",
-      "kind": "card",
-      "refersTo": "panel",
-      "description": "The one anchor card per view: hue lip, hue wash, hue head.",
-      "html": "<section class=\"ds-panel ds-lead\"><div class=\"ds-shead\"><h2>Allocation</h2><span class=\"ds-src\">from allocation</span></div><div class=\"ds-big\">42.6% equities</div></section>",
-      "css": ".ds-panel{background:var(--panel,#2C2820);border:1px solid var(--edge,#3F3A30);border-radius:8px;padding:16px 18px;font-family:'IBM Plex Sans',sans-serif;color:var(--text-1,#EDE6D7)}.ds-shead{display:flex;align-items:baseline;gap:12px;margin:0 0 12px}.ds-shead h2{margin:0;font-family:'Barlow Semi Condensed',sans-serif;font-size:1.06rem;font-weight:600}.ds-src{font-size:.82rem;color:var(--text-2,#A89E8B)}.ds-big{font-size:1.72rem;line-height:1.1}.ds-lead{border-left:4px solid var(--hue,#5289F4);background:color-mix(in srgb, var(--hue,#5289F4) 8%, var(--panel,#2C2820))}.ds-lead .ds-shead h2{color:var(--hue,#5289F4)}"
-    },
-    {
-      "name": "Select tile",
-      "kind": "input",
-      "refersTo": "select-tile",
-      "description": "Every dropdown: a raised tile with a self-drawn chevron; dips a half-step on hover, gives depth back on press.",
-      "html": "<select class=\"ds-select\"><option>All periods</option><option>YTD</option></select>",
-      "css": ".ds-select{appearance:none;-webkit-appearance:none;font-family:'IBM Plex Sans',sans-serif;font-size:1rem;color:var(--text-1,#EDE6D7);background-color:var(--raise,#474035);border:1px solid transparent;height:36px;border-radius:8px;padding:0 24px 0 10px;cursor:pointer;box-shadow:0 0 0 1px var(--cast,rgba(0,0,0,.5)),0 3px 8px -3px var(--cast,rgba(0,0,0,.5)),inset 0 1px 0 var(--rule,rgba(255,255,255,.07));background-image:url('data:image/svg+xml;utf8,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22m6 9 6 6 6-6%22/%3E%3C/svg%22%3E');background-repeat:no-repeat;background-position:right 7px center;background-size:14px;-webkit-mask-image:none}.ds-select:hover{background-color:var(--hov,#302C22);box-shadow:0 0 0 1px var(--cast,rgba(0,0,0,.5)),0 5px 12px -4px var(--cast,rgba(0,0,0,.5)),inset 0 1px 0 var(--rule,rgba(255,255,255,.07))}.ds-select:focus-visible{outline:2px solid var(--accent,#3FC7B8);outline-offset:2px}"
-    },
-    {
-      "name": "Icon button",
-      "kind": "button",
-      "refersTo": "icon-button",
-      "description": "36px control tile used by the theme and text-size toggles.",
-      "html": "<button class=\"ds-icobtn\"><svg viewBox=\"0 0 24 24\" width=\"17\" height=\"17\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l1.41-1.41\"/></svg></button>",
-      "css": ".ds-icobtn{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;padding:0;border:1px solid transparent;border-radius:8px;background-color:var(--raise,#474035);color:var(--text-1,#EDE6D7);cursor:pointer;box-shadow:0 0 0 1px var(--cast,rgba(0,0,0,.5)),0 3px 8px -3px var(--cast,rgba(0,0,0,.5)),inset 0 1px 0 var(--rule,rgba(255,255,255,.07))}.ds-icobtn:hover{background-color:var(--hov,#302C22);box-shadow:0 0 0 1px var(--cast,rgba(0,0,0,.5)),0 5px 12px -4px var(--cast,rgba(0,0,0,.5)),inset 0 1px 0 var(--rule,rgba(255,255,255,.07))}.ds-icobtn:active{background-color:var(--cut,#12100A)}.ds-icobtn:focus-visible{outline:2px solid var(--accent,#3FC7B8);outline-offset:2px}"
-    },
-    {
-      "name": "Control button",
-      "kind": "button",
-      "refersTo": "button",
-      "description": "The control family's button: the select's tile at 36px/8px, Plex 550. Intent members (primary, danger) wear a 16% hue wash over the panel with hue ink — intent is a tint, not a slab.",
-      "html": "<button class=\"ds-btn\">Delete</button>",
-      "css": ".ds-btn{height:36px;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:0 14px;border:0;border-radius:8px;cursor:pointer;font-family:'IBM Plex Sans',sans-serif;font-size:.88rem;font-weight:550;background-color:var(--raise,#474035);color:var(--text-1,#EDE6D7);box-shadow:0 0 0 1px var(--cast,rgba(0,0,0,.5)),0 3px 8px -3px var(--cast,rgba(0,0,0,.5)),inset 0 1px 0 var(--rule,rgba(255,255,255,.07))}.ds-btn:hover{background-color:var(--hov,#302C22);box-shadow:0 0 0 1px var(--cast,rgba(0,0,0,.5)),0 5px 12px -4px var(--cast,rgba(0,0,0,.5)),inset 0 1px 0 var(--rule,rgba(255,255,255,.07))}.ds-btn:active{background-color:var(--cut,#12100A);box-shadow:none;transform:translateY(1px)}"
-    },
-    {
-      "name": "Rail item (selected)",
-      "kind": "nav",
-      "refersTo": "nav-item",
-      "description": "Rainbow-rail destination; 32% hue wash plus hue ink beats the 26% hover wash.",
-      "html": "<nav class=\"ds-rail\"><a class=\"ds-nav-sel\" href=\"#\"><svg viewBox=\"0 0 24 24\" width=\"17\" height=\"17\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\"><path d=\"M16 7h6v6M22 7l-8.5 8.5-5-5L2 17\"/></svg>Performance</a></nav>",
-      "css": ".ds-rail{background:var(--groove,#211D16);padding:10px 8px;display:inline-block}.ds-nav-sel{display:flex;align-items:center;gap:9px;font-family:'IBM Plex Sans',sans-serif;font-size:.94rem;font-weight:650;color:var(--hue,#52D9F4);background:color-mix(in srgb, var(--hue,#52D9F4) 32%, transparent);border-radius:8px;padding:9px 12px;text-decoration:none}.ds-nav-sel:hover{background:color-mix(in srgb, var(--hue,#52D9F4) 38%, transparent)}.ds-nav-sel svg{opacity:1}.ds-nav-sel:focus-visible{outline:2px solid var(--accent,#3FC7B8);outline-offset:2px}"
-    },
-    {
-      "name": "State flag (bad)",
-      "kind": "chip",
-      "refersTo": "flag-bad",
-      "description": "Tinted micro-caps, no border. Swap fill/color for ok and warn.",
-      "html": "<span class=\"ds-flag ds-flag-bad\">failed</span>",
-      "css": ".ds-flag{display:inline-flex;align-items:center;height:20px;padding:0 6px;border-radius:5px;font-family:'IBM Plex Sans',sans-serif;font-size:.78rem;font-weight:650;letter-spacing:.02em;text-transform:uppercase;line-height:1}.ds-flag-bad{background:var(--fill-bad,rgba(242,139,130,.14));color:var(--bad,#F28B82)}"
-    },
-    {
-      "name": "Measure bar cell",
-      "kind": "custom",
-      "refersTo": "bar",
-      "description": "7px accent bar normalized to the column max over a well; short goes coral.",
-      "html": "<div class=\"ds-barwrap\"><span class=\"ds-bar\" style=\"width:62%\"></span></div>",
-      "css": ".ds-barwrap{display:block;background:var(--inset,#1A1710);border-radius:2px;width:180px}.ds-bar{display:block;height:7px;background:var(--accent,#3FC7B8);border-radius:2px;min-width:2px}.ds-bar.short{background:var(--bad,#F28B82)}"
-    },
-    {
-      "name": "Shimmer slab",
-      "kind": "custom",
-      "refersTo": "slab",
-      "description": "The one funnel band: hue\u2192gold gradient, ~30fps light pass, dashed landing ring on drag-over.",
-      "html": "<a class=\"ds-slab\"><span class=\"ds-slab-t\">Drop IBKR Activity Statement CSVs<span class=\"ds-slab-s\">One import = one account family, parsed in a single local session.</span></span><span class=\"ds-slab-go\">Choose CSVs</span></a>",
-      "css": ".ds-slab{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:18px;border-radius:14px;padding:20px 24px;position:relative;overflow:hidden;background:linear-gradient(100deg, var(--hue,#F452C3), color-mix(in srgb, var(--hue,#F452C3) 55%, #F4C352));box-shadow:0 0 0 1px color-mix(in srgb, var(--hue,#F452C3) 55%, black),0 12px 30px -10px color-mix(in srgb, var(--hue,#F452C3) 65%, transparent);color:#181410;cursor:pointer;text-decoration:none;font-family:'IBM Plex Sans',sans-serif}.ds-slab::after{content:\"\";position:absolute;top:0;bottom:0;width:42%;left:-60%;background:linear-gradient(105deg, transparent, rgba(255,255,255,.25), transparent);animation:ds-slab-sweep 3.4s steps(56, end) infinite}@keyframes ds-slab-sweep{0%{transform:translateX(0)}55%,100%{transform:translateX(452.4%)}}@media (prefers-reduced-motion: reduce){.ds-slab::after{display:none}}.ds-slab-t{font-family:'Barlow Semi Condensed',sans-serif;font-weight:700;font-size:1.3rem;letter-spacing:.015em}.ds-slab-s{display:block;font-family:'IBM Plex Sans',sans-serif;font-weight:400;font-size:.84rem;opacity:.75;margin-top:2px}.ds-slab-go{flex:none;display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border-radius:9px;background:rgba(24,20,16,.16);font-weight:650;font-size:.92rem}"
-    }
+  "typographyMeta": {
+   "display": {
+    "displayName": "Ledger figure",
+    "purpose": "Hero stat per card; light weight at large size; lining tabular."
+   },
+   "headline": {
+    "displayName": "Page caption",
+    "purpose": "View name in the header, worn in the destination hue."
+   },
+   "title": {
+    "displayName": "Brass plate",
+    "purpose": "Card/section heads in Barlow Semi Condensed."
+   },
+   "body": {
+    "displayName": "Clerk",
+    "purpose": "Prose, notes, table cells (0.9rem)."
+   },
+   "label": {
+    "displayName": "Header plate",
+    "purpose": "Table headers: Barlow uppercase +0.05em."
+   }
+  },
+  "shadows": [
+   {
+    "name": "tile",
+    "value": "0 0 0 1px var(--cast), 0 3px 8px -3px var(--cast), inset 0 1px 0 var(--rule)",
+    "purpose": "Resting recipe for raised controls (rim, cast, catch-lip)."
+   },
+   {
+    "name": "tile-hi",
+    "value": "0 0 0 1px var(--cast), 0 5px 12px -4px var(--cast), inset 0 1px 0 var(--rule)",
+    "purpose": "Hover lift of the same recipe."
+   },
+   {
+    "name": "panel-cast",
+    "value": "0 1px 3px var(--cast)",
+    "purpose": "Card resting on the ground."
+   },
+   {
+    "name": "slab-glow",
+    "value": "0 0 0 1px color-mix(in srgb, hue 55%, black), 0 12px 30px -10px color-mix(in srgb, hue 65%, transparent)",
+    "purpose": "The only colored shadow; funnel slab only."
+   }
   ],
-  "narrative": {
-    "northStar": "The Hearth Ledger",
-    "overview": "Tapehouse is the accounting desk set by the fire. The ground is a warm, near-black sand; panels sit on it like fitted tiles, raised just enough to catch lamplight along their top lip. Light falls from above \u2014 a select is a tile lifted out of the surface, never a hole pressed into it, and pressing one pushes it back down flush with the material. Every destination owns one bright section hue inherited from the rainbow rail; a screen wears exactly one hue. Depth is a physical vocabulary: groove, well, cut, raised tile, catch-lip. Nothing floats that hasn't earned it.",
-    "keyCharacteristics": [
-      "Warm sand ground with cool teal lamplight accent; two named editions \u2014 Hearth (dark, default) and Sand (light).",
-      "One destination hue per screen, inherited via [data-v] from the rail.",
-      "Carved depth: everything is the same material, worked to different heights.",
-      "Barlow Semi Condensed labels above IBM Plex Sans figures; all numerals lining tabular.",
-      "One loud thing is allowed: the shimmer slab, and only at a funnel moment."
-    ],
-    "rules": [
-      {
-        "name": "The One Room One Hue Rule",
-        "body": "A screen carries exactly one destination hue, inherited from the rail's [data-v] context. Hues never mix inside one view.",
-        "section": "colors"
-      },
-      {
-        "name": "The State Is A Tint Rule",
-        "body": "A state flag is tinted micro-caps with no border; a border would make it read as a field name, and no state is a field name.",
-        "section": "colors"
-      },
-      {
-        "name": "The Fetched Figure Rule",
-        "body": "A posted figure wears no badge. A fetched figure is dashed-outlined in the accent and names its source \u2014 and never sums into a posted total.",
-        "section": "colors"
-      },
-      {
-        "name": "The Tabular Truth Rule",
-        "body": "Every numeral everywhere is lining tabular. Columns must stack without jitter; no figures render old-style or proportional.",
-        "section": "typography"
-      },
-      {
-        "name": "The Label Face Rule",
-        "body": "Barlow never runs in body copy; Plex never sets uppercase micro-labels. The two faces never swap jobs.",
-        "section": "typography"
-      },
-      {
-        "name": "The Carved Not Drawn Rule",
-        "body": "Depth comes from the five-step ground-to-cut scale and the tile recipe. Never invent a new shadow; pick the step.",
-        "section": "elevation"
-      },
-      {
-        "name": "The Press Gives Back Rule",
-        "body": "Every raised control has a pressed state that returns it to the material (--cut). Elevation is a promise you can cancel.",
-        "section": "elevation"
-      }
-    ],
-    "dos": [
-      "Do inherit the destination hue via [data-v]; set it once at the page or rail-item level and let caption, lead card, and slab pick it up.",
-      "Do reuse the tile recipe (--tile) for any new control, and give it a press in the cut color.",
-      "Do keep both editions working off the same rules: theme-dependent values are token swaps on html[data-theme], never duplicated selectors.",
-      "Do wear the derived --ink for hue-colored text in the Sand edition; washes may keep the vivid hue.",
-      "Do test anything new against: light/dark/system, regular/large scale, <=960px top mode, and print.",
-      "Do honor prefers-reduced-motion: the sweep is the only ambient motion and it must die quietly."
-    ],
-    "donts": [
-      "Don't invent a shadow; there are exactly three (tile, panel cast, slab glow).",
-      "Don't use coral for anything but error/failure \u2014 never as a brand accent or a default tag.",
-      "Don't border state flags, and never mix two destination hues in one view.",
-      "Don't press controls into the surface (no inset shadows as the resting state); controls ride raised.",
-      "Don't add a CDN font, icon script, or external asset of any kind; every byte ships from the single binary.",
-      "Don't round-trip a number that reaches the page through a float \u2014 display values keep exact decimals."
-    ]
+  "motion": [
+   {
+    "name": "slab-sweep",
+    "value": "3.4s steps(56, end) infinite (transform-only, ~30fps)",
+    "purpose": "Light pass on the shimmer slab; display:none under prefers-reduced-motion."
+   },
+   {
+    "name": "press-return",
+    "value": "instant background swap to var(--cut)",
+    "purpose": "Pressed controls give their elevation back; no transition needed."
+   }
+  ],
+  "breakpoints": [
+   {
+    "name": "top-mode",
+    "value": "960px"
+   },
+   {
+    "name": "data-stack",
+    "value": "900px"
+   }
+  ]
+ },
+ "components": [
+  {
+   "name": "Panel",
+   "kind": "card",
+   "refersTo": "panel",
+   "description": "The resting card for every content block; floats on a plain black pool; title + provenance line on top.",
+   "html": "<section class=\"ds-panel\"><div class=\"ds-shead\"><h2>Net assets</h2><span class=\"ds-src\">from nav-series</span></div><div class=\"ds-big\">$248,912.44</div></section>",
+   "css": ".ds-panel{background:var(--panel,#2C2820);border:1px solid var(--edge,#3F3A30);border-radius:8px;padding:16px 18px;box-shadow:0 14px 24px -12px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.07);font-family:'IBM Plex Sans',sans-serif;color:var(--text-1,#EDE6D7)}.ds-shead{display:flex;align-items:baseline;gap:12px;margin:0 0 12px}.ds-shead h2{margin:0;font-family:'Barlow Semi Condensed',sans-serif;font-size:1.06rem;font-weight:600;letter-spacing:-.01em}.ds-src{font-size:.82rem;color:var(--text-2,#A89E8B);font-weight:500}.ds-big{font-size:1.72rem;line-height:1.1;letter-spacing:-.02em;font-variant-numeric:lining-nums tabular-nums}"
+  },
+  {
+   "name": "Lead panel",
+   "kind": "card",
+   "refersTo": "panel",
+   "description": "The one anchor card per view: hue lip, hue wash, hue head, and the hue bleeds into its pool shadow.",
+   "html": "<section class=\"ds-panel ds-lead\"><div class=\"ds-shead\"><h2>Allocation</h2><span class=\"ds-src\">from allocation</span></div><div class=\"ds-big\">42.6% equities</div></section>",
+   "css": ".ds-panel{background:var(--panel,#2C2820);border:1px solid var(--edge,#3F3A30);border-radius:8px;padding:16px 18px;font-family:'IBM Plex Sans',sans-serif;color:var(--text-1,#EDE6D7)}.ds-shead{display:flex;align-items:baseline;gap:12px;margin:0 0 12px}.ds-shead h2{margin:0;font-family:'Barlow Semi Condensed',sans-serif;font-size:1.06rem;font-weight:600}.ds-src{font-size:.82rem;color:var(--text-2,#A89E8B)}.ds-big{font-size:1.72rem;line-height:1.1}.ds-lead{border-left:4px solid var(--hue,#5289F4);background:color-mix(in srgb, var(--hue,#5289F4) 8%, var(--panel,#2C2820))}.ds-lead .ds-shead h2{color:var(--hue,#5289F4)}"
+  },
+  {
+   "name": "Select tile",
+   "kind": "input",
+   "refersTo": "select-tile",
+   "description": "Every dropdown: a raised tile with a self-drawn chevron; dips a half-step on hover, gives depth back on press.",
+   "html": "<select class=\"ds-select\"><option>All periods</option><option>YTD</option></select>",
+   "css": ".ds-select{appearance:none;-webkit-appearance:none;font-family:'IBM Plex Sans',sans-serif;font-size:1rem;color:var(--text-1,#EDE6D7);background-color:var(--raise,#474035);border:1px solid transparent;height:36px;border-radius:8px;padding:0 24px 0 10px;cursor:pointer;box-shadow:0 0 0 1px var(--cast,rgba(0,0,0,.5)),0 3px 8px -3px var(--cast,rgba(0,0,0,.5)),inset 0 1px 0 var(--rule,rgba(255,255,255,.07));background-image:url('data:image/svg+xml;utf8,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22m6 9 6 6 6-6%22/%3E%3C/svg%22%3E');background-repeat:no-repeat;background-position:right 7px center;background-size:14px;-webkit-mask-image:none}.ds-select:hover{background-color:var(--hov,#302C22);box-shadow:0 0 0 1px var(--cast,rgba(0,0,0,.5)),0 5px 12px -4px var(--cast,rgba(0,0,0,.5)),inset 0 1px 0 var(--rule,rgba(255,255,255,.07))}.ds-select:focus-visible{outline:2px solid var(--accent,#3FC7B8);outline-offset:2px}"
+  },
+  {
+   "name": "Icon button",
+   "kind": "button",
+   "refersTo": "icon-button",
+   "description": "36px control tile used by the theme and text-size toggles.",
+   "html": "<button class=\"ds-icobtn\"><svg viewBox=\"0 0 24 24\" width=\"17\" height=\"17\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l1.41-1.41\"/></svg></button>",
+   "css": ".ds-icobtn{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;padding:0;border:1px solid transparent;border-radius:8px;background-color:var(--raise,#474035);color:var(--text-1,#EDE6D7);cursor:pointer;box-shadow:0 0 0 1px var(--cast,rgba(0,0,0,.5)),0 3px 8px -3px var(--cast,rgba(0,0,0,.5)),inset 0 1px 0 var(--rule,rgba(255,255,255,.07))}.ds-icobtn:hover{background-color:var(--hov,#302C22);box-shadow:0 0 0 1px var(--cast,rgba(0,0,0,.5)),0 5px 12px -4px var(--cast,rgba(0,0,0,.5)),inset 0 1px 0 var(--rule,rgba(255,255,255,.07))}.ds-icobtn:active{background-color:var(--cut,#12100A)}.ds-icobtn:focus-visible{outline:2px solid var(--accent,#3FC7B8);outline-offset:2px}"
+  },
+  {
+   "name": "Control button",
+   "kind": "button",
+   "refersTo": "button",
+   "description": "The control family's button: the select's tile at 36px/8px, Plex 550. Intent members (primary, danger) wear a 16% hue wash over the panel with hue ink — intent is a tint, not a slab.",
+   "html": "<button class=\"ds-btn\">Delete</button>",
+   "css": ".ds-btn{height:36px;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:0 14px;border:0;border-radius:8px;cursor:pointer;font-family:'IBM Plex Sans',sans-serif;font-size:.88rem;font-weight:550;background-color:var(--raise,#474035);color:var(--text-1,#EDE6D7);box-shadow:0 0 0 1px var(--cast,rgba(0,0,0,.5)),0 3px 8px -3px var(--cast,rgba(0,0,0,.5)),inset 0 1px 0 var(--rule,rgba(255,255,255,.07))}.ds-btn:hover{background-color:var(--hov,#302C22);box-shadow:0 0 0 1px var(--cast,rgba(0,0,0,.5)),0 5px 12px -4px var(--cast,rgba(0,0,0,.5)),inset 0 1px 0 var(--rule,rgba(255,255,255,.07))}.ds-btn:active{background-color:var(--cut,#12100A);box-shadow:none;transform:translateY(1px)}"
+  },
+  {
+   "name": "Rail item (selected)",
+   "kind": "nav",
+   "refersTo": "nav-item",
+   "description": "Rainbow-rail destination; the hue rides a glowing full-height stripe flush to the entry's left edge; the face stays neutral (selected: raise + weight 650).",
+   "html": "<nav class=\"ds-rail\"><a class=\"ds-nav-sel\" href=\"#\"><svg viewBox=\"0 0 24 24\" width=\"17\" height=\"17\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\"><path d=\"M16 7h6v6M22 7l-8.5 8.5-5-5L2 17\"/></svg>Performance</a></nav>",
+   "css": ".ds-rail{background:var(--groove,#211D16);padding:10px 8px;display:inline-block}.ds-nav-sel::before{content:'';position:absolute;left:0;top:0;bottom:0;width:5px;border-radius:8px 0 0 8px;background:var(--hue,#52D9F4);box-shadow:0 0 12px 2px color-mix(in srgb, var(--hue,#52D9F4) 65%, transparent)}.ds-nav-sel{position:relative;display:flex;align-items:center;gap:9px;font-family:'IBM Plex Sans',sans-serif;font-size:.94rem;font-weight:650;color:var(--text-1,#EDE6D7);background:var(--raise,#474035);border-radius:8px;padding:9px 12px;text-decoration:none}.ds-nav-sel:hover{background:color-mix(in srgb, var(--hue,#52D9F4) 38%, transparent)}.ds-nav-sel svg{opacity:1}.ds-nav-sel:focus-visible{outline:2px solid var(--accent,#3FC7B8);outline-offset:2px}"
+  },
+  {
+   "name": "State flag (bad)",
+   "kind": "chip",
+   "refersTo": "flag-bad",
+   "description": "Tinted micro-caps, no border. Swap fill/color for ok and warn.",
+   "html": "<span class=\"ds-flag ds-flag-bad\">failed</span>",
+   "css": ".ds-flag{display:inline-flex;align-items:center;height:20px;padding:0 6px;border-radius:5px;font-family:'IBM Plex Sans',sans-serif;font-size:.78rem;font-weight:650;letter-spacing:.02em;text-transform:uppercase;line-height:1}.ds-flag-bad{background:var(--fill-bad,rgba(242,139,130,.14));color:var(--bad,#F28B82)}"
+  },
+  {
+   "name": "Measure bar cell",
+   "kind": "custom",
+   "refersTo": "bar",
+   "description": "7px accent bar normalized to the column max over a well; short goes coral.",
+   "html": "<div class=\"ds-barwrap\"><span class=\"ds-bar\" style=\"width:62%\"></span></div>",
+   "css": ".ds-barwrap{display:block;background:var(--inset,#1A1710);border-radius:2px;width:180px}.ds-bar{display:block;height:7px;background:var(--accent,#3FC7B8);border-radius:2px;min-width:2px}.ds-bar.short{background:var(--bad,#F28B82)}"
+  },
+  {
+   "name": "Shimmer slab",
+   "kind": "custom",
+   "refersTo": "slab",
+   "description": "The one funnel band: hue→gold gradient, ~30fps light pass, dashed landing ring on drag-over.",
+   "html": "<a class=\"ds-slab\"><span class=\"ds-slab-t\">Drop IBKR Activity Statement CSVs<span class=\"ds-slab-s\">One import = one account family, parsed in a single local session.</span></span><span class=\"ds-slab-go\">Choose CSVs</span></a>",
+   "css": ".ds-slab{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:18px;border-radius:14px;padding:20px 24px;position:relative;overflow:hidden;background:linear-gradient(100deg, var(--hue,#F452C3), color-mix(in srgb, var(--hue,#F452C3) 55%, #F4C352));box-shadow:0 0 0 1px color-mix(in srgb, var(--hue,#F452C3) 55%, black),0 12px 30px -10px color-mix(in srgb, var(--hue,#F452C3) 65%, transparent);color:#181410;cursor:pointer;text-decoration:none;font-family:'IBM Plex Sans',sans-serif}.ds-slab::after{content:\"\";position:absolute;top:0;bottom:0;width:42%;left:-60%;background:linear-gradient(105deg, transparent, rgba(255,255,255,.25), transparent);animation:ds-slab-sweep 3.4s steps(56, end) infinite}@keyframes ds-slab-sweep{0%{transform:translateX(0)}55%,100%{transform:translateX(452.4%)}}@media (prefers-reduced-motion: reduce){.ds-slab::after{display:none}}.ds-slab-t{font-family:'Barlow Semi Condensed',sans-serif;font-weight:700;font-size:1.3rem;letter-spacing:.015em}.ds-slab-s{display:block;font-family:'IBM Plex Sans',sans-serif;font-weight:400;font-size:.84rem;opacity:.75;margin-top:2px}.ds-slab-go{flex:none;display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border-radius:9px;background:rgba(24,20,16,.16);font-weight:650;font-size:.92rem}"
   }
+ ],
+ "narrative": {
+  "northStar": "The Hearth Ledger",
+  "overview": "Tapehouse is the accounting desk set by the fire. The ground is a warm, near-black sand; panels sit on it like fitted tiles, raised just enough to catch lamplight along their top lip. Light falls from above — a select is a tile lifted out of the surface, never a hole pressed into it, and pressing one pushes it back down flush with the material. Every destination owns one bright section hue inherited from the rainbow rail; a screen wears exactly one hue. Depth is a physical vocabulary: groove, well, cut, raised tile, catch-lip. Nothing floats that hasn't earned it.",
+  "keyCharacteristics": [
+   "Warm sand ground with cool teal lamplight accent; two named editions — Hearth (dark, default) and Sand (light).",
+   "One destination hue per screen, inherited via [data-v] from the rail.",
+   "Carved depth: everything is the same material, worked to different heights.",
+   "Barlow Semi Condensed labels above IBM Plex Sans figures; all numerals lining tabular.",
+   "One loud thing is allowed: the shimmer slab, and only at a funnel moment."
+  ],
+  "rules": [
+   {
+    "name": "The One Room One Hue Rule",
+    "body": "A screen carries exactly one destination hue, inherited from the rail's [data-v] context. Hues never mix inside one view.",
+    "section": "colors"
+   },
+   {
+    "name": "The State Is A Tint Rule",
+    "body": "A state flag is tinted micro-caps with no border; a border would make it read as a field name, and no state is a field name.",
+    "section": "colors"
+   },
+   {
+    "name": "The Fetched Figure Rule",
+    "body": "A posted figure wears no badge. A fetched figure is dashed-outlined in the accent and names its source — and never sums into a posted total.",
+    "section": "colors"
+   },
+   {
+    "name": "The Tabular Truth Rule",
+    "body": "Every numeral everywhere is lining tabular. Columns must stack without jitter; no figures render old-style or proportional.",
+    "section": "typography"
+   },
+   {
+    "name": "The Label Face Rule",
+    "body": "Barlow never runs in body copy; Plex never sets uppercase micro-labels. The two faces never swap jobs.",
+    "section": "typography"
+   },
+   {
+    "name": "The Carved Not Drawn Rule",
+    "body": "Depth comes from the five-step ground-to-cut scale and the tile recipe. Never invent a new shadow; pick the step.",
+    "section": "elevation"
+   },
+   {
+    "name": "The Press Gives Back Rule",
+    "body": "Every raised control has a pressed state that returns it to the material (--cut). Elevation is a promise you can cancel.",
+    "section": "elevation"
+   }
+  ],
+  "dos": [
+   "Do inherit the destination hue via [data-v]; set it once at the page or rail-item level and let caption, lead card, and slab pick it up.",
+   "Do reuse the tile recipe (--tile) for any new control, and give it a press in the cut color.",
+   "Do keep both editions working off the same rules: theme-dependent values are token swaps on html[data-theme], never duplicated selectors.",
+   "Do wear the derived --ink for hue-colored text in the Sand edition; washes may keep the vivid hue.",
+   "Do test anything new against: light/dark/system, regular/large scale, <=960px top mode, and print.",
+   "Do honor prefers-reduced-motion: the sweep is the only ambient motion and it must die quietly."
+  ],
+  "donts": [
+   "Don't invent a shadow; there are exactly three (tile, panel pool with the view-hue bleed, slab glow).",
+   "Don't use coral for anything but error/failure — never as a brand accent or a default tag.",
+   "Don't border state flags, and never mix two destination hues in one view.",
+   "Don't press controls into the surface (no inset shadows as the resting state); controls ride raised.",
+   "Don't add a CDN font, icon script, or external asset of any kind; every byte ships from the single binary.",
+   "Don't round-trip a number that reaches the page through a float — display values keep exact decimals."
+  ]
+ }
 }
