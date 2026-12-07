@@ -113,3 +113,49 @@ func keyStr(v json.RawMessage) string {
 	s := string(v)
 	return strings.Trim(s, `"`)
 }
+
+type SeriesPoint struct {
+	Grain      string          `json:"grain"`
+	PeriodFrom string          `json:"period_from"`
+	PeriodTo   string          `json:"period_to"`
+	Rec        json.RawMessage `json:"rec"`
+}
+
+// Series returns chart points for one account space, newest job winning
+// per (grain, period). Consolidated rows win outright over per-account
+// ones: mixing U-account CSV rows and 'all' pull rows would double-count
+// a period (re-key per record is the upstream fix, plan step 90).
+func (s *Store) Series(account, target string) (string, []SeriesPoint, error) {
+	used := account
+	if used == "" || used == "all" {
+		used = "all"
+	} else {
+		var one int
+		err := s.db.QueryRow(`SELECT 1 FROM series WHERE account='all' AND
+		  target=? LIMIT 1`, target).Scan(&one)
+		if err == nil {
+			used = "all"
+		}
+	}
+	rows, err := s.db.Query(`SELECT grain, period_from, period_to, rec
+	  FROM series s WHERE account=? AND target=? AND NOT EXISTS (
+	    SELECT 1 FROM series x WHERE x.account=s.account AND
+	      x.target=s.target AND x.grain=s.grain AND
+	      x.period_from=s.period_from AND x.job_id > s.job_id)
+	  ORDER BY grain, period_from`, used, target)
+	if err != nil {
+		return used, nil, err
+	}
+	defer rows.Close()
+	pts := []SeriesPoint{}
+	for rows.Next() {
+		var p SeriesPoint
+		var rec string
+		if err := rows.Scan(&p.Grain, &p.PeriodFrom, &p.PeriodTo, &rec); err != nil {
+			return used, nil, err
+		}
+		p.Rec = json.RawMessage(rec)
+		pts = append(pts, p)
+	}
+	return used, pts, rows.Err()
+}
