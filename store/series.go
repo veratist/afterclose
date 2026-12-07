@@ -122,18 +122,19 @@ type SeriesPoint struct {
 }
 
 // Series returns chart points for one account space, newest job winning
-// per (grain, period). Consolidated rows win outright over per-account
-// ones: mixing U-account CSV rows and 'all' pull rows would double-count
-// a period (re-key per record is the upstream fix, plan step 90).
+// per (grain, period). The account's own rows win; the consolidated 'all'
+// space is the fallback only when the account has none. One space per
+// read, never a mix: combining U-account rows and 'all' pull rows would
+// double-count a period (re-key per record is the upstream fix, step 90).
 func (s *Store) Series(account, target string) (string, []SeriesPoint, error) {
 	used := account
 	if used == "" || used == "all" {
 		used = "all"
 	} else {
 		var one int
-		err := s.db.QueryRow(`SELECT 1 FROM series WHERE account='all' AND
-		  target=? LIMIT 1`, target).Scan(&one)
-		if err == nil {
+		err := s.db.QueryRow(`SELECT 1 FROM series WHERE account=? AND
+		  target=? LIMIT 1`, account, target).Scan(&one)
+		if err != nil {
 			used = "all"
 		}
 	}

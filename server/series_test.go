@@ -98,26 +98,20 @@ func TestSeriesEndpoint(t *testing.T) {
 	if len(inc) != 2 {
 		t.Errorf("income points %d, want 2018+flex year", len(inc))
 	}
-	// Per-account import must not mix: consolidated wins outright.
+	// The account's own space wins for its charts: job 4's auto-detected
+	// U88611452 rows are used, never the consolidated 'all'.
 	postAcct(t, srv, "", csv) // auto-detects U88611452
-	_, used, _ = getSeries(t, srv, "/api/series/nav-series?account=U88611452")
-	if used != "all" {
-		t.Errorf("account_used %s, want 'all'", used)
-	}
-	// Drop every consolidated nav job -> falls back to the account
-	// space. Job 3 counts too: v0.4.1 dates the Flex XML NAV blocks.
-	if err := st.DeleteJob(1); err != nil {
-		t.Fatal(err)
-	}
-	if err := st.DeleteJob(2); err != nil {
-		t.Fatal(err)
-	}
-	if err := st.DeleteJob(3); err != nil {
-		t.Fatal(err)
-	}
 	_, used, pts = getSeries(t, srv, "/api/series/nav-series?account=U88611452")
 	if used != "U88611452" || len(pts) != 1 {
-		t.Errorf("fallback %s %+v", used, pts)
+		t.Errorf("account space %s %+v", used, pts)
+	}
+	// Drop the account's only job -> consolidated 'all' fallback.
+	if err := st.DeleteJob(4); err != nil {
+		t.Fatal(err)
+	}
+	_, used, _ = getSeries(t, srv, "/api/series/nav-series?account=U88611452")
+	if used != "all" {
+		t.Errorf("fallback account_used %s, want 'all'", used)
 	}
 	// Unknown target: 400; empty result: 200 with [].
 	if c, _, _ := getSeries(t, srv, "/api/series/nope"); c != 400 {
