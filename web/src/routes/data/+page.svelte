@@ -5,6 +5,7 @@
 	import Upload from '$lib/Upload.svelte';
 	import Panel from '$lib/Panel.svelte';
 	import Settings from '$lib/Settings.svelte';
+	import FlexSettings from '$lib/FlexSettings.svelte';
 	import Skel from '$lib/Skel.svelte';
 	import Title from '$lib/Title.svelte';
 
@@ -122,6 +123,9 @@
 		</Panel>
 		<Panel title="Analysis settings" src="applied to every import">
 			<Settings />
+		</Panel>
+		<Panel title="Flex reports" src="automatic hourly pull">
+			<FlexSettings />
 		</Panel>
 	</div>
 </div>

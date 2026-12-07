@@ -8,7 +8,7 @@ native/
 dist/
 bin/
 tmp/
-data/
+/data/
 data-dev/
 *.db
 *.db-wal

@@ -29,6 +29,23 @@ export async function jsend(url, method) {
 	return r.json();
 }
 
+// jsend with a JSON body; keeps the r.text() fallback so an error body
+// that isn't valid JSON still surfaces.
+export async function jbody(url, method, body) {
+	const r = await fetch(url, {
+		method,
+		headers: { 'content-type': 'application/json' },
+		body: JSON.stringify(body)
+	});
+	const txt = await r.text();
+	let out = null;
+	try {
+		out = JSON.parse(txt);
+	} catch {}
+	if (!r.ok) throw new Error(out?.err || txt || `${url}: ${r.status}`);
+	return out;
+}
+
 // One human sentence per known failure; the raw error stays in the console.
 export function say(e) {
 	const raw = String(e?.message ?? e);
