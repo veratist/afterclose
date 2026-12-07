@@ -1,0 +1,18 @@
+import { jget } from '$lib/api.js';
+
+// Series points carry rec as TEXT on purpose: JSON.parse would turn the
+// exact decimals into floats before any label could show them. lit()
+// returns the stored numeric literal as a string; num() is geometry.
+export const lit = (rec, key) => {
+	const m = String(rec).match(new RegExp(`"${key}" *: *"?(-?[0-9.]+)"?`));
+	return m ? m[1] : null;
+};
+export const num = (rec, key) => {
+	const s = lit(rec, key);
+	return s == null ? null : parseFloat(s);
+};
+
+export async function series(target, account) {
+	const r = await jget(`/api/series/${target}?account=${encodeURIComponent(account ?? '')}`);
+	return r.points ?? [];
+}

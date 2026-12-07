@@ -10,6 +10,8 @@
 	import { viewOf } from '$lib/views.js';
 	import { money, cell, label, pct, human, checkSentence } from '$lib/fmt.js';
 	import { monthsOf, windowOf, hasDaily, per } from '$lib/period.js';
+	import { series, lit, num } from '$lib/series.js';
+	import { navLine, twrBars, flowTicks, waterfall, cashChart, hbars, hourHist } from '$lib/charts.js';
 
 	const id = page.params.id;
 	let job = $state(null);
@@ -75,6 +77,108 @@
 	};
 	const attrTotal = (attr) =>
 		attr ? ATTR_ORDER.reduce((s, k) => s + (attr.buckets?.[k] ?? 0), 0) : null;
+
+	// --- charts ---
+	// Series points come from /api/series (snapshot store): rec travels as
+	// TEXT, so labels print stored literals (lit) while geometry floats (num).
+	let ser = $state({});
+	$effect(() => {
+		// /api/jobs/{id} nests the meta: the account sits at job.job.account_id.
+		const acct = job?.job?.account_id;
+		if (!acct) return;
+		for (const tg of ['nav-series', 'twr', 'attribution', 'idle-cash'])
+			series(tg, acct).then((p) => (ser = { ...ser, [tg]: p })).catch(() => {});
+	});
+
+	const navPts = $derived(
+		per(ser['nav-series'] ?? [], w)
+			.map((p) => ({
+				x: p.period_to,
+				num: num(p.rec, 'closing_nav'),
+				raw: lit(p.rec, 'closing_nav'),
+				dw: num(p.rec, 'Deposits & Withdrawals')
+			}))
+			.filter((p) => p.num != null)
+	);
+	const twrPts = $derived(
+		per(ser.twr ?? [], w)
+			.map((p) => ({ x: p.period_to, num: num(p.rec, 'twr_stated'), raw: lit(p.rec, 'twr_stated') }))
+			.filter((p) => p.num != null)
+	);
+	const flowPts = $derived(
+		per(ser['nav-series'] ?? [], w)
+			.filter((p) => lit(p.rec, 'Deposits & Withdrawals') != null)
+			.map((p) => ({ x: p.period_to, raw: lit(p.rec, 'Deposits & Withdrawals') }))
+	);
+	const cashPts = $derived(
+		per(ser['idle-cash'] ?? [], w)
+			.map((p) => ({ x: p.period_from, num: num(p.rec, 'annualized_yield'), raw: lit(p.rec, 'annualized_yield') }))
+			.filter((p) => p.num != null)
+	);
+	// Waterfall pairs the newest windowed attribution record with the NAV
+	// record of the same period for honest opening/closing anchors.
+	const wfRows = $derived.by(() => {
+		const a = last(per(ser.attribution ?? [], w));
+		const nv = a && per(ser['nav-series'] ?? [], w).find((p) => p.period_from === a.period_from);
+		if (!nv) return [];
+		const open = num(nv.rec, 'opening_nav'),
+			close = num(nv.rec, 'closing_nav');
+		if (open == null || close == null) return [];
+		const rows = [{ k: 'Opening', to: open, kind: 'anchor' }];
+		let cum = open;
+		for (const k of ATTR_ORDER) {
+			const v = num(a.rec, k);
+			if (v == null || v === 0) continue;
+			rows.push({
+				k: label(k),
+				from: cum,
+				to: cum + v,
+				v,
+				raw: lit(a.rec, k),
+				kind: k === 'flows' ? 'flow' : v >= 0 ? 'up' : 'down'
+			});
+			cum += v;
+		}
+		rows.push({ k: 'Closing', to: close, kind: 'anchor' });
+		return rows;
+	});
+
+	// as-of charts read the job's own report like every other card.
+	const HOUR_CLS = ['cx-dot', 'cx-flow', 'cx-up', 'cx-anchor'];
+	const hourRows = $derived.by(() => {
+		const hs = t('trades').hours ?? [];
+		const cls = {};
+		for (const h of hs) if (!(h.class in cls)) cls[h.class] = HOUR_CLS[Object.keys(cls).length % HOUR_CLS.length];
+		return hs.map((h) => ({ hour: h.hour, num: h.fills, raw: String(h.fills), kind: h.class, cls: cls[h.class] }));
+	});
+	const washRows = $derived(
+		(t('wash-sales').symbols ?? [])
+			.slice()
+			.sort((a, b) => Math.abs(b.loss ?? 0) - Math.abs(a.loss ?? 0))
+			.slice(0, 8)
+			.map((s) => ({ k: s.symbol, num: Math.abs(s.loss ?? 0), raw: String(s.loss), cls: 'cx-down' }))
+	);
+	const holdRows = $derived(
+		((t('weights').snapshots ?? []).at(-1)?.symbols ?? [])
+			.slice()
+			.sort((a, b) => (b.weight ?? 0) - (a.weight ?? 0))
+			.slice(0, 8)
+			.map((s) => ({ k: s.symbol, num: Math.abs(s.weight ?? 0), raw: String(s.weight) + '%' }))
+	);
+
+	// Chart text stays body-size: build each viewBox at the container's
+	// measured px width so SVG user units land 1:1 on screen (fallbacks
+	// cover the first paint before measurement).
+	let cwHome = $state(0), cwBars = $state(0), cwFlow = $state(0), cwWf = $state(0);
+	let cwCash = $state(0), cwHour = $state(0), cwWash = $state(0), cwHold = $state(0);
+	const svgHome = $derived(navLine(navPts, cwHome || 1000));
+	const svgBars = $derived(twrBars(twrPts, cwBars || 460));
+	const svgFlow = $derived(flowTicks(flowPts, cwFlow || 460));
+	const svgWf = $derived(waterfall(wfRows, cwWf || 1000));
+	const svgCash = $derived(cashChart(cashPts, cwCash || 1000));
+	const svgHour = $derived(hourHist(hourRows, cwHour || 1000));
+	const svgWash = $derived(hbars(washRows, cwWash || 460));
+	const svgHold = $derived(hbars(holdRows, cwHold || 460));
 </script>
 
 <Title v={cur.v} label={cur.full}>
@@ -147,6 +251,17 @@
 				/>
 			</Panel>
 		</div>
+		<div class="grid g2">
+			<Panel title="NAV over time" klass="span" notes={notes('nav-series')}>
+				{#if svgHome}<div bind:clientWidth={cwHome}>{@html svgHome}</div>{:else}<p class="sub">Charts read the snapshot store: two or more dated NAV periods needed.</p>{/if}
+			</Panel>
+			<Panel title="TWR by period" notes={notes('twr')}>
+				{#if svgBars}<div bind:clientWidth={cwBars}>{@html svgBars}</div>{:else}<p class="sub">No TWR periods in this window.</p>{/if}
+			</Panel>
+			<Panel title="Dated flows" notes={notes('nav-series')}>
+				{#if svgFlow}<div bind:clientWidth={cwFlow}>{@html svgFlow}</div>{:else}<p class="sub">No dated flows in this window.</p>{/if}
+			</Panel>
+		</div>
 		<Panel title="Data checks" notes={notes('quality')}>
 			<ul class="checks">
 				{#each failing as c (c.check)}
@@ -206,6 +321,7 @@
 						{ k: 'weight', label: '% of NAV', bar: true }
 					]}
 				/>
+				{#if svgHold}<div bind:clientWidth={cwHold}>{@html svgHold}</div>{/if}
 			</Panel>
 			<Panel title="Cash coverage" notes={notes('cash-coverage')}>
 				<Table rows={per(t('cash-coverage').periods ?? [], w)} max={13} />
@@ -250,6 +366,9 @@
 					<Term tip="Money-weighted return: the annual rate that makes the actual cash flows and end value line up — sensitive to timing.">XIRR</Term>
 					weights the periods by when money was actually at risk.
 				</div>
+			</Panel>
+			<Panel title="Attribution bridge" klass="span" notes={notes('attribution')}>
+				{#if svgWf}<div bind:clientWidth={cwWf}>{@html svgWf}</div>{:else}<p class="sub">Needs an attribution period paired with its NAV record.</p>{/if}
 			</Panel>
 			<Panel title="Risk ratios" klass="span" notes={notes('risk-ratios')}>
 				{@const r = last(per(t('risk-ratios').series ?? [], w))}
@@ -349,6 +468,7 @@
 						<div><span class="sub">{label}</span><div class="big">{cell(v)}</div></div>
 					{/each}
 				</div>
+				{#if svgCash}<div bind:clientWidth={cwCash}>{@html svgCash}</div>{/if}
 			</Panel>
 			<Panel title="Income by account-year" klass="span" notes={notes('income')}>
 				<Table rows={recs('income', 'account_years')} />
@@ -380,6 +500,7 @@
 	{:else if tab === 'tax'}
 		<div class="grid g2">
 			<Panel title="Wash sales" lead notes={notes('wash-sales')}>
+				{#if svgWash}<div bind:clientWidth={cwWash}>{@html svgWash}</div>{/if}
 				<!-- row cap tuned so the card matches its Basis-reconciliation row-mate (owner rule: no dead half-cards) -->
 				<Table rows={t('wash-sales').symbols ?? []} max={18} />
 			</Panel>
@@ -411,6 +532,7 @@
 				<Table rows={per(t('flow-timing').events ?? [], w)} max={13} />
 			</Panel>
 			<Panel title="Fills by hour" klass="span" notes={notes('trades')}>
+				{#if svgHour}<div bind:clientWidth={cwHour}>{@html svgHour}</div>{/if}
 				<Table cap rows={tr.hours ?? []} max={30} />
 			</Panel>
 			<Panel title="Futures roll cost" klass="span" notes={notes('roll-yield')}>
@@ -470,27 +592,6 @@
 {/if}
 
 <style>
-	.err {
-		color: var(--bad);
-	}
-	.grid {
-		display: grid;
-		gap: 14px;
-		margin-bottom: 14px;
-	}
-	.g2 {
-		grid-template-columns: repeat(auto-fit, minmax(480px, 1fr));
-	}
-	.g4 {
-		/* floor 240px: a half-width card fits exactly 2 stat columns (2x2,
-		   no wrapping orphan), a full-width span gets all 4 across */
-		grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-	}
-	/* :global: child-component roots don't carry this component's scope hash,
-	   so a plain `.grid > *` would never match a <Panel>. */
-	.grid > :global(*) {
-		min-width: 0;
-	}
 	.checks {
 		list-style: none;
 		margin: 0;
@@ -501,10 +602,5 @@
 		gap: 10px;
 		align-items: baseline;
 		padding: 4px 0;
-	}
-	@media (max-width: 560px) {
-		.g2 {
-			grid-template-columns: 1fr;
-		}
 	}
 </style>
