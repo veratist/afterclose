@@ -40,8 +40,8 @@ func seriesRoutes(m *http.ServeMux, st *store.Store) {
 		out := make([]map[string]any, 0, len(pts))
 		for _, p := range pts {
 			out = append(out, map[string]any{"frequency": p.Frequency,
-				"period_from": p.PeriodFrom, "period_to": p.PeriodTo,
-				"rec": string(p.Rec)})
+				"dim": p.Dim, "period_from": p.PeriodFrom,
+				"period_to": p.PeriodTo, "rec": string(p.Rec)})
 		}
 		writeJSON(w, map[string]any{"target": target,
 			"account_used": used, "points": out}, nil)

@@ -8,21 +8,22 @@ import (
 )
 
 type seriesCfg struct {
-	target, array, from, to, freq string
+	target, array, from, to, freq, dim string
 }
 
 // seriesTargets maps each chartable report to the dated array inside it:
-// the array key, the period keys on each element, and the frequency —
-// "rec" means take the element's own "frequency" field. Shapes mirror
+// the array key, the period keys on each element, the frequency ("rec"
+// means take the element's own "frequency" field), and the record key to
+// lift into the dim column ("" for single-series targets). Shapes mirror
 // statementkit v0.5.0 (nav_series/twr/attribution/idle_cash/income/
 // subset_calendar).
 var seriesTargets = []seriesCfg{
-	{"nav-series", "records", "period_from", "period_to", "rec"},
-	{"twr", "records", "period_from", "period_to", "rec"},
-	{"attribution", "records", "period_from", "period_to", "rec"},
-	{"idle-cash", "months", "month", "month", "monthly"},
-	{"income", "account_years", "year", "year", "annual"},
-	{"subset-calendar", "weeks", "week_of", "week_of", "weekly"},
+	{"nav-series", "records", "period_from", "period_to", "rec", ""},
+	{"twr", "records", "period_from", "period_to", "rec", ""},
+	{"attribution", "records", "period_from", "period_to", "rec", ""},
+	{"idle-cash", "months", "month", "month", "monthly", ""},
+	{"income", "account_years", "year", "year", "annual", ""},
+	{"subset-calendar", "weeks", "week_of", "week_of", "weekly", ""},
 }
 
 // snapshots stores every dated record of the chartable targets inside the
@@ -101,9 +102,14 @@ func snapshotElems(tx *sql.Tx, jobID int64, account string, cfg seriesCfg, raw [
 				continue
 			}
 		}
+		dim := ""
+		if cfg.dim != "" {
+			dim = keyStr(fields[cfg.dim])
+		}
 		if _, err := tx.Exec(`INSERT OR REPLACE INTO series(job_id, account,
-		  target, grain, period_from, period_to, rec) VALUES(?,?,?,?,?,?,?)`,
-			jobID, account, cfg.target, freq, from, to, string(rec)); err != nil {
+		  target, frequency, dim, period_from, period_to, rec)
+		  VALUES(?,?,?,?,?,?,?,?)`,
+			jobID, account, cfg.target, freq, dim, from, to, string(rec)); err != nil {
 			return err
 		}
 	}
@@ -117,16 +123,17 @@ func keyStr(v json.RawMessage) string {
 
 type SeriesPoint struct {
 	Frequency  string          `json:"frequency"`
+	Dim        string          `json:"dim,omitempty"`
 	PeriodFrom string          `json:"period_from"`
 	PeriodTo   string          `json:"period_to"`
 	Rec        json.RawMessage `json:"rec"`
 }
 
 // Series returns chart points for one account space, newest job winning
-// per (frequency, period). The account's own rows win; the consolidated
-// 'all' space is the fallback only when the account has none. One space
-// per read, never a mix: combining U-account rows and 'all' pull rows
-// would double-count a period (re-key per record is the upstream fix).
+// per (frequency, dim, period). The account's own rows win; the
+// consolidated 'all' space is the fallback only when the account has
+// none. One space per read, never a mix: combining U-account rows and
+// 'all' pull rows would double-count a period.
 func (s *Store) Series(account, target string) (string, []SeriesPoint, error) {
 	used := account
 	if used == "" || used == "all" {
@@ -139,12 +146,13 @@ func (s *Store) Series(account, target string) (string, []SeriesPoint, error) {
 			used = "all"
 		}
 	}
-	rows, err := s.db.Query(`SELECT grain, period_from, period_to, rec
+	rows, err := s.db.Query(`SELECT frequency, dim, period_from, period_to, rec
 	  FROM series s WHERE account=? AND target=? AND NOT EXISTS (
 	    SELECT 1 FROM series x WHERE x.account=s.account AND
-	      x.target=s.target AND x.grain=s.grain AND
-	      x.period_from=s.period_from AND x.job_id > s.job_id)
-	  ORDER BY grain, period_from`, used, target)
+	      x.target=s.target AND x.frequency=s.frequency AND
+	      x.dim=s.dim AND x.period_from=s.period_from AND
+	      x.job_id > s.job_id)
+	  ORDER BY frequency, dim, period_from`, used, target)
 	if err != nil {
 		return used, nil, err
 	}
@@ -153,7 +161,8 @@ func (s *Store) Series(account, target string) (string, []SeriesPoint, error) {
 	for rows.Next() {
 		var p SeriesPoint
 		var rec string
-		if err := rows.Scan(&p.Frequency, &p.PeriodFrom, &p.PeriodTo, &rec); err != nil {
+		if err := rows.Scan(&p.Frequency, &p.Dim, &p.PeriodFrom,
+			&p.PeriodTo, &rec); err != nil {
 			return used, nil, err
 		}
 		p.Rec = json.RawMessage(rec)

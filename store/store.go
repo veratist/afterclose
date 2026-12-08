@@ -51,6 +51,16 @@ CREATE TABLE IF NOT EXISTS series(
 	`ALTER TABLE jobs ADD COLUMN meta TEXT NOT NULL DEFAULT '';
 DELETE FROM accounts WHERE id='unknown';`,
 	`ALTER TABLE jobs ADD COLUMN sk_version TEXT NOT NULL DEFAULT '';`,
+	// series is a rebuildable cache: v2 renames grain->frequency and adds
+	// dim (allocation-series carries two records per month) + as_of; the
+	// table is rebuilt empty and refilled by the re-parse backfill.
+	`CREATE TABLE series_new(
+  job_id INTEGER, account TEXT, target TEXT, frequency TEXT, dim TEXT,
+  period_from TEXT, period_to TEXT, as_of TEXT NOT NULL DEFAULT '', rec TEXT,
+  PRIMARY KEY (job_id, account, target, frequency, dim, period_from));
+DROP TABLE series;
+ALTER TABLE series_new RENAME TO series;
+CREATE INDEX IF NOT EXISTS series_lookup ON series(account, target);`,
 }
 
 type Store struct{ db *sql.DB }

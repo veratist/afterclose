@@ -138,8 +138,52 @@ func TestSeriesFromFlexImport(t *testing.T) {
 		t.Fatalf("flex income series %+v", rows)
 	}
 	var freq string
-	if err := s.db.QueryRow(`SELECT grain FROM series WHERE job_id=? AND
+	if err := s.db.QueryRow(`SELECT frequency FROM series WHERE job_id=? AND
 	  target='income'`, job.ID).Scan(&freq); err != nil || freq != "annual" {
 		t.Errorf("frequency %q err %v", freq, err)
+	}
+}
+
+// Two allocation-series records share one period and must coexist (PK
+// carries dim); single-series legacy targets keep dim='' and stay a
+// straight upsert.
+func TestSeriesDimCoexistence(t *testing.T) {
+	s := open(t)
+	cfg := seriesCfg{"allocation-series", "records", "period_from",
+		"period_to", "rec", "dim"}
+	raw := []byte(`{"records":[
+	 {"dim":"asset_class","frequency":"monthly","period_from":"2025-01-01",
+	  "period_to":"2025-01-31","weight":1},
+	 {"dim":"instrument","frequency":"monthly","period_from":"2025-01-01",
+	  "period_to":"2025-01-31","weight":2}]}`)
+	tx, err := s.db.Begin()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := snapshotArray(tx, 1, "all", cfg, raw); err != nil {
+		t.Fatal(err)
+	}
+	if err := tx.Commit(); err != nil {
+		t.Fatal(err)
+	}
+	var dims []string
+	rows, err := s.db.Query(`SELECT dim FROM series WHERE target=
+	  'allocation-series' ORDER BY dim`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var d string
+		rows.Scan(&d)
+		dims = append(dims, d)
+	}
+	if len(dims) != 2 || dims[0] != "asset_class" || dims[1] != "instrument" {
+		t.Fatalf("dims %v", dims)
+	}
+	used, pts, err := s.Series("all", "allocation-series")
+	if err != nil || used != "all" || len(pts) != 2 ||
+		pts[0].Dim != "asset_class" || pts[0].Frequency != "monthly" {
+		t.Errorf("Series %s %+v %v", used, pts, err)
 	}
 }
