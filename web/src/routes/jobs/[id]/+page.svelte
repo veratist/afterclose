@@ -97,7 +97,8 @@
 			series(tg, acct).then((p) => (ser = { ...ser, [tg]: p })).catch(() => {});
 		// PA targets are strict: an activity job must not show the entity's
 		// portfolio rows via the all-space fallback.
-		ownSeries('return-series', acct).then((p) => (ser = { ...ser, 'return-series': p })).catch(() => {});
+		for (const tg of ['return-series', 'growth-series'])
+			ownSeries(tg, acct).then((p) => (ser = { ...ser, [tg]: p })).catch(() => {});
 	});
 
 	const navPts = $derived(
@@ -131,14 +132,15 @@
 			.map((p) => ({ x: p.period_from, num: num(p.rec, 'annualized_yield'), raw: lit(p.rec, 'annualized_yield') }))
 			.filter((p) => p.num != null)
 	);
-	// PA return series feeds the LWC returns card; sorted so the headline
-	// is the newest month, not the newest row.
-	const retChrono = $derived(per(ser['return-series'] ?? [], w).slice().sort((a, b) => (a.period_from < b.period_from ? -1 : 1)));
-	const retLast = $derived(retChrono.at(-1));
-	const retHead = $derived.by(() => {
-		const v = retLast && lit(retLast.rec, 'return_pct');
-		return v == null ? 'n/a' : v + '%';
-	});
+	// PA series feed the LWC cards; chrono sorts so headlines are the newest
+	// month, and the page fetches them via ownSeries so activity jobs stay clean.
+	const chrono = (arr) => arr.slice().sort((a, b) => (a.period_from < b.period_from ? -1 : 1));
+	const retPts = $derived(chrono(per(ser['return-series'] ?? [], w)));
+	const retLast = $derived(retPts.at(-1));
+	const groPts = $derived(chrono(per(ser['growth-series'] ?? [], w)));
+	const groLast = $derived(groPts.at(-1));
+	const retHead = $derived(retLast ? (lit(retLast.rec, 'return_pct') ?? 'n/a') + '%' : 'n/a');
+	const groHead = $derived(groLast ? (lit(groLast.rec, 'vami') ?? 'n/a') : 'n/a');
 	// Waterfall pairs the newest windowed attribution record with the NAV
 	// record of the same period for honest opening/closing anchors.
 	const wfRows = $derived.by(() => {
@@ -403,11 +405,18 @@
 					weights the periods by when money was actually at risk.
 				</div>
 			</Panel>
-			{#if retChrono.length}
+			{#if retPts.length}
 				<Panel title="Monthly returns vs benchmarks" klass="span">
 					<div class="big">{retHead}</div>
 					<div class="sub">{retLast.period_from} → {retLast.period_to}</div>
-					<AnalysisCharts points={retChrono} mode="bars" height={320} />
+					<AnalysisCharts points={retPts} mode="bars" height={320} />
+				</Panel>
+			{/if}
+			{#if groPts.length}
+				<Panel title="Growth of index (VAMI)" klass="span">
+					<div class="big">{groHead}</div>
+					<div class="sub">{groLast.period_from} → {groLast.period_to}</div>
+					<AnalysisCharts points={groPts} mode="lines" height={320} />
 				</Panel>
 			{/if}
 			<Panel title="Attribution bridge" klass="span" notes={notes('attribution')}>
