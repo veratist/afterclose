@@ -118,6 +118,9 @@ export function waterfall(rows, W = 1000, h = 250) {
 	const slot = (W - PL - PR) / rows.length;
 	const bw = slot * 0.54;
 	let b = frame(lo, hi, W, h, 3);
+	// Long category keys (PA components) or narrow slots need two baselines;
+	// short period keys in wide slots keep the original single row.
+	const stagger = rows.some((r) => r.k.length * 6.8 > slot * 0.9) || slot < 90;
 	rows.forEach((r, i) => {
 		const cx = PL + (i + 0.5) * slot;
 		let body, cls;
@@ -129,7 +132,7 @@ export function waterfall(rows, W = 1000, h = 250) {
 		}
 		b += hov(body, r.raw != null ? `${r.k}  ${r.raw}` : `${r.k}  ${short(r.to)}`);
 		if (r.v != null) b += txt(cx, Math.min(Y(r.from), Y(r.to)) - 7, short(r.v), cls, 'middle');
-		b += txt(cx, h - 16, r.k, 'cx-tx', 'middle');
+		b += txt(cx, stagger && i % 2 ? h - 4 : h - 16, r.k, 'cx-tx', 'middle');
 	});
 	return svg(W, h, b);
 }

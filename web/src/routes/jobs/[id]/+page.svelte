@@ -139,6 +139,79 @@
 	const retLast = $derived(retPts.at(-1));
 	const groPts = $derived(chrono(per(ser['growth-series'] ?? [], w)));
 	const groLast = $derived(groPts.at(-1));
+	// PortfolioAnalyst report cards: fragments live on the parsed view (no
+	// series), so they render only when perf-summary parsed.
+	const isPA = $derived(!!view?.['perf-summary']);
+	const rollupRecs = $derived(view?.['account-rollup']?.records ?? []);
+	const entityName = $derived(view?.['account-rollup']?.entity ?? '');
+	const psRec = $derived((view?.['perf-summary']?.records ?? [])[0] ?? null);
+	// The perf-summary components block feeds the NAV waterfall.
+	const psWfRows = $derived.by(() => {
+		if (!psRec?.components) return [];
+		const out = [{ k: 'Opening', to: psRec.opening_nav, kind: 'anchor' }];
+		let cum = psRec.opening_nav;
+		for (const [k, v] of Object.entries(psRec.components)) {
+			if (k === 'Change in NAV' || typeof v !== 'number' || !v) continue;
+			out.push({ k, from: cum, to: cum + v, v, raw: String(v) });
+			cum += v;
+		}
+		out.push({ k: 'Closing', to: psRec.closing_nav, kind: 'anchor' });
+		return out;
+	});
+	let cwWfPa = $state(0);
+	const svgWfPa = $derived(isPA ? waterfall(psWfRows, cwWfPa || 1000) : '');
+	// Risk measures are long (one record per measure); pivot measures ×
+	// benchmarks into columns. Values stringify so long decimals survive.
+	const riskNames = $derived.by(() => {
+		const out = [];
+		for (const r of view?.['risk-measures']?.records ?? [])
+			for (const b of r.benchmarks ?? []) if (!out.includes(b.name)) out.push(b.name);
+		return out;
+	});
+	const riskRows = $derived.by(() =>
+		(view?.['risk-measures']?.records ?? []).map((r) => {
+			const row = { m: label(r.measure), p: String(r[r.measure] ?? '') };
+			for (const b of r.benchmarks ?? []) row[b.name] = String(b[r.measure] ?? '');
+			return row;
+		})
+	);
+	const riskCols = [
+		{ k: 'm', label: 'Measure', right: false },
+		{ k: 'p', label: 'Portfolio' },
+		...riskNames.map((n) => ({ k: n, label: n }))
+	];
+	const holdingsRecs = $derived(view?.['holdings']?.records ?? []);
+	const holdingsAsOf = $derived(holdingsRecs[0]?.as_of ?? '');
+	const concByDim = $derived.by(() => {
+		const out = [];
+		for (const r of view?.['concentration']?.records ?? []) {
+			const g = out.find(([d]) => d === r.dimension);
+			if (g) g[1].push(r);
+			else out.push([r.dimension, [r]]);
+		}
+		return out;
+	});
+	const windowsRecs = $derived(view?.['window-performance']?.records ?? []);
+	const attrib = $derived(view?.['perf-attribution'] ?? {});
+	const contribRecs = $derived(
+		(view?.['contribution']?.records ?? []).map((r) => ({
+			...r,
+			still_open: r.still_open == null ? '' : r.still_open ? 'open' : 'closed'
+		}))
+	);
+	const tradeRows = $derived(
+		(view?.['trade-summary']?.records ?? []).map((r) => ({
+			symbol: r.symbol,
+			description: r.description,
+			sector: r.sector,
+			bought_qty: r.bought?.quantity,
+			bought_avg_price: r.bought?.avg_price,
+			bought_proceeds: r.bought?.proceeds_base,
+			sold_qty: r.sold?.quantity,
+			sold_avg_price: r.sold?.avg_price,
+			sold_proceeds: r.sold?.proceeds_base
+		}))
+	);
 	const retHead = $derived(retLast ? (lit(retLast.rec, 'return_pct') ?? 'n/a') + '%' : 'n/a');
 	const groHead = $derived(groLast ? (lit(groLast.rec, 'vami') ?? 'n/a') : 'n/a');
 	// perf-summary rows arrive newest-job-wins, not date-sorted: chrono first.
@@ -407,6 +480,166 @@
 		{@const chain = t('twr').chain}
 		{@const x = last(recs('xirr'))}
 		<div class="grid g2">
+			{#if isPA}
+				<Panel title="Analysis summary" klass="span" lead notes={notes('perf-summary')}>
+					<div class="big">{psRec?.return_cumulative_pct}%</div>
+					<div class="grid g4" style="margin:14px 0">
+						<div><span class="sub">Opening NAV</span><div class="big">${money(psRec?.opening_nav)}</div></div>
+						<div><span class="sub">Closing NAV</span><div class="big">${money(psRec?.closing_nav)}</div></div>
+						<div>
+							<span class="sub">Best {psRec?.best_return_period}</span>
+							<div class="big">{psRec?.best_return_pct}%</div>
+						</div>
+						<div>
+							<span class="sub">Worst {psRec?.worst_return_period}</span>
+							<div class="big">{psRec?.worst_return_pct}%</div>
+						</div>
+					</div>
+					<div bind:clientWidth={cwWfPa}>{@html svgWfPa}</div>
+				</Panel>
+				<Panel title="Accounts in analysis" klass="span" notes={notes('account-rollup')}>
+					<div class="sub">{entityName}</div>
+					<div class="grid g4" style="margin:10px 0 16px">
+						{#each rollupRecs as r}
+							<div>
+								<span class="sub">{r.account}</span>
+								<div class="big">${money(r.closing_nav)}</div>
+							</div>
+						{/each}
+					</div>
+					<Table
+						rows={rollupRecs}
+						cols={[
+							{ k: 'account', label: 'Account', right: false },
+							{ k: 'opening_nav', label: 'Opening NAV' },
+							{ k: 'deposits', label: 'Deposits' },
+							{ k: 'withdrawals', label: 'Withdrawals' },
+							{ k: 'flows_net', label: 'Net flows' },
+							{ k: 'fees', label: 'Fees' },
+							{ k: 'dividends', label: 'Dividends' },
+							{ k: 'return_pct', label: 'Return %', pct: true },
+							{ k: 'closing_nav', label: 'Closing NAV' }
+						]}
+					/>
+				</Panel>
+				<Panel title="Risk measures" klass="span" notes={notes('risk-measures')}>
+					<Table rows={riskRows} cols={riskCols} />
+				</Panel>
+				<Panel
+					title={holdingsAsOf ? `Holdings as of ${holdingsAsOf}` : 'Holdings'}
+					klass="span"
+					notes={notes('holdings')}
+				>
+					<Table
+						rows={holdingsRecs}
+						max={8}
+						cols={[
+							{ k: 'symbol', label: 'Symbol', right: false },
+							{ k: 'description', label: 'Description', right: false },
+							{ k: 'sector', label: 'Sector', right: false },
+							{ k: 'quantity', label: 'Qty' },
+							{ k: 'close_price', label: 'Close' },
+							{ k: 'market_value', label: 'Market value' },
+							{ k: 'cost_basis', label: 'Cost basis' },
+							{ k: 'unrealized_pnl', label: 'Unrealized P&L', sign: true },
+							{ k: 'currency', label: 'Ccy', right: false }
+						]}
+					/>
+				</Panel>
+				<Panel title="Concentration" klass="span" notes={notes('concentration')}>
+					{#if concByDim.length}
+						{#each concByDim as [dim, rows]}
+							<div class="sub" style="margin-top:12px">{label(dim)}</div>
+							<Table
+								rows={rows}
+								cols={[
+									{ k: 'name', label: 'Name', right: false },
+									{ k: 'net_pct', label: 'Net %', bar: true },
+									{ k: 'net_amount', label: 'Net amount' },
+									{ k: 'long_pct', label: 'Long %', pct: true },
+									{ k: 'short_pct', label: 'Short %', pct: true },
+									{ k: 'gross_pct', label: 'Gross %', pct: true }
+								]}
+							/>
+						{/each}
+					{:else}
+						<p class="sub">No data in this statement set.</p>
+					{/if}
+				</Panel>
+				<Panel title="Windows" klass="span" notes={notes('window-performance')}>
+					<Table
+						rows={windowsRecs}
+						max={8}
+						cols={[
+							{ k: 'dimension', label: 'Dimension', right: false },
+							{ k: 'name', label: 'Name', right: false },
+							{ k: 'window', label: 'Window', right: false },
+							{ k: 'return_pct', label: 'Return %', pct: true },
+							{ k: 'pnl', label: 'P&L', sign: true }
+						]}
+					/>
+				</Panel>
+				<Panel
+					title={`Attribution vs ${attrib.benchmark ?? 'benchmark'}`}
+					klass="span"
+					notes={notes('perf-attribution')}
+				>
+					<Table
+						rows={attrib.effects ?? []}
+						cols={[
+							{ k: 'sector', label: 'Sector', right: false },
+							{ k: 'allocation_effect_pct', label: 'Allocation %', pct: true },
+							{ k: 'selection_effect_pct', label: 'Selection %', pct: true },
+							{ k: 'total_effect_pct', label: 'Total %', pct: true }
+						]}
+					/>
+					<div class="sub" style="margin:14px 0 2px">Contributions</div>
+					<Table
+						rows={attrib.contributions ?? []}
+						cols={[
+							{ k: 'sector', label: 'Sector', right: false },
+							{ k: 'account_contribution_pct', label: 'Portfolio %', pct: true },
+							{ k: 'benchmark_contribution_pct', label: 'Benchmark %', pct: true },
+							{ k: 'difference_pct', label: 'Difference %', pct: true }
+						]}
+					/>
+				</Panel>
+				<Panel title="Contribution by symbol" klass="span" notes={notes('contribution')}>
+					<Table
+						rows={contribRecs}
+						max={8}
+						cols={[
+							{ k: 'symbol', label: 'Symbol', right: false },
+							{ k: 'description', label: 'Description', right: false },
+							{ k: 'sector', label: 'Sector', right: false },
+							{ k: 'avg_weight_pct', label: 'Avg weight %', pct: true },
+							{ k: 'return_pct', label: 'Return %', pct: true },
+							{ k: 'contribution_pct', label: 'Contribution %', pct: true },
+							{ k: 'realized_pnl', label: 'Realized', sign: true },
+							{ k: 'unrealized_pnl', label: 'Unrealized', sign: true },
+							{ k: 'still_open', label: 'Status', right: false }
+						]}
+					/>
+				</Panel>
+				<Panel title="Trade summary" klass="span" notes={notes('trade-summary')}>
+					<Table
+						rows={tradeRows}
+						max={8}
+						cols={[
+							{ k: 'symbol', label: 'Symbol', right: false },
+							{ k: 'description', label: 'Description', right: false },
+							{ k: 'sector', label: 'Sector', right: false },
+							{ k: 'bought_qty', label: 'Bought qty' },
+							{ k: 'bought_avg_price', label: 'Bought avg' },
+							{ k: 'bought_proceeds', label: 'Bought proceeds' },
+							{ k: 'sold_qty', label: 'Sold qty' },
+							{ k: 'sold_avg_price', label: 'Sold avg' },
+							{ k: 'sold_proceeds', label: 'Sold proceeds' }
+						]}
+					/>
+				</Panel>
+			{/if}
+			{#if recs('twr').length}
 			<Panel title="Chain" lead notes={notes('twr')}>
 				<div class="grid g4">
 					{#each stats([['Cumulative', chain?.cumulative_return], ['Annualized', chain?.return_annualized], ['Periods', chain?.periods], ['Years', chain?.years]]) as [label, v]}
@@ -418,6 +651,7 @@
 					— computed over the whole import, never per pick.
 				</div>
 			</Panel>
+			{/if}
 			<Panel title="Money-weighted" notes={notes('xirr')}>
 				<div class="grid g4">
 					{#each stats([['XIRR ann.', x?.xirr_annualized], ['P&L', x?.pnl != null ? '$' + money(x.pnl) : null], ['Flows net', x?.flows_net != null ? '$' + money(x.flows_net) : null], ['TWR approx', x?.twr_approx]]) as [label, v]}
