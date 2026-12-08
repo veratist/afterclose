@@ -124,7 +124,7 @@
 	</Panel>
 </div>
 
-<Panel title="Flex reports" src="2 — keep it current">
+<Panel title="Flex reports" src="2 — keep it current · automatic hourly pull">
 	<FlexSettings />
 </Panel>
 

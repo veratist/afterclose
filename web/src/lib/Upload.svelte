@@ -132,15 +132,6 @@
 	.err {
 		margin-top: 10px;
 	}
-	.how {
-		margin: 10px 0 0;
-		font-size: 0.82rem;
-		color: var(--text-2);
-	}
-	.how a {
-		color: var(--accent);
-		text-decoration: underline;
-	}
 	.uploads {
 		list-style: none;
 		margin: 10px 0 0;

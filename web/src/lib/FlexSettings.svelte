@@ -78,6 +78,16 @@
 </script>
 
 {#if err}<p class="err">{err}</p>{/if}
+<p class="sub">Flex keeps the record current; the PortfolioAnalyst CSV backfilled the history.</p>
+<ol class="how setup">
+	<li>Create an Activity Flex Query (include Trades, Cash Report, Change in NAV, Open Positions) —
+		<a href="https://www.interactivebrokers.com/docs/web-api/flex-web-service/client-portal-configuration/create-a-flex-query"
+			target="_blank" rel="noreferrer">Create a Flex Query</a></li>
+	<li>Enable Flex Web Service and generate a token —
+		<a href="https://www.interactivebrokers.com/docs/web-api/flex-web-service/client-portal-configuration/enable-and-create-access-token"
+			target="_blank" rel="noreferrer">Enable + token</a></li>
+	<li>Paste the token and Query ID here; tapehouse pulls hourly and parses each statement into a job.</li>
+</ol>
 <div class="fx">
 <table class="flex">
 	<tbody>
@@ -137,6 +147,10 @@
 <p class="sub">Polling: automatic (hourly). One token and query id per Flex report; requests go only to Interactive Brokers.</p>
 
 <style>
+	ol.how {
+		padding-left: 1.2em;
+		margin-bottom: 4px;
+	}
 	.fx {
 		overflow-x: auto;
 	}
