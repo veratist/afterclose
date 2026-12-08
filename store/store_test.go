@@ -216,6 +216,9 @@ func TestImportPortfolioCSV(t *testing.T) {
 	if job.Status != "done" {
 		t.Fatalf("job status %s err %s", job.Status, job.Err)
 	}
+	if job.AccountID != "all" {
+		t.Errorf("stamp %q, want all (entity-consolidated)", job.AccountID)
+	}
 	for _, tgt := range []string{"perf-summary", "account-rollup",
 		"return-series", "growth-series", "risk-measures",
 		"allocation-series", "holdings", "concentration",
@@ -271,6 +274,41 @@ func TestImportPortfolioCSV(t *testing.T) {
 	for _, m := range []string{"2026-01-01", "2026-02-01"} {
 		if !seen[m+"|asset_class"] || !seen[m+"|instrument"] {
 			t.Errorf("month %s missing a dim: %v", m, seen)
+		}
+	}
+	// Format + coverage: the Jobs row names the family, and the files
+	// row carries the meta session window (PA names have no period).
+	jobs, _ := s.Jobs("")
+	var kind, ps, pe string
+	if err := s.db.QueryRow(`SELECT kind, period_start, period_end
+	  FROM files WHERE job_id=?`, job.ID).Scan(&kind, &ps, &pe); err != nil {
+		t.Fatal(err)
+	}
+	if kind != "range" || ps == "" || pe == "" {
+		t.Errorf("files row period %s %s..%s", kind, ps, pe)
+	}
+	for _, j := range jobs {
+		if j.ID == job.ID && j.Format != "portfolio" {
+			t.Errorf("format %q, want portfolio", j.Format)
+		}
+	}
+	ajob, err := s.Import(fixture(t, "U63921102_20220803.csv"),
+		[]string{"quality"}, nil, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	jobs, _ = s.Jobs("")
+	for _, j := range jobs {
+		if j.ID == ajob.ID && j.Format != "csv" {
+			t.Errorf("activity format %q, want csv", j.Format)
+		}
+	}
+	// Dropdown hygiene: numeric harvest tokens and the entity name are
+	// never account ids.
+	accts, _ := s.Accounts()
+	for _, a := range accts {
+		if !idRe.MatchString(a) {
+			t.Errorf("junk account registered: %q", a)
 		}
 	}
 }

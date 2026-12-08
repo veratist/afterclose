@@ -79,6 +79,7 @@ type Job struct {
 	Status    string   `json:"status"`
 	Err       string   `json:"err,omitempty"`
 	FileCount int      `json:"file_count"`
+	Format    string   `json:"format,omitempty"` // portfolio | xml | csv
 	Accounts  []string `json:"accounts"`         // ids parsed from report meta
 	Source    string   `json:"source,omitempty"` // upload | flex (flex_pulls provenance)
 }
@@ -141,6 +142,9 @@ var (
 	ymdRe    = regexp.MustCompile(`20\d\d\d\d\d\d`)
 	ymRe     = regexp.MustCompile(`20\d\d0\d|20\d\d1[0-2]`)
 	targetRe = regexp.MustCompile(`^[a-z-]+(\?[a-z0-9.,%&=-]+)?$`)
+	// The portfolio accounts union can harvest numeric table values;
+	// an account id always starts with a letter.
+	idRe = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9._-]*$`)
 )
 
 // findBounded returns matches of re that are not glued to surrounding
@@ -316,6 +320,9 @@ func (s *Store) Import(files []File, targets, tickers []string, account string) 
 	if acct, err = applyMeta(tx, job.ID, acct, res2.Meta, now); err != nil {
 		return nil, err
 	}
+	if err := seedFilePeriods(tx, job.ID, res2.Meta); err != nil {
+		return nil, err
+	}
 	job.AccountID = acct
 	meta, err := json.Marshal(res2.Meta)
 	if err != nil {
@@ -342,23 +349,87 @@ func filesToBytes(fs []File) [][]byte {
 }
 
 // applyMeta registers every account the report meta proves and re-stamps
-// an "unknown" job whose single-account session parsed one. It returns
-// the job's account stamp.
+// an "unknown" job whose single-account session parsed one. A portfolio
+// session has no single account: it is entity-consolidated, so it stamps
+// 'all' (D3). It returns the job's account stamp.
 func applyMeta(tx *sql.Tx, jobID int64, acct string, m parse.Meta, now string) (string, error) {
-	if acct == "unknown" && len(m.Accounts) == 1 {
+	if acct == "unknown" && allPortfolio(m) {
+		acct = "all"
+	} else if acct == "unknown" && len(m.Accounts) == 1 {
 		acct = m.Accounts[0]
+	}
+	if acct != "" {
 		if _, err := tx.Exec(`UPDATE jobs SET account_id=? WHERE id=?`,
 			acct, jobID); err != nil {
 			return "", err
 		}
 	}
 	for _, a := range m.Accounts {
+		if !idRe.MatchString(a) {
+			continue
+		}
 		if _, err := tx.Exec(`INSERT INTO accounts(id, first_seen)
 		  VALUES(?,?) ON CONFLICT(id) DO NOTHING`, a, now); err != nil {
 			return "", err
 		}
 	}
 	return acct, nil
+}
+
+// allPortfolio is true when every meta unit is a PortfolioAnalyst file.
+func allPortfolio(m parse.Meta) bool {
+	if len(m.Files) == 0 {
+		return false
+	}
+	for _, u := range m.Files {
+		if u.Format != "ibkr-portfolio-csv" {
+			return false
+		}
+	}
+	return true
+}
+
+// seedFilePeriods gives the job's files without a filename period the
+// session window from the report meta: PortfolioAnalyst names carry no
+// period tokens, and the coverage rail reads files, not meta. Only
+// portfolio jobs qualify — a stray periodless non-PA file stays honestly
+// undated.
+func seedFilePeriods(tx *sql.Tx, jobID int64, m parse.Meta) error {
+	if !allPortfolio(m) {
+		return nil
+	}
+	from, to := "", ""
+	for _, u := range m.Files {
+		if u.From != "" && (from == "" || u.From < from) {
+			from = u.From
+		}
+		if u.To != "" && u.To > to {
+			to = u.To
+		}
+	}
+	if from == "" || to == "" {
+		return nil
+	}
+	_, err := tx.Exec(`UPDATE files SET kind='range', period_start=?,
+	  period_end=? WHERE job_id=? AND period_start=''`, from, to, jobID)
+	return err
+}
+
+// metaFormat names the input family of the first meta unit: the Jobs
+// card's Format column.
+func metaFormat(m parse.Meta) string {
+	if len(m.Files) == 0 {
+		return ""
+	}
+	switch m.Files[0].Format {
+	case "ibkr-portfolio-csv":
+		return "portfolio"
+	case "ibkr-flex-xml":
+		return "xml"
+	case "ibkr-stmt-csv":
+		return "csv"
+	}
+	return ""
 }
 
 // BackfillLibrary re-runs statementkit over the stored files of done jobs
@@ -428,6 +499,10 @@ func (s *Store) BackfillLibrary() error {
 		}
 		acct, err := applyMeta(tx, l.id, l.acct, res.Meta, time.Now().UTC().Format(time.RFC3339))
 		if err != nil {
+			tx.Rollback()
+			return err
+		}
+		if err := seedFilePeriods(tx, l.id, res.Meta); err != nil {
 			tx.Rollback()
 			return err
 		}
@@ -530,6 +605,7 @@ func (s *Store) Jobs(account string) ([]Job, error) {
 		var m parse.Meta
 		json.Unmarshal([]byte(meta), &m)
 		j.Accounts = m.Accounts
+		j.Format = metaFormat(m)
 		j.Source = "upload"
 		if isFlex {
 			j.Source = "flex"

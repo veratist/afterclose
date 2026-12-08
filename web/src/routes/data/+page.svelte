@@ -100,12 +100,13 @@
 			<div class="sub">nothing parsed yet — drop CSVs on the left or wait for a Flex pull</div>
 		{:else}
 			<table>
-				<thead><tr><th>ID</th><th>Source</th><th>Accounts</th><th class="r">Files</th><th>Created</th><th></th></tr></thead>
+				<thead><tr><th>ID</th><th>Source</th><th>Format</th><th>Accounts</th><th class="r">Files</th><th>Created</th><th></th></tr></thead>
 				<tbody>
 					{#each jobs as j}
 						<tr>
 							<td><a href="/jobs/{j.id}">{j.id}</a></td>
 							<td>{j.source === 'flex' ? 'Flex pull' : 'Upload'}</td>
+							<td>{{ portfolio: 'Portfolio', xml: 'Flex XML', csv: 'CSV' }[j.format] ?? '—'}</td>
 							<td>{(j.accounts ?? []).join(', ') || '—'}</td>
 							<td class="r">{j.file_count}</td>
 							<td>{human(j.created_at)}</td>
