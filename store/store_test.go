@@ -314,56 +314,110 @@ func TestJobMetaAndSource(t *testing.T) {
 	}
 }
 
-func TestBackfillMeta(t *testing.T) {
+func TestBackfillLibrary(t *testing.T) {
 	s := open(t)
-	files := fixture(t, "flex_sample.xml")
-	job, err := s.Import(files, []string{"trades"}, nil, "")
+	// v0.4-era CSV job: report text speaks grain, series cache is empty,
+	// no version stamp.
+	cjob, err := s.Import(fixture(t, "U63921102_202208_202208.csv"),
+		[]string{"nav-series"}, nil, "")
 	if err != nil {
 		t.Fatal(err)
 	}
-	// Simulate the legacy row: a done job stored before the meta column.
-	if _, err := s.db.Exec(`UPDATE jobs SET meta='', account_id='unknown'
-	  WHERE id=?`, job.ID); err != nil {
+	if _, err := s.db.Exec(`UPDATE jobs SET sk_version='' WHERE id=?`,
+		cjob.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.db.Exec(`UPDATE reports SET
+	  report=replace(report, '"frequency":"monthly"', '"grain":"range"')
+	  WHERE job_id=?`, cjob.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.db.Exec(`DELETE FROM series WHERE job_id=?`,
+		cjob.ID); err != nil {
+		t.Fatal(err)
+	}
+	// v0.4-era flex job whose accounts the row no longer proves.
+	fjob, err := s.Import(fixture(t, "flex_sample.xml"),
+		[]string{"trades"}, nil, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.db.Exec(`UPDATE jobs SET sk_version='',
+	  account_id='unknown' WHERE id=?`, fjob.ID); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := s.db.Exec(`DELETE FROM accounts`); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.BackfillMeta(); err != nil {
+	if err := s.BackfillLibrary(); err != nil {
 		t.Fatal(err)
+	}
+	rep := getReport(t, s, cjob.ID, "nav-series")
+	if !strings.Contains(rep, `"frequency":"monthly"`) ||
+		strings.Contains(rep, `"grain"`) {
+		t.Errorf("report after backfill %s", rep)
+	}
+	var freq, dim string
+	if err := s.db.QueryRow(`SELECT frequency, dim FROM series
+	  WHERE job_id=? AND target='nav-series'`, cjob.ID).
+		Scan(&freq, &dim); err != nil || freq != "monthly" || dim != "" {
+		t.Errorf("series refill %q %q err %v", freq, dim, err)
+	}
+	var ver string
+	s.db.QueryRow(`SELECT sk_version FROM jobs WHERE id=?`, cjob.ID).
+		Scan(&ver)
+	if ver != parse.Version() {
+		t.Errorf("sk_version %q want %q", ver, parse.Version())
 	}
 	jobs, _ := s.Jobs("")
-	if len(jobs[0].Accounts) != 1 || jobs[0].Accounts[0] != "AAA0000001" {
-		t.Errorf("backfilled accounts %v", jobs[0].Accounts)
+	for _, j := range jobs {
+		if j.ID == fjob.ID && (j.AccountID != "AAA0000001" ||
+			len(j.Accounts) != 1 || j.Accounts[0] != "AAA0000001") {
+			t.Errorf("flex re-stamp %+v", j)
+		}
 	}
-	if jobs[0].AccountID != "AAA0000001" {
-		t.Errorf("re-stamped account %q", jobs[0].AccountID)
-	}
-	if err := s.BackfillMeta(); err != nil {
+	// Second pass: version-matched jobs with cached rows are left alone.
+	before := getReport(t, s, cjob.ID, "nav-series")
+	if err := s.BackfillLibrary(); err != nil {
 		t.Fatal(err)
 	}
-	accts, _ := s.Accounts()
-	if len(accts) != 1 {
-		t.Errorf("accounts after second pass %v", accts)
+	if getReport(t, s, cjob.ID, "nav-series") != before {
+		t.Errorf("second pass rewrote a current job")
 	}
-	// A legacy job whose stored targets no longer parse must not lend
-	// its accounts to the dropdown: unproven stays hidden.
-	ujob, err := s.Import(fixture(t, "U63921102_20220803.csv"),
+	// A done job whose stored targets no longer parse must not lend its
+	// accounts to the dropdown: unproven stays hidden (U88611452 is only
+	// named by this broken job; the healthy jobs' accounts survive).
+	ujob, err := s.Import(fixture(t, "U88611452_20220101_20221016.csv"),
 		[]string{"trades"}, nil, "")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.db.Exec(`UPDATE jobs SET meta='', targets='["gone"]'
-	  WHERE id=?`, ujob.ID); err != nil {
+	if _, err := s.db.Exec(`UPDATE jobs SET meta='', targets='["gone"]',
+	  sk_version='' WHERE id=?`, ujob.ID); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.BackfillMeta(); err != nil {
+	if err := s.BackfillLibrary(); err != nil {
 		t.Fatal(err)
 	}
-	accts, _ = s.Accounts()
-	if len(accts) != 1 || accts[0] != "AAA0000001" {
-		t.Errorf("accounts after failed backfill %v, want only proven", accts)
+	accts, _ := s.Accounts()
+	for _, a := range accts {
+		if a == "U88611452" {
+			t.Errorf("unproven account surfaced: %v", accts)
+		}
 	}
+	if len(accts) != 3 {
+		t.Errorf("proven accounts %v, want 3", accts)
+	}
+}
+
+func getReport(t *testing.T, s *Store, jobID int64, target string) string {
+	t.Helper()
+	var r string
+	if err := s.db.QueryRow(`SELECT report FROM reports WHERE job_id=?
+	  AND target=?`, jobID, target).Scan(&r); err != nil {
+		t.Fatal(err)
+	}
+	return r
 }
 
 func TestMigrations(t *testing.T) {

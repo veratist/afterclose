@@ -56,8 +56,8 @@ func serve() error {
 		return err
 	}
 	defer st.Close()
-	if err := st.BackfillMeta(); err != nil {
-		fmt.Fprintln(os.Stderr, "meta backfill:", err)
+	if err := st.BackfillLibrary(); err != nil {
+		fmt.Fprintln(os.Stderr, "library backfill:", err)
 	}
 	m := server.New(st)
 	if os.Getenv("TAPEHOUSE_FLEX_OFF") != "1" {

@@ -361,15 +361,18 @@ func applyMeta(tx *sql.Tx, jobID int64, acct string, m parse.Meta, now string) (
 	return acct, nil
 }
 
-// BackfillMeta re-runs statementkit over the stored files of jobs
-// imported before the meta column existed, so every done job can name
-// the accounts it parsed (the data cards read meta, not filenames).
-// The report is a pure function of the fed bytes, so a v0.4.1 re-parse
-// yields exactly what the import would have stored. A failed re-parse
-// leaves meta empty and simply retries next start.
-func (s *Store) BackfillMeta() error {
+// BackfillLibrary re-runs statementkit over the stored files of done jobs
+// whose reports were parsed by a different library version: reports, meta
+// and the series cache are rebuildable, so a re-parse rewrites every job
+// in the current vocabulary (D2). Done jobs left without series rows (the
+// schema v2 rebuild emptied the table) are refilled by the same path. A
+// failed re-parse leaves the job's rows untouched and retries next start;
+// a job whose reports genuinely carry no dated records re-parses every
+// start — one cheap session over its own blobs, nothing to cache.
+func (s *Store) BackfillLibrary() error {
 	rows, err := s.db.Query(`SELECT id, account_id, targets, tickers
-	  FROM jobs WHERE status='done' AND meta=''`)
+	  FROM jobs WHERE status='done' AND (sk_version <> ? OR NOT EXISTS (
+	    SELECT 1 FROM series WHERE job_id = jobs.id))`, parse.Version())
 	if err != nil {
 		return err
 	}
@@ -401,11 +404,26 @@ func (s *Store) BackfillMeta() error {
 		}
 		res, perr := parse.Run(filesToBytes(fs), l.targets, l.tickers)
 		if perr != nil {
-			log.Printf("meta backfill: job %d re-parse failed: %v", l.id, perr)
+			log.Printf("library backfill: job %d re-parse failed: %v", l.id, perr)
 			continue
 		}
 		tx, err := s.db.Begin()
 		if err != nil {
+			return err
+		}
+		if _, err := tx.Exec(`DELETE FROM reports WHERE job_id=?`, l.id); err != nil {
+			tx.Rollback()
+			return err
+		}
+		for target, raw := range res.Targets {
+			if _, err := tx.Exec(`INSERT INTO reports(job_id, target, report)
+			  VALUES(?,?,?)`, l.id, target, string(raw)); err != nil {
+				tx.Rollback()
+				return err
+			}
+		}
+		if _, err := tx.Exec(`DELETE FROM series WHERE job_id=?`, l.id); err != nil {
+			tx.Rollback()
 			return err
 		}
 		acct, err := applyMeta(tx, l.id, l.acct, res.Meta, time.Now().UTC().Format(time.RFC3339))
@@ -422,8 +440,8 @@ func (s *Store) BackfillMeta() error {
 			tx.Rollback()
 			return err
 		}
-		if _, err := tx.Exec(`UPDATE jobs SET meta=? WHERE id=?`,
-			string(meta), l.id); err != nil {
+		if _, err := tx.Exec(`UPDATE jobs SET meta=?, sk_version=?
+		  WHERE id=?`, string(meta), parse.Version(), l.id); err != nil {
 			tx.Rollback()
 			return err
 		}
