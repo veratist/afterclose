@@ -8,20 +8,21 @@ import (
 )
 
 type seriesCfg struct {
-	target, array, from, to, grain string
+	target, array, from, to, freq string
 }
 
 // seriesTargets maps each chartable report to the dated array inside it:
-// the array key, the period keys on each element, and the grain — "rec"
-// means take the element's own "grain" field. Shapes mirror statementkit
-// v0.4.1 (nav_series/twr/attribution/idle_cash/income/subset_calendar).
+// the array key, the period keys on each element, and the frequency —
+// "rec" means take the element's own "frequency" field. Shapes mirror
+// statementkit v0.5.0 (nav_series/twr/attribution/idle_cash/income/
+// subset_calendar).
 var seriesTargets = []seriesCfg{
 	{"nav-series", "records", "period_from", "period_to", "rec"},
 	{"twr", "records", "period_from", "period_to", "rec"},
 	{"attribution", "records", "period_from", "period_to", "rec"},
-	{"idle-cash", "months", "month", "month", "month"},
-	{"income", "account_years", "year", "year", "year"},
-	{"subset-calendar", "weeks", "week_of", "week_of", "week"},
+	{"idle-cash", "months", "month", "month", "monthly"},
+	{"income", "account_years", "year", "year", "annual"},
+	{"subset-calendar", "weeks", "week_of", "week_of", "weekly"},
 }
 
 // snapshots stores every dated record of the chartable targets inside the
@@ -94,15 +95,15 @@ func snapshotElems(tx *sql.Tx, jobID int64, account string, cfg seriesCfg, raw [
 		if from == "" || to == "" || from == "????" || to == "????" {
 			continue
 		}
-		grain := cfg.grain
-		if grain == "rec" {
-			if grain = keyStr(fields["grain"]); grain == "" {
+		freq := cfg.freq
+		if freq == "rec" {
+			if freq = keyStr(fields["frequency"]); freq == "" {
 				continue
 			}
 		}
 		if _, err := tx.Exec(`INSERT OR REPLACE INTO series(job_id, account,
 		  target, grain, period_from, period_to, rec) VALUES(?,?,?,?,?,?,?)`,
-			jobID, account, cfg.target, grain, from, to, string(rec)); err != nil {
+			jobID, account, cfg.target, freq, from, to, string(rec)); err != nil {
 			return err
 		}
 	}
@@ -115,17 +116,17 @@ func keyStr(v json.RawMessage) string {
 }
 
 type SeriesPoint struct {
-	Grain      string          `json:"grain"`
+	Frequency  string          `json:"frequency"`
 	PeriodFrom string          `json:"period_from"`
 	PeriodTo   string          `json:"period_to"`
 	Rec        json.RawMessage `json:"rec"`
 }
 
 // Series returns chart points for one account space, newest job winning
-// per (grain, period). The account's own rows win; the consolidated 'all'
-// space is the fallback only when the account has none. One space per
-// read, never a mix: combining U-account rows and 'all' pull rows would
-// double-count a period (re-key per record is the upstream fix, step 90).
+// per (frequency, period). The account's own rows win; the consolidated
+// 'all' space is the fallback only when the account has none. One space
+// per read, never a mix: combining U-account rows and 'all' pull rows
+// would double-count a period (re-key per record is the upstream fix).
 func (s *Store) Series(account, target string) (string, []SeriesPoint, error) {
 	used := account
 	if used == "" || used == "all" {
@@ -152,7 +153,7 @@ func (s *Store) Series(account, target string) (string, []SeriesPoint, error) {
 	for rows.Next() {
 		var p SeriesPoint
 		var rec string
-		if err := rows.Scan(&p.Grain, &p.PeriodFrom, &p.PeriodTo, &rec); err != nil {
+		if err := rows.Scan(&p.Frequency, &p.PeriodFrom, &p.PeriodTo, &rec); err != nil {
 			return used, nil, err
 		}
 		p.Rec = json.RawMessage(rec)

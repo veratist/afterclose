@@ -407,7 +407,7 @@
 			<Table
 				rows={per(t('risk-series').series ?? [], w)}
 				cols={[
-					{ k: 'grain', right: false },
+					{ k: 'frequency', right: false },
 					{ k: 'points' },
 					{ k: 'from' },
 					{ k: 'to' },
@@ -426,10 +426,10 @@
 			</div>
 			<Table
 				rows={per(t('tail-risk').series ?? [], w).flatMap((s) =>
-					(s.levels ?? []).map((l) => ({ grain: s.grain, from: s.from, to: s.to, ...l }))
+					(s.levels ?? []).map((l) => ({ frequency: s.frequency, from: s.from, to: s.to, ...l }))
 				)}
 				cols={[
-					{ k: 'grain', right: false },
+					{ k: 'frequency', right: false },
 					{ k: 'from' },
 					{ k: 'to' },
 					{ k: 'alpha' },

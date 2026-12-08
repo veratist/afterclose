@@ -43,7 +43,7 @@ func postAcct(t *testing.T, srv *httptest.Server, account string, files ...strin
 
 func getSeries(t *testing.T, srv *httptest.Server, url string) (
 	int, string, []struct {
-		Grain      string `json:"grain"`
+		Frequency  string `json:"frequency"`
 		PeriodFrom string `json:"period_from"`
 		Rec        string `json:"rec"`
 	}) {
@@ -56,7 +56,7 @@ func getSeries(t *testing.T, srv *httptest.Server, url string) (
 	var out struct {
 		AccountUsed string `json:"account_used"`
 		Points      []struct {
-			Grain      string `json:"grain"`
+			Frequency  string `json:"frequency"`
 			PeriodFrom string `json:"period_from"`
 			Rec        string `json:"rec"`
 		} `json:"points"`
@@ -75,7 +75,7 @@ func TestSeriesEndpoint(t *testing.T) {
 	}
 	code, used, pts := getSeries(t, srv, "/api/series/nav-series")
 	if code != 200 || used != "all" || len(pts) != 1 ||
-		pts[0].Grain != "range" {
+		pts[0].Frequency != "irregular" {
 		t.Fatalf("nav %d %s %+v", code, used, pts)
 	}
 	// Decimal-identity: the series endpoint compacts the record (json

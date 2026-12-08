@@ -53,8 +53,8 @@ func datedCount(t *testing.T, report []byte, cfg seriesCfg) int {
 		if from == "" || to == "" || from == "????" || to == "????" {
 			continue // matches the walker's skip policy (???? = undated)
 		}
-		if cfg.grain == "rec" {
-			if g, _ := o["grain"].(string); g == "" {
+		if cfg.freq == "rec" {
+			if g, _ := o["frequency"].(string); g == "" {
 				continue
 			}
 		}
@@ -137,9 +137,9 @@ func TestSeriesFromFlexImport(t *testing.T) {
 	if len(rows) != 1 || !strings.Contains(rows[0], `"year"`) {
 		t.Fatalf("flex income series %+v", rows)
 	}
-	var grain string
+	var freq string
 	if err := s.db.QueryRow(`SELECT grain FROM series WHERE job_id=? AND
-	  target='income'`, job.ID).Scan(&grain); err != nil || grain != "year" {
-		t.Errorf("grain %q err %v", grain, err)
+	  target='income'`, job.ID).Scan(&freq); err != nil || freq != "annual" {
+		t.Errorf("frequency %q err %v", freq, err)
 	}
 }

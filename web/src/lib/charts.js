@@ -18,7 +18,7 @@ const hov = (body, tip) => `<g>${body}<title>${esc(tip)}</title></g>`;
 
 const H = 300, PL = 66, PR = 20, PT = 18, PB = 34;
 // A time-series chart must read left-to-right; the series API orders by
-// (grain, period), not chronologically, so x-sort here.
+// (frequency, period), not chronologically, so x-sort here.
 const chron = (pts) => pts.slice().sort((a, b) => (a.x < b.x ? -1 : 1));
 const lohi = (vs, pad = 0.12) => {
 	let lo = Math.min(...vs), hi = Math.max(...vs);
