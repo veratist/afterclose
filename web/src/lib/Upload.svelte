@@ -27,7 +27,11 @@
 		'fx-exposure', 'wash-sales', 'roll-yield', 'flow-timing',
 		'family-stated', 'family-detected', 'subaccount-ledger',
 		'capital-base', 'economics', 'financing-legs', 'ticker-map',
-		'subset-ledger', 'subset-calendar', 'income'
+		'subset-ledger', 'subset-calendar', 'income',
+		'perf-summary', 'account-rollup', 'return-series', 'growth-series',
+		'risk-measures', 'allocation-series', 'holdings', 'concentration',
+		'window-performance', 'perf-attribution', 'contribution',
+		'trade-summary'
 	];
 
 	async function go(list) {

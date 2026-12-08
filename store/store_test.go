@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -203,6 +204,49 @@ func TestImportFlexXML(t *testing.T) {
 	btr, _ := s.Report(bj.ID, "trades")
 	if !strings.Contains(string(btr), `"blocks":0`) {
 		t.Errorf("broken xml trades %s", btr)
+	}
+}
+
+func TestImportPortfolioCSV(t *testing.T) {
+	s := open(t)
+	job, err := s.Import(fixture(t, "pa_full_m1.csv"), parse.Targets, nil, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if job.Status != "done" {
+		t.Fatalf("job status %s err %s", job.Status, job.Err)
+	}
+	for _, tgt := range []string{"perf-summary", "account-rollup",
+		"return-series", "growth-series", "risk-measures",
+		"allocation-series", "holdings", "concentration",
+		"window-performance", "perf-attribution", "contribution",
+		"trade-summary"} {
+		r, err := s.Report(job.ID, tgt)
+		if err != nil || len(r) == 0 {
+			t.Errorf("report %s: len %d err %v", tgt, len(r), err)
+		}
+	}
+	rs, _ := s.Report(job.ID, "return-series")
+	if !strings.Contains(string(rs), `"frequency":"monthly"`) ||
+		!strings.Contains(string(rs), `"records":`) {
+		t.Errorf("return-series %s", rs)
+	}
+	// Statement-family targets keep their honest empty shape: a
+	// PortfolioAnalyst file is not an activity statement.
+	twr, _ := s.Report(job.ID, "twr")
+	if !regexp.MustCompile(`"records":\s*\[\s*\]`).Match(twr) {
+		t.Errorf("twr on portfolio file %s", twr)
+	}
+	var meta, ver string
+	if err := s.db.QueryRow(`SELECT meta, sk_version FROM jobs
+	  WHERE id=?`, job.ID).Scan(&meta, &ver); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(meta, `"ibkr-portfolio-csv"`) {
+		t.Errorf("meta %s lacks ibkr-portfolio-csv", meta)
+	}
+	if ver != parse.Version() {
+		t.Errorf("sk_version %q want %q", ver, parse.Version())
 	}
 }
 

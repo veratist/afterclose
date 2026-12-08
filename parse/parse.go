@@ -9,7 +9,7 @@ import (
 	sk "github.com/heshiming/statementkit/bindings/go"
 )
 
-// Targets lists every named statementkit target (statementkit v0.4.1).
+// Targets lists every named statementkit target (statementkit v0.5.0).
 // Knob targets are requested with the session syntax, e.g.
 // "risk-ratios?rf=0.04".
 var Targets = []string{
@@ -21,7 +21,14 @@ var Targets = []string{
 	"family-stated", "family-detected", "subaccount-ledger", "capital-base",
 	"economics", "financing-legs", "ticker-map", "subset-ledger",
 	"subset-calendar", "income",
+	"perf-summary", "account-rollup", "return-series", "growth-series",
+	"risk-measures", "allocation-series", "holdings", "concentration",
+	"window-performance", "perf-attribution", "contribution",
+	"trade-summary",
 }
+
+// Version is the linked statementkit library version.
+func Version() string { return sk.Version() }
 
 // Result is one session's report: the file count, each target's report
 // JSON (keys without knob suffixes), and the meta block.

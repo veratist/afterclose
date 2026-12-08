@@ -50,6 +50,7 @@ CREATE TABLE IF NOT EXISTS series(
   PRIMARY KEY (job_id, account, target, grain, period_from));`,
 	`ALTER TABLE jobs ADD COLUMN meta TEXT NOT NULL DEFAULT '';
 DELETE FROM accounts WHERE id='unknown';`,
+	`ALTER TABLE jobs ADD COLUMN sk_version TEXT NOT NULL DEFAULT '';`,
 }
 
 type Store struct{ db *sql.DB }
@@ -315,8 +316,8 @@ func (s *Store) Import(files []File, targets, tickers []string, account string) 
 	}
 	job.Accounts = res2.Meta.Accounts
 	job.Status = "done"
-	if _, err := tx.Exec(`UPDATE jobs SET status='done', meta=? WHERE id=?`,
-		string(meta), job.ID); err != nil {
+	if _, err := tx.Exec(`UPDATE jobs SET status='done', meta=?,
+	  sk_version=? WHERE id=?`, string(meta), parse.Version(), job.ID); err != nil {
 		return nil, err
 	}
 	return job, tx.Commit()
