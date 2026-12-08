@@ -16,3 +16,11 @@ export async function series(target, account) {
 	const r = await jget(`/api/series/${target}?account=${encodeURIComponent(account ?? '')}`);
 	return r.points ?? [];
 }
+
+// The API falls back to the consolidated `all` space; PA-cards must show
+// only their job's own space, or an activity job would paint the entity's
+// portfolio rows as its own.
+export async function ownSeries(target, account) {
+	const r = await jget(`/api/series/${target}?account=${encodeURIComponent(account ?? '')}`);
+	return (r.account_used ?? '') === (account ?? '') ? (r.points ?? []) : [];
+}

@@ -2,6 +2,7 @@
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
 	import { jview, say } from '$lib/api.js';
+	import AnalysisCharts from '$lib/AnalysisCharts.svelte';
 	import Panel from '$lib/Panel.svelte';
 	import Skeleton from '$lib/Skeleton.svelte';
 	import Table from '$lib/Table.svelte';
@@ -10,7 +11,7 @@
 	import { viewOf } from '$lib/views.js';
 	import { money, cell, label, pct, human, checkSentence } from '$lib/fmt.js';
 	import { monthsOf, windowOf, hasDaily, per } from '$lib/period.js';
-	import { series, lit, num } from '$lib/series.js';
+	import { series, ownSeries, lit, num } from '$lib/series.js';
 	import { navLine, twrBars, flowTicks, waterfall, cashChart, hbars, hourHist } from '$lib/charts.js';
 
 	const id = page.params.id;
@@ -94,6 +95,9 @@
 		if (!acct) return;
 		for (const tg of ['nav-series', 'twr', 'attribution', 'idle-cash'])
 			series(tg, acct).then((p) => (ser = { ...ser, [tg]: p })).catch(() => {});
+		// PA targets are strict: an activity job must not show the entity's
+		// portfolio rows via the all-space fallback.
+		ownSeries('return-series', acct).then((p) => (ser = { ...ser, 'return-series': p })).catch(() => {});
 	});
 
 	const navPts = $derived(
@@ -127,6 +131,14 @@
 			.map((p) => ({ x: p.period_from, num: num(p.rec, 'annualized_yield'), raw: lit(p.rec, 'annualized_yield') }))
 			.filter((p) => p.num != null)
 	);
+	// PA return series feeds the LWC returns card; sorted so the headline
+	// is the newest month, not the newest row.
+	const retChrono = $derived(per(ser['return-series'] ?? [], w).slice().sort((a, b) => (a.period_from < b.period_from ? -1 : 1)));
+	const retLast = $derived(retChrono.at(-1));
+	const retHead = $derived.by(() => {
+		const v = retLast && lit(retLast.rec, 'return_pct');
+		return v == null ? 'n/a' : v + '%';
+	});
 	// Waterfall pairs the newest windowed attribution record with the NAV
 	// record of the same period for honest opening/closing anchors.
 	const wfRows = $derived.by(() => {
@@ -391,6 +403,13 @@
 					weights the periods by when money was actually at risk.
 				</div>
 			</Panel>
+			{#if retChrono.length}
+				<Panel title="Monthly returns vs benchmarks" klass="span">
+					<div class="big">{retHead}</div>
+					<div class="sub">{retLast.period_from} → {retLast.period_to}</div>
+					<AnalysisCharts points={retChrono} mode="bars" height={320} />
+				</Panel>
+			{/if}
 			<Panel title="Attribution bridge" klass="span" notes={notes('attribution')}>
 				{#if svgWf}<div bind:clientWidth={cwWf}>{@html svgWf}</div>{:else}<p class="sub">Needs an attribution period paired with its NAV record.</p>{/if}
 			</Panel>
