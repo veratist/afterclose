@@ -11,6 +11,14 @@ export function money(v, dp = 2) {
 	return s.replace(/^-0\.?0*$/, s.slice(1));
 }
 
+// Thousands-grouping that keeps a stored literal's decimals untouched
+// (money() would round-trip through a float).
+export function groupLit(s) {
+	if (s == null) return 'n/a';
+	const [i, d] = String(s).split('.');
+	return i.replace(/\B(?=(\d{3})+(?!\d))/g, ',') + (d ? '.' + d : '');
+}
+
 export function pct(v, dp = 1) {
 	if (v == null) return 'n/a';
 	return (Number(v) * 100).toFixed(dp) + '%';

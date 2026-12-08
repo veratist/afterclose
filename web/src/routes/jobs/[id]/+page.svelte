@@ -9,7 +9,7 @@
 	import Term from '$lib/Term.svelte';
 	import Title from '$lib/Title.svelte';
 	import { viewOf } from '$lib/views.js';
-	import { money, cell, label, pct, human, checkSentence } from '$lib/fmt.js';
+	import { money, cell, label, pct, human, checkSentence, groupLit } from '$lib/fmt.js';
 	import { monthsOf, windowOf, hasDaily, per } from '$lib/period.js';
 	import { series, ownSeries, lit, num } from '$lib/series.js';
 	import { navLine, twrBars, flowTicks, waterfall, cashChart, hbars, hourHist } from '$lib/charts.js';
@@ -97,7 +97,7 @@
 			series(tg, acct).then((p) => (ser = { ...ser, [tg]: p })).catch(() => {});
 		// PA targets are strict: an activity job must not show the entity's
 		// portfolio rows via the all-space fallback.
-		for (const tg of ['return-series', 'growth-series'])
+		for (const tg of ['return-series', 'growth-series', 'perf-summary'])
 			ownSeries(tg, acct).then((p) => (ser = { ...ser, [tg]: p })).catch(() => {});
 	});
 
@@ -141,6 +141,10 @@
 	const groLast = $derived(groPts.at(-1));
 	const retHead = $derived(retLast ? (lit(retLast.rec, 'return_pct') ?? 'n/a') + '%' : 'n/a');
 	const groHead = $derived(groLast ? (lit(groLast.rec, 'vami') ?? 'n/a') : 'n/a');
+	// perf-summary rows arrive newest-job-wins, not date-sorted: chrono first.
+	const navA = $derived(chrono(per(ser['perf-summary'] ?? [], w)));
+	const navALast = $derived(navA.at(-1));
+	const navAHead = $derived(navALast ? '$' + groupLit(lit(navALast.rec, 'closing_nav')) : 'n/a');
 	// Waterfall pairs the newest windowed attribution record with the NAV
 	// record of the same period for honest opening/closing anchors.
 	const wfRows = $derived.by(() => {
@@ -289,6 +293,13 @@
 			</Panel>
 		</div>
 		<div class="grid g2">
+			{#if navA.length}
+				<Panel title="Net assets (analysis)" klass="span" notes={['Portfolio Analyst analysis window']}>
+					<div class="big">{navAHead}</div>
+					<div class="sub">{navALast.period_from} → {navALast.period_to}</div>
+					<AnalysisCharts points={navA} mode="nav" height={280} />
+				</Panel>
+			{/if}
 			<Panel title="NAV over time" klass="span">
 				{#if svgHome}<div bind:clientWidth={cwHome}>{@html svgHome}</div>{:else}<p class="sub">Charts read the snapshot store: two or more dated NAV periods needed.</p>{/if}
 			</Panel>
