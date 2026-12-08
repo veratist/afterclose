@@ -4,6 +4,7 @@
 	import { goto } from '$app/navigation';
 	import Icon from '$lib/Icon.svelte';
 	import Logo from '$lib/Logo.svelte';
+	import { packLeads } from '$lib/laws.js';
 	import { views, viewOf } from '$lib/views.js';
 	import { account, selectAccount, refreshAccount } from '$lib/account.svelte.js';
 
@@ -15,6 +16,29 @@
 	$effect(() => {
 		page.url.pathname;
 		refreshAccount();
+	});
+
+	// Broadsheet laws (bandlead tagging, tile packing): run on mount, after
+	// fonts settle, on resize, and once the DOM quiets after any Svelte update.
+	$effect(() => {
+		packLeads();
+		(window.fonts?.ready ?? Promise.resolve()).then(packLeads);
+		let queued = 0;
+		const rerun = () => {
+			if (queued) return;
+			queued = 1;
+			setTimeout(() => {
+				queued = 0;
+				packLeads();
+			}, 60);
+		};
+		addEventListener('resize', rerun);
+		const mo = new MutationObserver(rerun);
+		mo.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'style'] });
+		return () => {
+			mo.disconnect();
+			removeEventListener('resize', rerun);
+		};
 	});
 
 	// Picking an account re-enters the current view so it resolves that

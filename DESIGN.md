@@ -182,10 +182,10 @@ borrowed from the rail for the duration of a page.
 ### Destination hues (the rainbow rail, via `[data-v]`)
 `{colors.hue-home}` · `{colors.hue-positions}` · `{colors.hue-perf}` ·
 `{colors.hue-income}` · `{colors.hue-cost}` · `{colors.hue-tax}` ·
-`{colors.hue-trades}` · `{colors.hue-data}`. The hue rides the nav entry's
-front bar (which glows), the cards' shadow bleed, the caption, the lead
-card and the slab; entry washes and labels wear fixed neutral ink in both
-editions. Sand wears a derived ink (≈40% hue + 60% warm black) wherever
+`{colors.hue-trades}` · `{colors.hue-data}`. The hue rides the nav entry's glow ladder, the cards'
+shadow bleed, the caption, the lead's kicker/underline and the slab; only the
+selected entry wears a hue-tinted face (see Navigation). Sand wears a derived
+ink (≈40% hue + 60% warm black) wherever
 hue colors text, so a vivid hue never costs readability.
 
 ### The hearth series (Hearth edition; the Sand pairing in parens)
@@ -251,8 +251,8 @@ coverage footer, separated only by 1px seams.
 
 Main content stacks full-width sections (34px apart); each section is
 headed by a Baseline-aligned title plus provenance source line. Card
-grids fit two columns at ≥480px, 14px gaps; a row stretches its cards to
-equal height. Layout economy is a standing requirement: tables wider than
+grids fit two columns at ≥480px, 14px gaps; rows top-align and cards take
+their own heights. Layout economy is a standing requirement: tables wider than
 half-width (or tall, capped ledgers) render as full-width `.span` cards —
 never half-width cards that must scroll; when two row-mates differ
 strongly in content height, one goes full-width or the cards are
@@ -328,8 +328,8 @@ so an icon never adds a new ink to a line of text.
 
 ### Panels (cards)
 - **Corner style:** 8px. **Background:** panel token. **Border:** 1px seam.
-- **Pool:** each card floats on a deep black cast (`0 14px 24px -12px`; Sand rides the warm brown cast), plus a catch-lip on the top edge. Only the lead card bleeds the view's hue into its pool (34% hue into near-black; Sand 30%).
-- **Lead variant:** the decision card of each view — 4px hue lip on the left, 8% hue wash on the surface, hue-tinted head. One lead per view.
+- **Pool:** each card floats on a deep black cast (`0 14px 24px -12px`; Sand rides the warm brown cast), plus a catch-lip on the top edge.
+- **Lead variant (broadsheet law):** the decision section of each view steps OUT of its card — no face, border or pool; a 1px edge hairline above, a condensed uppercase kicker with a 22px hue dash, and its headline figure on a 6px hue underline (tile figures 3px, in-card key figures 4px at 1.55rem). Wide leads ride the headline in a left rail with meta flush right. One lead per view.
 - **Internals:** title + provenance `src` line; statementkit notes render as a list with small ember squares.
 
 ### Tables
@@ -338,7 +338,7 @@ so an icon never adds a new ink to a line of text.
 
 ### Navigation — the rainbow rail
 - **Style:** cut column at groove depth; 0.94rem links, stroke glyphs at 72% opacity.
-- **Front stripe:** every entry wears a 5px stripe in its destination hue, full-height and flush to the entry's left edge, aglow (8px blur, brighter at 12px when selected). Entry faces stay neutral: **Hover** half-step dip (`{colors.hov}`); **Selected** the raise face plus weight 650, labels neutral ink — in Sand the selected row steps DOWN to a firm warm tan (the rail groove is already brighter than raise). Hover is not selection.
+- **Glow ladder:** square entries; the destination hue is a tick whose GLOW LEVEL carries state — idle: 3px tick at 45% opacity; hover: hue 7% wash, tick lights (8px glow); selected: 6px bar (16px glow), hue-tinted face (15% hue into inset), weight 650, label halo. Sand: pale 13% hue face on panel with a soft cast, no text halo. Hover is not selection.
 - **Mobile:** horizontal chip strip, short labels, tooltips keep the full names.
 - **Splitter:** a 10px grip straddling the rail's seam; drags to resize, arrow keys nudge ±16px, double-click restores 236px; the seam lights teal at 50% while grabbed.
 

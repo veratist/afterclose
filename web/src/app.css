@@ -136,26 +136,31 @@ html[data-theme="light"] [data-v="cost"]{ --ink:#2D6C2A; }
 html[data-theme="light"] [data-v="tax"]{ --ink:#6E382A; }
 html[data-theme="light"] [data-v="trades"]{ --ink:#6E592A; }
 html[data-theme="light"] [data-v="data"]{ --ink:#6E2C58; }
+/* Glow-ladder nav (approved Broadsheet Mix · N2): square entries, and the
+   hue ladder carries selection by GLOW LEVEL — idle = dim 3px tick,
+   hover = half glow, selected = full: 6px bar, hue-tinted face, lit label. */
 .nav a{ display:flex; align-items:center; gap:9px; width:100%; text-align:left;
-        cursor:pointer; background-color:transparent; color:var(--text-2); position:relative;
-        font:inherit; font-size:.94rem; border:none; border-radius:8px;
+        cursor:pointer; background-color:transparent; color:var(--text-3); position:relative;
+        font:inherit; font-size:.94rem; border:none; border-radius:0;
         padding:9px 12px; margin:1px 0; text-decoration:none; }
-/* Front stripe: the only hue a nav entry wears — full-height, flush to the
-   entry's left edge, aglow (brighter when selected); wash, label and icon
-   stay fixed neutral ink. */
-.nav a::before{ content:""; position:absolute; left:0; top:0; bottom:0; width:5px;
-                border-radius:8px 0 0 8px; background-color:var(--hue);
-                box-shadow:0 0 8px 1px color-mix(in srgb, var(--hue) 50%, transparent); }
-.nav a:hover{ background-color:var(--hov); color:var(--text-1); }
-/* Selected destination: fixed raise plus weight — hover is not selection. */
-.nav a[aria-current="true"]{ background-color:var(--raise);
-    color:var(--text-1); font-weight:650; }
-/* Sand: the rail's groove is already brighter than raise, so the selected
-   entry steps DOWN — a firm warm tan, still neutral (no hue). */
+.nav a::before{ content:""; position:absolute; left:0; top:0; bottom:0; width:3px;
+                border-radius:0; background-color:var(--hue); opacity:.45; }
+.nav a:hover{ background-color:color-mix(in srgb, var(--hue) 7%, transparent);
+              color:var(--text-2); }
+.nav a:hover::before{ opacity:1;
+                      box-shadow:0 0 8px 1px color-mix(in srgb, var(--hue) 45%, transparent); }
+.nav a[aria-current="true"]{ font-weight:650; color:var(--text-1);
+    background-color:color-mix(in srgb, var(--hue) 15%, var(--inset));
+    text-shadow:0 0 10px color-mix(in srgb, var(--hue) 45%, transparent);
+    box-shadow:0 0 26px -6px color-mix(in srgb, var(--hue) 55%, transparent),
+               inset 0 0 14px -4px color-mix(in srgb, var(--hue) 50%, transparent); }
+.nav a[aria-current="true"]::before{ width:6px; opacity:1;
+    box-shadow:0 0 16px 3px color-mix(in srgb, var(--hue) 70%, transparent); }
+/* Sand: a lit face on paper is a pale hue wash with a soft cast, no text glow. */
 html[data-theme="light"] .nav a[aria-current="true"]{
-    background-color:color-mix(in srgb, var(--cut) 60%, var(--inset)); }
-.nav a[aria-current="true"]::before{
-    box-shadow:0 0 12px 2px color-mix(in srgb, var(--hue) 65%, transparent); }
+    background-color:color-mix(in srgb, var(--hue) 13%, var(--panel));
+    box-shadow:0 6px 16px -8px color-mix(in srgb, var(--hue) 55%, transparent);
+    text-shadow:none; }
 /* Tab mode shows .lb-short instead of .lb-full; the tooltip keeps the full name. */
 .nav .lb-short{ display:none; }
 .cov{ padding:14px 20px 18px; border-top:1px solid var(--edge);
@@ -258,11 +263,8 @@ html[data-scale="lg"] .aGlyph{ font-size:1.2rem; }
         --pane: var(--panel); --pane-hover: var(--groove); }
 /* Sand: black is the warm brown cast. */
 html[data-theme="light"] .panel{ --bleed:var(--cast); }
-.panel.lead{ --pane: color-mix(in srgb, var(--hue) 8%, var(--panel));
-             --pane-hover: color-mix(in srgb, var(--hue) 15%, var(--panel));
-             --bleed:color-mix(in srgb, var(--hue, var(--accent)) 34%, rgba(0,0,0,.9)); }
-/* Sand lead: vivid hue rides a lighter mix. */
-html[data-theme="light"] .panel.lead{ --bleed:color-mix(in srgb, var(--hue, var(--accent)) 30%, var(--cast)); }
+.panel.lead{ --pane:var(--bg);
+             --pane-hover: color-mix(in srgb, var(--hue) 15%, var(--panel)); }
 .panel.span{ grid-column: 1 / -1; }  /* wide content gets the full row */
 /* full-width ledgers read denser with a tighter cell gutter — enough for
    the 12-col tax table to fit its row without a sideways scroll */
@@ -275,7 +277,12 @@ html[data-theme="light"] .panel.lead{ --bleed:color-mix(in srgb, var(--hue, var(
 .g2{ grid-template-columns:repeat(auto-fit,minmax(480px,1fr)); }
 .g4{ grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); }
 @media (max-width:560px){ .g2{ grid-template-columns:1fr; } }
-.big{ font-size:1.72rem; line-height:1.1; letter-spacing:-.02em; }
+/* Figure motif (broadsheet law): a key figure rests on a hue underline whose
+   weight scales with context — 6px headline, 4px card, 3px tile. Barlow is
+   tabular by request; the shared trio below carries that, sizes stay local. */
+.big{ line-height:1.1; letter-spacing:-.02em; }
+.panel .big{ font-family:var(--flab); font-variant-numeric:tabular-nums; display:inline-block; }
+.panel:not(.lead) .big{ font-size:1.55rem; border-bottom:4px solid var(--hue); padding-bottom:4px; }
 .sub{ font-size:.84rem; color:var(--text-2); margin-top:5px; }
 
 table{ border-collapse:collapse; width:100%; font-size:.9rem; }
@@ -396,8 +403,7 @@ h2 .i{ opacity:.5; margin-right:7px; }
   /* Fixed chip height + zeroed min-height: every tab identical across
      engines, immune to per-tab font metrics and UA/extension link rules.
      Full words at ≥44px: a sliced short label is the bug this removes. */
-  .nav a{ width:auto; flex:none; border-radius:8px; white-space:nowrap;
-          height:44px; min-height:0; padding:0 14px; }
+  .nav a{ width:auto; flex:none; white-space:nowrap; height:44px; min-height:0; padding:0 14px; }
   .nav .lb-full{ display:inline; } .nav .lb-short{ display:none; }
   main{ padding:0 16px 60px; }
   /* Phone: the scroll box caps tighter so the card never eats the screen. */
@@ -418,20 +424,46 @@ h2 .i{ opacity:.5; margin-right:7px; }
 }
 
 
-/* Anchor card: the decision card of each view carries its section hue (left
-   edge + surface wash + head ink). --hue/--ink come from the [data-v] table
-   above: +layout sets data-v on <main>, so it cascades here. Washes are
-   token-based, so one rule serves both editions. */
+/* Broadsheet law (owner-approved style round): the LEAD card steps out of
+   its card — a hairline rule above, a condensed uppercase kicker with a hue
+   dash, and its headline figure on a 6px hue underline. --hue/--ink come from
+   the [data-v] table above: +layout sets data-v on <main>, so it cascades
+   here. lib/laws.js tags .bandlead on wide leads so the headline figure rides
+   a left rail with meta/notes flush right. One lead per view. */
 @media screen{
-  .panel.lead{
-    border-left:4px solid var(--hue);
-    background-color:color-mix(in srgb, var(--hue) 8%, var(--panel)); }
-  .panel.lead .shead h2{ color:var(--hue); }
+  .panel.lead{ border:0; border-top:1px solid var(--edge); border-radius:0;
+    background:none; box-shadow:none; padding:14px 26px 26px 0; margin-bottom:20px; }
+  .panel.lead .shead h2{ color:var(--hue); text-transform:uppercase;
+    letter-spacing:.06em; font-size:1.02rem; }
+  .panel.lead .shead h2::before{ content:""; display:inline-block; width:22px;
+    height:3px; background:var(--hue); margin-right:10px; vertical-align:5px; }
   html[data-theme="light"] .panel.lead .shead h2{ color:var(--ink); }
+  .panel.lead.bandlead{ display:grid; align-items:start;
+    grid-template-columns:auto minmax(0,1fr); column-gap:48px; }
+  .panel.lead.bandlead .shead{ grid-column:1/-1; }
+  .panel.lead.bandlead .big{ grid-column:1; grid-row:2/span 3; align-self:center;
+    font-size:3.9rem; }
+  .panel.lead.bandlead .sub, .panel.lead.bandlead .notes{ grid-column:2;
+    justify-self:end; text-align:right; }
+  /* Headline and tile scales of the figure motif (base trio above). */
+  .panel.lead > .big{ font-weight:700; font-size:2.8rem; line-height:1.05;
+    border-bottom:6px solid var(--hue); padding-bottom:6px; }
+  .panel.lead .grid .big{ font-weight:700; font-size:1.9rem;
+    border-bottom:3px solid var(--hue); padding-bottom:3px; }
+  /* Tiles stack label over figure: figures keep a fixed left edge instead of
+     starting behind labels of different widths. nowrap + the 112px floor let
+     four short figures share a row; lib/laws.js sets the final column count. */
+  .grid{ align-items:start; }
+  .grid > div:has(> .big){ display:flex; flex-direction:column; align-items:flex-start; gap:4px; }
+  .grid:has(> div > .big){ grid-template-columns:repeat(auto-fit,minmax(112px,1fr)); }
+  .grid .big{ white-space:nowrap; }
+  /* The lead's scrollbars ride the gutter, never the last column. */
+  .panel.lead .tbody{ padding-right:20px; }
 }
 @media print{
-  .panel.lead{ border-left:1px solid var(--edge); background:none; }
-  .panel.lead .shead h2{ color:inherit; }
+  .panel.lead{ border:0; border-top:1px solid var(--edge); background:none; }
+  .panel.lead .shead h2{ color:inherit; text-transform:none; }
+  .panel.lead .shead h2::before{ display:none; }
 }
 
 /* Shimmer slab: shared launch-band recipe — the empty-tab CTA and the Data
