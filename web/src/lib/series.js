@@ -24,3 +24,10 @@ export async function ownSeries(target, account) {
 	const r = await jget(`/api/series/${target}?account=${encodeURIComponent(account ?? '')}`);
 	return (r.account_used ?? '') === (account ?? '') ? (r.points ?? []) : [];
 }
+
+// weights_pct as [{name, raw, num}] pairs parsed from the rec TEXT: raw is
+// the stored literal (label material), num only feeds geometry.
+export function weightsPct(rec) {
+	const m = String(rec).match(/"weights_pct":\s*\{([^}]*)\}/);
+	return m ? [...m[1].matchAll(/"([^"]+)":\s*"?(-?[0-9.]+)"?/g)].map(([, name, raw]) => ({ name, raw, num: parseFloat(raw) })) : [];
+}

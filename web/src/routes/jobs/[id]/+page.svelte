@@ -11,8 +11,8 @@
 	import { viewOf } from '$lib/views.js';
 	import { money, cell, label, pct, human, checkSentence, groupLit } from '$lib/fmt.js';
 	import { monthsOf, windowOf, hasDaily, per } from '$lib/period.js';
-	import { series, ownSeries, lit, num } from '$lib/series.js';
-	import { navLine, twrBars, flowTicks, waterfall, cashChart, hbars, hourHist } from '$lib/charts.js';
+	import { series, ownSeries, lit, num, weightsPct } from '$lib/series.js';
+	import { navLine, twrBars, flowTicks, waterfall, cashChart, hbars, hourHist, stackArea } from '$lib/charts.js';
 
 	const id = page.params.id;
 	let job = $state(null);
@@ -97,7 +97,7 @@
 			series(tg, acct).then((p) => (ser = { ...ser, [tg]: p })).catch(() => {});
 		// PA targets are strict: an activity job must not show the entity's
 		// portfolio rows via the all-space fallback.
-		for (const tg of ['return-series', 'growth-series', 'perf-summary'])
+		for (const tg of ['return-series', 'growth-series', 'perf-summary', 'allocation-series'])
 			ownSeries(tg, acct).then((p) => (ser = { ...ser, [tg]: p })).catch(() => {});
 	});
 
@@ -145,6 +145,12 @@
 	const navA = $derived(chrono(per(ser['perf-summary'] ?? [], w)));
 	const navALast = $derived(navA.at(-1));
 	const navAHead = $derived(navALast ? '$' + groupLit(lit(navALast.rec, 'closing_nav')) : 'n/a');
+	// allocation-series months carry weights_pct objects; the instrument dim
+	// is ignored in v1 (owner Q2), asset_class feeds the stacked band.
+	const allocRaw = $derived(chrono(per(ser['allocation-series'] ?? [], w)).filter((p) => p.dim === 'asset_class'));
+	const allocPts = $derived(allocRaw.map((p) => ({ x: p.period_from, buckets: weightsPct(p.rec) })));
+	const allocLast = $derived(allocRaw.at(-1));
+	const allocHead = $derived(allocLast ? '$' + groupLit(lit(allocLast.rec, 'nav')) : 'n/a');
 	// Waterfall pairs the newest windowed attribution record with the NAV
 	// record of the same period for honest opening/closing anchors.
 	const wfRows = $derived.by(() => {
@@ -210,7 +216,8 @@
 	// measured px width so SVG user units land 1:1 on screen (fallbacks
 	// cover the first paint before measurement).
 	let cwHome = $state(0), cwBars = $state(0), cwFlow = $state(0), cwWf = $state(0);
-	let cwCash = $state(0), cwHour = $state(0), cwWash = $state(0), cwHold = $state(0), cwCcy = $state(0);
+	let cwCash = $state(0), cwHour = $state(0), cwWash = $state(0), cwHold = $state(0), cwCcy = $state(0), cwAlloc = $state(0);
+	const svgAlloc = $derived(stackArea(allocPts, cwAlloc || 1000, 260));
 	const svgHome = $derived(navLine(navPts, cwHome || 1000));
 	const svgBars = $derived(twrBars(twrPts, cwBars || 460));
 	const svgFlow = $derived(flowTicks(flowPts, cwFlow || 460));
@@ -345,6 +352,11 @@
 		{@const wsnap = last(per(t('weights').snapshots ?? [], w))}
 		<div class="grid g2">
 			<Panel title="Allocation" lead klass="span" notes={notes('allocation')}>
+				{#if svgAlloc}
+					<div class="big">{allocHead}</div>
+					<div class="sub">{allocRaw[0].period_from.slice(0, 7)} → {allocLast.period_from.slice(0, 7)}</div>
+					<div bind:clientWidth={cwAlloc}>{@html svgAlloc}</div>
+				{:else}
 				<Table
 					cap
 					rows={per(t('allocation').snapshots ?? [], w).flatMap((s) => (s.classes ?? []).map((c) => ({ date: s.period_end, ...c })))}
@@ -357,6 +369,7 @@
 						{ k: 'weight', label: '% of NAV', bar: true }
 					]}
 				/>
+				{/if}
 			</Panel>
 			<Panel title="Position weights" notes={notes('weights')}>
 				<div class="sub">{wsnap ? `${wsnap.date} · NAV ${money(wsnap.nav)}` : 'no snapshot in this window'}</div>

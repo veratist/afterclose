@@ -38,6 +38,10 @@
   --text-1:#EDE6D7; --text-2:#A89E8B; --text-3:#9E9481;
   --edge:#3F3A30;
   --accent:#3FC7B8;
+  /* Categorical ramp for the 100% stacked allocation band (step 13);
+     legible on --bg because the lead band wears no panel wash. */
+  --cx-s1:#3FC7B8; --cx-s2:#A3B85B; --cx-s3:#7FA6D9;
+  --cx-s4:#D9A15C; --cx-s5:#B79CC7; --cx-s6:#C7BFAE;
   --ok:#5ECFC2; --warn:#D9A15C; --bad:#F28B82;
   --fill-ok:rgba(94,207,194,.14); --fill-warn:rgba(217,161,92,.14); --fill-bad:rgba(242,139,130,.14);
   --rule:rgba(255,255,255,.07);   /* catch-lip on a cut edge */
@@ -66,6 +70,8 @@ html[data-theme="light"]{
   --text-1:#292724; --text-2:#6B675E; --text-3:#716D5F;
   --edge:#E3D9C6;
   --accent:#0F766E;
+  --cx-s1:#0F766E; --cx-s2:#6C7A2C; --cx-s3:#3B5B8C;
+  --cx-s4:#8A5A17; --cx-s5:#6E4F7E; --cx-s6:#6B675E;
   --ok:#0F6B52; --warn:#8A4A06; --bad:#B3261E;
   --fill-ok:rgba(15,107,82,.12); --fill-warn:rgba(138,74,6,.12); --fill-bad:rgba(179,38,30,.12);
   --rule:rgba(255,255,255,.95);
@@ -381,6 +387,8 @@ svg text{ font-size:1rem; }
 .cx-down{ fill:var(--bad); stroke:var(--bad); }
 .cx-flow{ fill:var(--warn); stroke:var(--warn); }
 .cx-tx{ fill:var(--text-3); stroke:none; }
+.cx-s1{ fill:var(--cx-s1); } .cx-s2{ fill:var(--cx-s2); } .cx-s3{ fill:var(--cx-s3); }
+.cx-s4{ fill:var(--cx-s4); } .cx-s5{ fill:var(--cx-s5); } .cx-s6{ fill:var(--cx-s6); }
 
 /* Lucide glyphs, inlined as static SVG: no icon script, no CDN, offline-safe.
    Sized in em so a glyph tracks the text beside it and the page's own

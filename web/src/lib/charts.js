@@ -183,3 +183,44 @@ export function hourHist(hours, W = 1000, h = 210) {
 	}
 	return svg(W, h, b);
 }
+
+// points: [{x, buckets:[{name, raw, num}]}] — 100%-stacked weights, one
+// segment polygon per bucket-month (Q2: SVG-only; a crosshair engine would
+// ride the top series and kill per-bucket hover). Bucket order is first-seen
+// across months; ramp classes cycle .cx-s1..cx-s6.
+export function stackArea(points, W = 1000, h = 260) {
+	if (!points || !points.length) return '';
+	const pts = chron(points);
+	const names = [];
+	for (const p of pts) for (const bu of p.buckets) if (!names.includes(bu.name)) names.push(bu.name);
+	const span = W - PL - PR;
+	const xAt = (i) => (pts.length === 1 ? PL + span / 2 : PL + (i * span) / (pts.length - 1));
+	const Y = (v) => PT + (h - PT - PB) * (1 - v / 100);
+	const share = (p, name) => p.buckets.find((x) => x.name === name)?.num ?? 0;
+	let b = '';
+	const polys = [];
+	const half = pts.length === 1 ? span * 0.3 : span / (pts.length - 1) / 2;
+	names.forEach((name, k) => {
+		pts.forEach((p, i) => {
+			const bu = p.buckets.find((x) => x.name === name);
+			if (!bu || !bu.num) return;
+			const lo = names.slice(0, k).reduce((s, nm) => s + share(p, nm), 0);
+			const x1 = Math.max(PL, i === 0 ? xAt(0) - half : xAt(i));
+			const x2 = Math.min(W - PR, i === pts.length - 1 ? xAt(i) + half : xAt(i + 1));
+			const quad = `${n(x1)},${n(Y(lo + bu.num))} ${n(x2)},${n(Y(lo + bu.num))} ${n(x2)},${n(Y(lo))} ${n(x1)},${n(Y(lo))}`;
+			polys.push(hov(`<polygon class="cx-s${(k % 6) + 1}" points="${quad}"/>`, `${name} ${bu.raw ?? bu.num}%`));
+		});
+	});
+	b += polys.join('');
+	for (const k of [0, 50, 100]) b += ln(PL, Y(k), W - PR, Y(k), 'cx-grid') + txt(PL - 8, Y(k) + 4, k + '%', 'cx-tx', 'end');
+	const slot = pts.length > 1 ? span / (pts.length - 1) : span;
+	// Middle-anchored labels clamped into the plot rect: never clipped at
+	// the viewBox, never stepping on a neighbor. 16px months need ~66px of
+	// slot; thin to alternate months below that.
+	pts.forEach((p, i) => {
+		if (slot < 66 && i % 2) return;
+		const x = Math.min(Math.max(xAt(i), PL + 32), W - PR - 32);
+		b += txt(x, h - 12, p.x.slice(0, 7), 'cx-tx', 'middle');
+	});
+	return svg(W, h, b + ln(PL, h - PB, W - PR, h - PB, 'cx-axis'));
+}
