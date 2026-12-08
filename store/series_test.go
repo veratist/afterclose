@@ -44,6 +44,7 @@ func datedCount(t *testing.T, report []byte, cfg seriesCfg) int {
 	if err := json.Unmarshal(report, &m); err != nil {
 		t.Fatal(err)
 	}
+	topFreq, _ := m["frequency"].(string)
 	arr, _ := m[cfg.array].([]any)
 	n := 0
 	for _, e := range arr {
@@ -57,6 +58,9 @@ func datedCount(t *testing.T, report []byte, cfg seriesCfg) int {
 			if g, _ := o["frequency"].(string); g == "" {
 				continue
 			}
+		}
+		if cfg.freq == "top" && topFreq == "" {
+			continue
 		}
 		n++
 	}
@@ -149,8 +153,8 @@ func TestSeriesFromFlexImport(t *testing.T) {
 // straight upsert.
 func TestSeriesDimCoexistence(t *testing.T) {
 	s := open(t)
-	cfg := seriesCfg{"allocation-series", "records", "period_from",
-		"period_to", "rec", "dim"}
+	cfg := seriesCfg{target: "allocation-series", array: "records",
+		from: "period_from", to: "period_to", freq: "rec", dim: "dim"}
 	raw := []byte(`{"records":[
 	 {"dim":"asset_class","frequency":"monthly","period_from":"2025-01-01",
 	  "period_to":"2025-01-31","weight":1},

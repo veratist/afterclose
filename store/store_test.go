@@ -248,6 +248,31 @@ func TestImportPortfolioCSV(t *testing.T) {
 	if ver != parse.Version() {
 		t.Errorf("sk_version %q want %q", ver, parse.Version())
 	}
+	// Chart cache: the four portfolio timeseries snapshot to 'all'
+	// (D3); stored rec literals must be byte-present in the report.
+	used, pts, err := s.Series("all", "return-series")
+	if err != nil || used != "all" || len(pts) == 0 {
+		t.Fatalf("return-series %s %d %v", used, len(pts), err)
+	}
+	rep := getReport(t, s, job.ID, "return-series")
+	for _, p := range pts {
+		if p.Frequency != "monthly" || !strings.Contains(rep, string(p.Rec)) {
+			t.Errorf("return-series point lost: %+v", p)
+		}
+	}
+	_, apts, err := s.Series("all", "allocation-series")
+	if err != nil {
+		t.Fatal(err)
+	}
+	seen := map[string]bool{}
+	for _, p := range apts {
+		seen[p.PeriodFrom+"|"+p.Dim] = true
+	}
+	for _, m := range []string{"2026-01-01", "2026-02-01"} {
+		if !seen[m+"|asset_class"] || !seen[m+"|instrument"] {
+			t.Errorf("month %s missing a dim: %v", m, seen)
+		}
+	}
 }
 
 func TestJobMetaAndSource(t *testing.T) {

@@ -39,9 +39,13 @@ func seriesRoutes(m *http.ServeMux, st *store.Store) {
 		// exact decimals into floats before any label could show them.
 		out := make([]map[string]any, 0, len(pts))
 		for _, p := range pts {
-			out = append(out, map[string]any{"frequency": p.Frequency,
-				"dim": p.Dim, "period_from": p.PeriodFrom,
-				"period_to": p.PeriodTo, "rec": string(p.Rec)})
+			pt := map[string]any{"frequency": p.Frequency,
+				"period_from": p.PeriodFrom, "period_to": p.PeriodTo,
+				"rec": string(p.Rec)}
+			if p.Dim != "" {
+				pt["dim"] = p.Dim
+			}
+			out = append(out, pt)
 		}
 		writeJSON(w, map[string]any{"target": target,
 			"account_used": used, "points": out}, nil)

@@ -9,6 +9,7 @@ import (
 
 type seriesCfg struct {
 	target, array, from, to, freq, dim string
+	portfolio                          bool
 }
 
 // seriesTargets maps each chartable report to the dated array inside it:
@@ -18,12 +19,21 @@ type seriesCfg struct {
 // statementkit v0.5.0 (nav_series/twr/attribution/idle_cash/income/
 // subset_calendar).
 var seriesTargets = []seriesCfg{
-	{"nav-series", "records", "period_from", "period_to", "rec", ""},
-	{"twr", "records", "period_from", "period_to", "rec", ""},
-	{"attribution", "records", "period_from", "period_to", "rec", ""},
-	{"idle-cash", "months", "month", "month", "monthly", ""},
-	{"income", "account_years", "year", "year", "annual", ""},
-	{"subset-calendar", "weeks", "week_of", "week_of", "weekly", ""},
+	{"nav-series", "records", "period_from", "period_to", "rec", "", false},
+	{"twr", "records", "period_from", "period_to", "rec", "", false},
+	{"attribution", "records", "period_from", "period_to", "rec", "", false},
+	{"idle-cash", "months", "month", "month", "monthly", "", false},
+	{"income", "account_years", "year", "year", "annual", "", false},
+	{"subset-calendar", "weeks", "week_of", "week_of", "weekly", "", false},
+	// Portfolio-analysis timeseries (D4): entity-consolidated, so they
+	// always snapshot under 'all' regardless of the job stamp (D3). The
+	// dim column splits allocation-series' two records per month. Their
+	// records carry no frequency of their own — "top" takes the report's
+	// (serialised before the array by the library).
+	{"return-series", "records", "period_from", "period_to", "top", "", true},
+	{"growth-series", "records", "period_from", "period_to", "top", "", true},
+	{"allocation-series", "records", "period_from", "period_to", "top", "class", true},
+	{"perf-summary", "records", "period_from", "period_to", "top", "", true},
 }
 
 // snapshots stores every dated record of the chartable targets inside the
@@ -36,7 +46,11 @@ func snapshots(tx *sql.Tx, jobID int64, account string, targets map[string]json.
 		if !ok {
 			continue
 		}
-		if err := snapshotArray(tx, jobID, account, cfg, raw); err != nil {
+		space := account
+		if cfg.portfolio {
+			space = "all"
+		}
+		if err := snapshotArray(tx, jobID, space, cfg, raw); err != nil {
 			return err
 		}
 	}
@@ -49,6 +63,7 @@ func snapshotArray(tx *sql.Tx, jobID int64, account string, cfg seriesCfg, raw [
 	if d, ok := t.(json.Delim); err != nil || !ok || d != '{' {
 		return nil // not an object report: nothing dated inside
 	}
+	topFreq := "" // report-level frequency, for cfg.freq == "top"
 	for dec.More() {
 		key, err := dec.Token()
 		if err != nil {
@@ -59,17 +74,20 @@ func snapshotArray(tx *sql.Tx, jobID int64, account string, cfg seriesCfg, raw [
 			if d, ok := a.(json.Delim); err != nil || !ok || d != '[' {
 				return nil
 			}
-			return snapshotElems(tx, jobID, account, cfg, raw, dec)
+			return snapshotElems(tx, jobID, account, cfg, raw, dec, topFreq)
 		}
 		var skip json.RawMessage
 		if err := dec.Decode(&skip); err != nil {
 			return err
 		}
+		if key == "frequency" {
+			topFreq = keyStr(skip)
+		}
 	}
 	return nil
 }
 
-func snapshotElems(tx *sql.Tx, jobID int64, account string, cfg seriesCfg, raw []byte, dec *json.Decoder) error {
+func snapshotElems(tx *sql.Tx, jobID int64, account string, cfg seriesCfg, raw []byte, dec *json.Decoder, topFreq string) error {
 	for dec.More() {
 		open, err := dec.Token()
 		if d, ok := open.(json.Delim); err != nil || !ok || d != '{' {
@@ -97,8 +115,13 @@ func snapshotElems(tx *sql.Tx, jobID int64, account string, cfg seriesCfg, raw [
 			continue
 		}
 		freq := cfg.freq
-		if freq == "rec" {
+		switch freq {
+		case "rec":
 			if freq = keyStr(fields["frequency"]); freq == "" {
+				continue
+			}
+		case "top":
+			if freq = topFreq; freq == "" {
 				continue
 			}
 		}
