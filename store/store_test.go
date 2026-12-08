@@ -219,6 +219,11 @@ func TestImportPortfolioCSV(t *testing.T) {
 	if job.AccountID != "all" {
 		t.Errorf("stamp %q, want all (entity-consolidated)", job.AccountID)
 	}
+	for _, a := range job.Accounts {
+		if a == "-0.3" || a == "1.5" {
+			t.Errorf("import reply carries junk account %q", a)
+		}
+	}
 	for _, tgt := range []string{"perf-summary", "account-rollup",
 		"return-series", "growth-series", "risk-measures",
 		"allocation-series", "holdings", "concentration",

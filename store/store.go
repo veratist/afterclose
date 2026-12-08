@@ -331,7 +331,7 @@ func (s *Store) Import(files []File, targets, tickers []string, account string) 
 	if err := snapshots(tx, job.ID, acct, res2.Targets); err != nil {
 		return nil, err
 	}
-	job.Accounts = res2.Meta.Accounts
+	job.Accounts = acctTokens(res2.Meta.Accounts)
 	job.Status = "done"
 	if _, err := tx.Exec(`UPDATE jobs SET status='done', meta=?,
 	  sk_version=? WHERE id=?`, string(meta), parse.Version(), job.ID); err != nil {
