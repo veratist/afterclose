@@ -353,10 +353,11 @@ func filesToBytes(fs []File) [][]byte {
 // session has no single account: it is entity-consolidated, so it stamps
 // 'all' (D3). It returns the job's account stamp.
 func applyMeta(tx *sql.Tx, jobID int64, acct string, m parse.Meta, now string) (string, error) {
+	ids := acctTokens(m.Accounts)
 	if acct == "unknown" && allPortfolio(m) {
 		acct = "all"
-	} else if acct == "unknown" && len(m.Accounts) == 1 {
-		acct = m.Accounts[0]
+	} else if acct == "unknown" && len(ids) == 1 {
+		acct = ids[0]
 	}
 	if acct != "" {
 		if _, err := tx.Exec(`UPDATE jobs SET account_id=? WHERE id=?`,
@@ -364,16 +365,25 @@ func applyMeta(tx *sql.Tx, jobID int64, acct string, m parse.Meta, now string) (
 			return "", err
 		}
 	}
-	for _, a := range m.Accounts {
-		if !idRe.MatchString(a) {
-			continue
-		}
+	for _, a := range ids {
 		if _, err := tx.Exec(`INSERT INTO accounts(id, first_seen)
 		  VALUES(?,?) ON CONFLICT(id) DO NOTHING`, a, now); err != nil {
 			return "", err
 		}
 	}
 	return acct, nil
+}
+
+// acctTokens keeps only meta account tokens that can be account ids:
+// the portfolio union harvests numeric table values as well.
+func acctTokens(ids []string) []string {
+	var out []string
+	for _, a := range ids {
+		if idRe.MatchString(a) {
+			out = append(out, a)
+		}
+	}
+	return out
 }
 
 // allPortfolio is true when every meta unit is a PortfolioAnalyst file.
@@ -604,7 +614,7 @@ func (s *Store) Jobs(account string) ([]Job, error) {
 		json.Unmarshal([]byte(tk), &j.Tickers)
 		var m parse.Meta
 		json.Unmarshal([]byte(meta), &m)
-		j.Accounts = m.Accounts
+		j.Accounts = acctTokens(m.Accounts)
 		j.Format = metaFormat(m)
 		j.Source = "upload"
 		if isFlex {

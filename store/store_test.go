@@ -304,11 +304,18 @@ func TestImportPortfolioCSV(t *testing.T) {
 		}
 	}
 	// Dropdown hygiene: numeric harvest tokens and the entity name are
-	// never account ids.
+	// never account ids — neither registered nor listed on a job row.
 	accts, _ := s.Accounts()
 	for _, a := range accts {
 		if !idRe.MatchString(a) {
 			t.Errorf("junk account registered: %q", a)
+		}
+	}
+	for _, j := range jobs {
+		for _, a := range j.Accounts {
+			if !idRe.MatchString(a) {
+				t.Errorf("jobs row carries junk account %q", a)
+			}
 		}
 	}
 }

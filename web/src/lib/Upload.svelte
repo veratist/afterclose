@@ -89,7 +89,7 @@
 	}}
 >
 	<span class="t">
-		{busy ? 'Parsing…' : first ? 'Drop Your First IBKR Activity Statement CSV Here' : 'Drop IBKR Activity Statement CSVs'}
+		{busy ? 'Parsing…' : first ? 'Drop Your Portfolio Analyst CSV Here' : 'Drop PortfolioAnalyst CSVs — or activity-statement CSVs'}
 		<span class="s">One import = one account family, parsed in a single local session. Nothing leaves this machine.</span>
 	</span>
 	<span class="go">
@@ -105,6 +105,13 @@
 		onchange={(e) => go(e.currentTarget.files)}
 	/>
 </label>
+<p class="how">
+	Export it from Client Portal: Performance &amp; Reports → PortfolioAnalyst → Account Analysis (CSV).
+	Setup guide:
+	<a href="https://www.interactivebrokers.com/en/portfolioanalyst/overview.php" target="_blank" rel="noreferrer">PortfolioAnalyst overview</a>
+	·
+	<a href="https://www.interactivebrokers.com/en/portfolioanalyst/support.php" target="_blank" rel="noreferrer">support</a>
+</p>
 {#if files.length}
 	<ul class="uploads">
 		{#each files as f (f.name)}
@@ -124,6 +131,15 @@
 <style>
 	.err {
 		margin-top: 10px;
+	}
+	.how {
+		margin: 10px 0 0;
+		font-size: 0.82rem;
+		color: var(--text-2);
+	}
+	.how a {
+		color: var(--accent);
+		text-decoration: underline;
 	}
 	.uploads {
 		list-style: none;

@@ -67,11 +67,11 @@
 <svelte:window on:keydown={(e) => pending && e.key === 'Enter' && undo()} />
 
 <Title v="data" label="Data"/>
-<p class="sub">Upload IBKR activity-statement CSVs; statementkit parses them locally and every analysis tab reads from the latest import.</p>
+<p class="sub">Two steps: drop a PortfolioAnalyst CSV for full history, then connect Flex Web Service reports to keep the record current.</p>
 {#if err}<p class="err">{err}</p>{/if}
 
 <div class="cols">
-	<Panel title="New import" src="one account family per import">
+	<Panel title="New import" src="1 — backfill history">
 		<Upload first={loaded && !jobs.length} />
 	</Panel>
 	<Panel title="Analysis settings" src="applied to every import">
@@ -124,7 +124,7 @@
 	</Panel>
 </div>
 
-<Panel title="Flex reports" src="automatic hourly pull">
+<Panel title="Flex reports" src="2 — keep it current">
 	<FlexSettings />
 </Panel>
 
