@@ -12,7 +12,7 @@
 	import { money, cell, label, pct, human, checkSentence, groupLit } from '$lib/fmt.js';
 	import { monthsOf, windowOf, hasDaily, per } from '$lib/period.js';
 	import { series, ownSeries, lit, num, weightsPct } from '$lib/series.js';
-	import { twrBars, flowTicks, waterfall, cashChart, hbars, hourHist, stackArea } from '$lib/charts.js';
+	import { waterfall, hbars, hourHist, stackArea } from '$lib/charts.js';
 
 	const id = page.params.id;
 	let job = $state(null);
@@ -121,12 +121,25 @@
 			})
 			.filter((p) => p.num != null)
 	);
-	const flowPts = $derived(
-		per(ser['nav-series'] ?? [], w)
+	const flowPts = $derived.by(() => {
+		const rows = per(ser['nav-series'] ?? [], w)
 			.map((p) => ({ x: p.period_to, raw: lit(p.rec, 'Deposits & Withdrawals') }))
 			.concat(per(ser['idle-cash'] ?? [], w).map((p) => ({ x: p.period_from, raw: lit(p.rec, 'credit_interest') })))
-			.filter((p) => p.raw != null && parseFloat(p.raw) !== 0)
-	);
+			.filter((p) => p.raw != null && parseFloat(p.raw) !== 0);
+		// One bar per day: same-day flows join their literals ('a + b'); the
+		// geometry sums, hover stays verbatim.
+		const byDay = new Map();
+		for (const p of rows) {
+			const v = parseFloat(p.raw);
+			const prev = byDay.get(p.x);
+			if (prev) {
+				prev.raw += ' + ' + p.raw;
+				prev.num += v;
+				prev.tip = ' flows';
+			} else byDay.set(p.x, { x: p.x, raw: p.raw, num: v, tip: v < 0 ? ' withdrawal' : ' deposit' });
+		}
+		return [...byDay.values()];
+	});
 	const cashPts = $derived(
 		per(ser['idle-cash'] ?? [], w)
 			.map((p) => ({ x: p.period_from, num: num(p.rec, 'annualized_yield'), raw: lit(p.rec, 'annualized_yield') }))
@@ -288,13 +301,10 @@
 	// Chart text stays body-size: build each viewBox at the container's
 	// measured px width so SVG user units land 1:1 on screen (fallbacks
 	// cover the first paint before measurement).
-	let cwBars = $state(0), cwFlow = $state(0), cwWf = $state(0);
-	let cwCash = $state(0), cwHour = $state(0), cwWash = $state(0), cwHold = $state(0), cwCcy = $state(0), cwAlloc = $state(0);
+	let cwWf = $state(0);
+	let cwHour = $state(0), cwWash = $state(0), cwHold = $state(0), cwCcy = $state(0), cwAlloc = $state(0);
 	const svgAlloc = $derived(stackArea(allocPts, cwAlloc || 1000, 260));
-	const svgBars = $derived(twrBars(twrPts, cwBars || 460));
-	const svgFlow = $derived(flowTicks(flowPts, cwFlow || 460));
 	const svgWf = $derived(waterfall(wfRows, cwWf || 1000));
-	const svgCash = $derived(cashChart(cashPts, cwCash || 1000));
 	const svgHour = $derived(hourHist(hourRows, cwHour || 1000));
 	const svgWash = $derived(hbars(washRows, cwWash || 460));
 	const svgHold = $derived(hbars(holdRows, cwHold || 460));
@@ -387,10 +397,18 @@
 				{/if}
 			</Panel>
 			<Panel title="TWR by period" notes={notes('twr', ['periods chain'])}>
-				{#if svgBars}<div bind:clientWidth={cwBars}>{@html svgBars}</div>{:else}<p class="sub">No TWR periods in this window.</p>{/if}
+				{#if twrPts.length > 1}
+					<AnalysisCharts points={twrPts} mode="value" kind="bars" label="TWR" unit="%" signed height={210} />
+				{:else}
+					<p class="sub">No TWR periods in this window.</p>
+				{/if}
 			</Panel>
 			<Panel title="Dated flows">
-				{#if svgFlow}<div bind:clientWidth={cwFlow}>{@html svgFlow}</div>{:else}<p class="sub">No dated flows in this window.</p>{/if}
+				{#if flowPts.length}
+					<AnalysisCharts points={flowPts} mode="value" kind="bars" label="Flow" signed height={170} />
+				{:else}
+					<p class="sub">No dated flows in this window.</p>
+				{/if}
 			</Panel>
 		</div>
 		<Panel title="Data checks" notes={notes('quality')}>
@@ -781,7 +799,9 @@
 						<div><span class="sub">{label}</span><div class="big">{cell(v)}</div></div>
 					{/each}
 				</div>
-				{#if svgCash}<div bind:clientWidth={cwCash}>{@html svgCash}</div>{/if}
+				{#if cashPts.length > 1}
+					<AnalysisCharts points={cashPts} mode="value" kind="bars" label="Realized" unit="% p.a." height={220} />
+				{/if}
 			</Panel>
 			<Panel title="Income by account-year" klass="span" notes={notes('income')}>
 				<Table rows={recs('income', 'account_years')} />

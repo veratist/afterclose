@@ -44,8 +44,8 @@
 				lwc[type],
 				type === 'AreaSeries' ? { lineColor: c.accent, topColor: c.accent + '55', bottomColor: c.accent + '00' } : {}
 			);
-			// Signed bars keep the old .dv/flowTicks honesty: sign colors
-			// per datum, from theme tokens.
+			// Signed bars keep the honesty of the old .dv cells and flow
+			// ticks: sign colors per datum, from theme tokens.
 			const genData = (cc) =>
 				pts.map((p) => ({
 					time: T(p),
@@ -90,7 +90,7 @@
 				const p = t && byTime.get(t);
 				if (!p) return;
 				if (generic) {
-					tip = `${t} · ${label} ${p.raw ?? p.num}${u}`;
+					tip = `${t} · ${label} ${p.raw ?? p.num}${u}${p.tip ?? ''}`;
 					return;
 				}
 				const raw = lit(p.rec, spec.pkey);
@@ -149,7 +149,13 @@
 	}
 
 	const T = (p) => p.x ?? p.period_from;
-	const chrono = (arr) => [...arr].sort((a, b) => (T(a) < T(b) ? -1 : 1));
+	// Chronological, one row per time (later rows win) — the canvas rejects
+	// duplicate times and the snapshot store's own law is newest-job-wins.
+	const chrono = (arr) => {
+		const m = new Map();
+		for (const p of [...arr].sort((a, b) => (T(a) < T(b) ? -1 : 1))) m.set(T(p), p);
+		return [...m.values()];
+	};
 	const pad = (n) => String(n).padStart(2, '0');
 	const fmtTime = (t) => (typeof t === 'string' ? t : t ? `${t.year}-${pad(t.month)}-${pad(t.day)}` : null);
 

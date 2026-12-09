@@ -1,8 +1,7 @@
-// SVG chart builders — the mockup's recipes (drawHome/drawBars/drawFlow/
-// drawWater/drawCash), markup strings, no chart library. Colors ride app.css
-// classes (theme tokens); hover is a native <title>. Geometry may be float;
-// hover LABELS take the exact stored literal the caller passes in.
-
+// Chart builders: the categorical survivors (waterfall, hbars, hourHist,
+// stackArea). Time-axis series ride lightweight-charts via
+// lib/AnalysisCharts.svelte — see D5 in the portfolio-CSV plan. Geometry
+// may be float; hover LABELS take the exact stored literal given per point.
 const esc = (s) =>
 	String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const n = (x) => Math.round(x * 100) / 100;
@@ -11,7 +10,6 @@ const ln = (x1, y1, x2, y2, c, dash = '') =>
 	`<line class="${c}" x1="${n(x1)}" y1="${n(y1)}" x2="${n(x2)}" y2="${n(y2)}"${dash ? ` stroke-dasharray="${dash}"` : ''}/>`;
 const rct = (x, y, w, h, c) =>
 	`<rect class="${c}" x="${n(x)}" y="${n(y)}" width="${n(Math.max(w, 0))}" height="${n(Math.max(h, 1))}"/>`;
-const cir = (x, y, r, c) => `<circle class="${c}" cx="${n(x)}" cy="${n(y)}" r="${r}"/>`;
 const txt = (x, y, s, c = 'cx-tx', a = 'start') =>
 	`<text class="${c}" x="${n(x)}" y="${n(y)}" text-anchor="${a}">${esc(s)}</text>`;
 const hov = (body, tip) => `<g>${body}<title>${esc(tip)}</title></g>`;
@@ -37,43 +35,7 @@ function frame(lo, hi, W, h, ticks = 4) {
 	return b + ln(PL, h - PB, W - PR, h - PB, 'cx-axis');
 }
 
-// points: [{x, num, raw}] signed % bars from the zero line.
-export function twrBars(pointsIn, W = 460, h = 210) {
-	const points = chron(pointsIn ?? []);
-	if (points.length < 2) return '';
-	const vs = points.map((p) => p.num);
-	const [lo, hi] = lohi([0, ...vs]);
-	const Y = (v) => PT + (hi - v) * (h - PT - PB) / (hi - lo);
-	const slot = (W - PL - PR) / points.length;
-	const bw = slot * 0.6;
-	let b = ln(PL, Y(0), W - PR, Y(0), 'cx-axis') + txt(PL - 8, Y(0) + 4, '0', 'cx-tx', 'end');
-	points.forEach((p, i) => {
-		const cx = PL + (i + 0.5) * slot;
-		const cls = p.num >= 0 ? 'cx-up' : 'cx-down';
-		b += hov(rct(cx - bw / 2, Math.min(Y(0), Y(p.num)), bw, Math.abs(Y(p.num) - Y(0)), cls),
-			`${p.x}  ${p.raw}`);
-		b += txt(cx, h - 12, p.x.slice(5) || p.x, 'cx-tx', 'middle');
-	});
-	return svg(W, h, b);
-}
 
-// points: [{x, raw}] flows as dated ticks; raw is the exact amount literal.
-export function flowTicks(pointsIn, W = 460, h = 150) {
-	const points = chron(pointsIn ?? []);
-	if (!points.length) return '';
-	const xs = points.map((p) => p.x);
-	const x0 = Date.parse(xs[0]), x1 = Date.parse(xs.at(-1)) || x0 + 1;
-	const X = (x) => PL + ((Date.parse(x) - x0) * (W - PL - PR)) / Math.max(x1 - x0, 1);
-	let b = ln(PL, h - PB, W - PR, h - PB, 'cx-axis') + txt(PL, 14, 'dated flows used by the money-weighted rate', 'cx-tx');
-	for (const p of points) {
-		const up = !String(p.raw).startsWith('-');
-		const y = up ? PT : PT + 16;
-		b += hov(ln(X(p.x), h - PB, X(p.x), y, 'cx-flow') + cir(X(p.x), y, 4, up ? 'cx-flow' : 'cx-down'),
-			`${p.x}  ${p.raw}`);
-		b += txt(X(p.x), h - 12, p.x.slice(5), 'cx-tx', 'middle');
-	}
-	return svg(W, h, b);
-}
 
 // rows: [{k, from, to, v, raw}] waterfall; anchors are kind:'anchor' rows
 // at the ends (v=null). raw labels the floating bars with the stored literal.
@@ -104,22 +66,6 @@ export function waterfall(rows, W = 1000, h = 250) {
 	return svg(W, h, b);
 }
 
-// months: [{x, num, raw, cash, cashRaw}] realized idle-cash rate dots.
-export function cashChart(monthsIn, W = 1000, h = 220) {
-	const months = chron(monthsIn ?? []);
-	if (months.length < 2) return '';
-	const vs = months.map((m) => m.num);
-	const [lo, hi] = lohi(vs, 0.2);
-	const Y = (v) => PT + (hi - v) * (h - PT - PB) / (hi - lo);
-	let b = frame(lo, hi, W, h, 3);
-	months.forEach((m, i) => {
-		const cx = PL + ((i + 0.5) * (W - PL - PR)) / months.length;
-		b += hov(cir(cx, Y(m.num), 3.4, 'cx-dot'), `${m.x}  realized ${m.raw}%`);
-		b += txt(cx, h - 12, m.x.slice(5) || m.x, 'cx-tx', 'middle');
-	});
-	b += txt(PL, 14, 'realized rate % p.a.', 'cx-tx');
-	return svg(W, h, b);
-}
 
 // rows: [{k, num, raw}] horizontal bars (weights %, wash loss, currencies).
 export function hbars(rows, W = 460, h = 30 + 30 * (rows?.length ?? 0)) {
