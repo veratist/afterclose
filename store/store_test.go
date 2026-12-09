@@ -553,3 +553,124 @@ func TestMigrations(t *testing.T) {
 		t.Errorf("legacy jobs %v err %v", jobs, err)
 	}
 }
+
+// entityFile is pa_full_m1 with its Introduction.Account cell replaced by
+// the entity name — the spelling real entity rollups print, so the meta
+// union holds no account id (the consolidated ruling must carry it).
+func entityFile(t *testing.T) File {
+	t.Helper()
+	f := fixture(t, "pa_full_m1.csv")[0]
+	f.Data = []byte(strings.Replace(string(f.Data),
+		"Introduction,Data,Acme Capital LLC,AAA0000001,",
+		"Introduction,Data,Acme Capital LLC,Acme Capital LLC,", 1))
+	f.Name = "flex_pa_entity.csv"
+	return f
+}
+
+func TestConsolidatedEntityPA(t *testing.T) {
+	s := open(t)
+	if err := s.SetConsolidated("MASTER001"); err != nil {
+		t.Fatal(err)
+	}
+	targets := []string{"return-series", "growth-series", "perf-summary",
+		"allocation-series", "account-rollup"}
+	job, err := s.Import([]File{entityFile(t)}, targets, nil, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if job.Status != "done" || job.AccountID != "MASTER001" {
+		t.Fatalf("entity PA stamp %q status %s, want the consolidated account",
+			job.AccountID, job.Status)
+	}
+	used, pts, err := s.Series("MASTER001", "return-series")
+	if err != nil || used != "MASTER001" || len(pts) == 0 {
+		t.Errorf("series used=%s pts=%d err=%v", used, len(pts), err)
+	}
+	accts, _ := s.Accounts()
+	var hasMaster, hasMember bool
+	for _, a := range accts {
+		hasMaster = hasMaster || a == "MASTER001"
+		hasMember = hasMember || a == "AAA0000001"
+	}
+	if !hasMaster {
+		t.Errorf("consolidated account missing from dropdown: %v", accts)
+	}
+	if hasMember {
+		t.Errorf("PA row token registered as account: %v", accts)
+	}
+	// Clearing the ruling falls back to 'all', not a member stamp.
+	if err := s.SetConsolidated(""); err != nil {
+		t.Fatal(err)
+	}
+	job2, err := s.Import([]File{entityFile(t)}, targets, nil, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if job2.AccountID != "all" {
+		t.Errorf("unset consolidated stamp %q, want all", job2.AccountID)
+	}
+}
+
+func TestReconcileConsolidated(t *testing.T) {
+	s := open(t)
+	targets := []string{"return-series", "growth-series", "perf-summary"}
+	job, err := s.Import([]File{entityFile(t)}, targets, nil, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if job.AccountID != "all" {
+		t.Fatalf("stamp %q before the ruling, want all", job.AccountID)
+	}
+	if err := s.SetConsolidated("MASTER001"); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.ReconcileConsolidated(); err != nil {
+		t.Fatal(err)
+	}
+	jobs, _ := s.Jobs("MASTER001")
+	if len(jobs) != 1 || jobs[0].ID != job.ID {
+		t.Fatalf("after reconcile, consolidated space jobs %v", jobs)
+	}
+	used, pts, _ := s.Series("MASTER001", "return-series")
+	if used != "MASTER001" || len(pts) == 0 {
+		t.Errorf("reconciled series used=%s pts=%d", used, len(pts))
+	}
+	if err := s.SetConsolidated(""); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.ReconcileConsolidated(); err != nil {
+		t.Fatal(err)
+	}
+	jobs, _ = s.Jobs("all")
+	if len(jobs) != 1 || jobs[0].ID != job.ID {
+		t.Errorf("after clearing, all-space jobs %v", jobs)
+	}
+}
+
+func TestBackfillRestampsDriftedPA(t *testing.T) {
+	s := open(t)
+	if err := s.SetConsolidated("MASTER001"); err != nil {
+		t.Fatal(err)
+	}
+	targets := []string{"return-series", "growth-series", "perf-summary"}
+	job, err := s.Import([]File{entityFile(t)}, targets, nil, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Simulate the pre-ruling stamp hole: member stamp, rows elsewhere.
+	if _, err := s.db.Exec(`UPDATE jobs SET account_id='U99999999' WHERE id=?`,
+		job.ID); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.BackfillLibrary(); err != nil {
+		t.Fatal(err)
+	}
+	jobs, _ := s.Jobs("MASTER001")
+	if len(jobs) != 1 || jobs[0].ID != job.ID {
+		t.Fatalf("gate left stamp drifted: %v", jobs)
+	}
+	used, pts, _ := s.Series("MASTER001", "return-series")
+	if used != "MASTER001" || len(pts) == 0 {
+		t.Errorf("refilled series used=%s pts=%d", used, len(pts))
+	}
+}

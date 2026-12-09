@@ -4,6 +4,7 @@ package server
 import (
 	"encoding/json"
 	"io"
+	"log"
 	"net/http"
 	"strconv"
 	"strings"
@@ -87,6 +88,32 @@ func New(st *store.Store) http.Handler {
 			return
 		}
 		writeJSON(w, map[string]bool{"deleted": true}, st.DeleteJob(id))
+	})
+	m.HandleFunc("GET /api/settings", func(w http.ResponseWriter, r *http.Request) {
+		writeJSON(w, map[string]string{"consolidated": st.Consolidated()}, nil)
+	})
+	m.HandleFunc("POST /api/settings", func(w http.ResponseWriter, r *http.Request) {
+		var body struct {
+			Consolidated string `json:"consolidated"`
+		}
+		errJSON := func(code int, msg string) {
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(code)
+			json.NewEncoder(w).Encode(map[string]string{"err": msg})
+		}
+		if err := json.NewDecoder(io.LimitReader(r.Body, 1<<16)).Decode(&body); err != nil {
+			errJSON(400, "bad request")
+			return
+		}
+		if err := st.SetConsolidated(body.Consolidated); err != nil {
+			errJSON(400, err.Error())
+			return
+		}
+		// Entity PA jobs converge to the new stamp immediately.
+		if err := st.ReconcileConsolidated(); err != nil {
+			log.Printf("consolidated reconcile: %v", err)
+		}
+		writeJSON(w, map[string]string{"consolidated": body.Consolidated}, nil)
 	})
 	flexRoutes(m, st)
 	seriesRoutes(m, st)

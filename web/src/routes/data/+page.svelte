@@ -5,6 +5,7 @@
 	import Upload from '$lib/Upload.svelte';
 	import Panel from '$lib/Panel.svelte';
 	import Settings from '$lib/Settings.svelte';
+	import Consolidated from '$lib/Consolidated.svelte';
 	import FlexSettings from '$lib/FlexSettings.svelte';
 	import Skel from '$lib/Skel.svelte';
 	import Title from '$lib/Title.svelte';
@@ -76,6 +77,7 @@
 	</Panel>
 	<Panel title="Analysis settings" src="applied to every import">
 		<Settings />
+		<Consolidated />
 	</Panel>
 	<Panel title="Accounts" src="parsed from statement files">
 		{#if !loaded}

@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/heshiming/tapehouse/store"
@@ -243,5 +244,57 @@ func TestImportPerAccountAndConsolidated(t *testing.T) {
 		cov.Accounts != 4 || cov.Through == "" { // two statements, each
 		// declaring its account plus one parsed member
 		t.Fatalf("coverage %+v", cov)
+	}
+}
+
+func TestSettingsRoundTrip(t *testing.T) {
+	srv := newTest(t)
+	get := func() string {
+		t.Helper()
+		res, err := http.Get(srv.URL + "/api/settings")
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer res.Body.Close()
+		b, err := io.ReadAll(res.Body)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var m map[string]string
+		if err := json.Unmarshal(b, &m); err != nil {
+			t.Fatal(err)
+		}
+		return m["consolidated"]
+	}
+	if v := get(); v != "" {
+		t.Fatalf("initial consolidated %q", v)
+	}
+	post := func(body string) int {
+		t.Helper()
+		res, err := http.Post(srv.URL+"/api/settings", "application/json",
+			strings.NewReader(body))
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer res.Body.Close()
+		return res.StatusCode
+	}
+	if c := post(`{"consolidated":"MASTER001"}`); c != 200 {
+		t.Fatalf("set consolidated: %d", c)
+	}
+	if v := get(); v != "MASTER001" {
+		t.Errorf("stored consolidated %q", v)
+	}
+	if c := post(`{"consolidated":"0 bad id"}`); c != 400 {
+		t.Errorf("bad id status %d, want 400", c)
+	}
+	if v := get(); v != "MASTER001" {
+		t.Errorf("value changed by rejected post: %q", v)
+	}
+	if c := post(`{"consolidated":""}`); c != 200 {
+		t.Fatalf("clear consolidated: %d", c)
+	}
+	if v := get(); v != "" {
+		t.Errorf("cleared consolidated %q", v)
 	}
 }

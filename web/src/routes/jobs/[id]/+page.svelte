@@ -11,7 +11,7 @@
 	import { viewOf } from '$lib/views.js';
 	import { money, cell, label, pct, human, checkSentence, groupLit } from '$lib/fmt.js';
 	import { monthsOf, windowOf, hasDaily, per } from '$lib/period.js';
-	import { series, ownSeries, lit, num, weightsPct } from '$lib/series.js';
+	import { ownSeries, lit, num, weightsPct } from '$lib/series.js';
 	import { waterfall, hbars, hourHist, stackArea } from '$lib/charts.js';
 
 	const id = page.params.id;
@@ -93,11 +93,11 @@
 		// /api/jobs/{id} nests the meta: the account sits at job.job.account_id.
 		const acct = job?.job?.account_id;
 		if (!acct) return;
-		for (const tg of ['nav-series', 'twr', 'attribution', 'idle-cash'])
-			series(tg, acct).then((p) => (ser = { ...ser, [tg]: p })).catch(() => {});
-		// PA targets are strict: an activity job must not show the entity's
-		// portfolio rows via the all-space fallback.
-		for (const tg of ['return-series', 'growth-series', 'perf-summary', 'allocation-series'])
+		// Job pages are strict: they show this job's own space only — the
+		// 'all' fallback rows belong to other jobs (an activity job must
+		// not paint the entity's portfolio rows, nor a PA job flex strays).
+		for (const tg of ['nav-series', 'twr', 'attribution', 'idle-cash',
+			'return-series', 'growth-series', 'perf-summary', 'allocation-series'])
 			ownSeries(tg, acct).then((p) => (ser = { ...ser, [tg]: p })).catch(() => {});
 	});
 
@@ -345,11 +345,11 @@
 	{/if}
 
 	{#if tab === 'summary'}
-		{@const nav = last(recs('nav-series'))}
+		{@const nav = last(recs('nav-series')) ?? last(recs('perf-summary'))}
 		{@const attr = last(recs('attribution'))}
 		{@const open = nav?.opening_nav}
 		{@const close = nav?.closing_nav}
-		{@const delta = open != null && close != null ? close - open : null}
+		{@const delta = open && close != null ? close - open : null}
 		{@const deltaPct = delta != null && open ? delta / open : null}
 		{@const checks = t('quality').checks ?? []}
 		{@const failing = checks.filter((c) => (c.failed ?? 0) > 0).sort((a, b) => b.failed - a.failed)}
@@ -358,7 +358,9 @@
 		<div class="grid g2">
 			<Panel title="Net assets" lead notes={notes('nav-series')}>
 				<div class="big">{close != null ? '$' + money(close) : 'n/a'}</div>
-				<div class="sub">{nav?.period ?? 'no NAV record in this set'}</div>
+				<div class="sub">
+					{nav?.period ?? (nav ? nav.period_from + ' → ' + nav.period_to : 'no NAV record in this set')}
+				</div>
 				{#if delta != null}
 					<div class="sub">
 						<span class="sg {delta < 0 ? 'bad' : 'ok'}">{delta < 0 ? '▼' : '▲'}</span>
@@ -383,10 +385,12 @@
 		</div>
 		<div class="grid g2">
 			{#if navA.length}
-				<Panel title="Net assets (analysis)" klass="span" notes={['Portfolio Analyst analysis window']}>
+				<Panel title="Net assets (analysis)" klass="span" notes={['Growth of $100 + benchmark levels; headline closing NAV']}>
 					<div class="big">{navAHead}</div>
 					<div class="sub">{navALast.period_from} → {navALast.period_to}</div>
-					<AnalysisCharts points={navA} mode="nav" height={280} />
+					{#if groPts.length}
+						<AnalysisCharts points={groPts} mode="lines" height={280} />
+					{/if}
 				</Panel>
 			{/if}
 			<Panel title="NAV over time" klass="span">

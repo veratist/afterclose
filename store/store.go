@@ -61,6 +61,8 @@ DELETE FROM accounts WHERE id='unknown';`,
 DROP TABLE series;
 ALTER TABLE series_new RENAME TO series;
 CREATE INDEX IF NOT EXISTS series_lookup ON series(account, target);`,
+`CREATE TABLE IF NOT EXISTS settings(
+key TEXT PRIMARY KEY, value TEXT NOT NULL DEFAULT '');`,
 }
 
 type Store struct{ db *sql.DB }
@@ -317,7 +319,8 @@ func (s *Store) Import(files []File, targets, tickers []string, account string) 
 	// report meta names, and when detection saw nothing but the session
 	// parsed a single account, stamp the job with it. "all" stays the
 	// consolidated-session marker.
-	if acct, err = applyMeta(tx, job.ID, acct, res2.Meta, now); err != nil {
+	if acct, err = applyMeta(tx, job.ID, acct, res2.Meta, now,
+		s.Consolidated()); err != nil {
 		return nil, err
 	}
 	if err := seedFilePeriods(tx, job.ID, res2.Meta); err != nil {
@@ -349,12 +352,20 @@ func filesToBytes(fs []File) [][]byte {
 }
 
 // applyMeta registers every account the report meta proves and re-stamps
-// an "unknown" job whose single-account session parsed one. A portfolio
-// session has no single account: it is entity-consolidated, so it stamps
-// 'all' (D3). It returns the job's account stamp.
-func applyMeta(tx *sql.Tx, jobID int64, acct string, m parse.Meta, now string) (string, error) {
+// an "unknown" job whose single-account session parsed one. An
+// entity-scoped portfolio session (meta names the entity, never an id)
+// carries the owner's consolidated account: a PA entity file enumerates
+// every member inside, so any member stamp on it is a detection artifact.
+// 'all' stays the fallback while no consolidated account is set.
+// It returns the job's account stamp.
+func applyMeta(tx *sql.Tx, jobID int64, acct string, m parse.Meta, now, consolidated string) (string, error) {
 	ids := acctTokens(m.Accounts)
-	if acct == "unknown" && allPortfolio(m) {
+	if allPortfolio(m) && len(ids) == 0 {
+		acct = "all"
+		if idRe.MatchString(consolidated) {
+			acct = consolidated
+		}
+	} else if acct == "unknown" && allPortfolio(m) {
 		acct = "all"
 	} else if acct == "unknown" && len(ids) == 1 {
 		acct = ids[0]
@@ -365,13 +376,40 @@ func applyMeta(tx *sql.Tx, jobID int64, acct string, m parse.Meta, now string) (
 			return "", err
 		}
 	}
-	for _, a := range ids {
+	for _, a := range append(ids, acct) {
+		if a == "" || a == "unknown" || a == "all" {
+			continue
+		}
 		if _, err := tx.Exec(`INSERT INTO accounts(id, first_seen)
 		  VALUES(?,?) ON CONFLICT(id) DO NOTHING`, a, now); err != nil {
 			return "", err
 		}
 	}
 	return acct, nil
+}
+
+// consolidKey is the settings row naming the entity's consolidated
+// account. PA entity exports state the entity name, never its id, so the
+// owner rules which id carries them (never hardcoded: real ids cannot
+// live in tracked files).
+const consolidKey = "consolidated"
+
+// Consolidated returns the owner's consolidated account ('' = unset).
+func (s *Store) Consolidated() string {
+	var v string
+	s.db.QueryRow(`SELECT value FROM settings WHERE key=?`,
+		consolidKey).Scan(&v)
+	return v
+}
+
+// SetConsolidated stores the consolidated account ('' clears to 'all').
+func (s *Store) SetConsolidated(id string) error {
+	if id != "" && !idRe.MatchString(id) {
+		return fmt.Errorf("bad consolidated account")
+	}
+	_, err := s.db.Exec(`INSERT INTO settings(key, value) VALUES(?,?)
+	  ON CONFLICT(key) DO UPDATE SET value=excluded.value`, consolidKey, id)
+	return err
 }
 
 // acctTokens keeps only meta account tokens that can be account ids:
@@ -446,95 +484,148 @@ func metaFormat(m parse.Meta) string {
 // whose reports were parsed by a different library version: reports, meta
 // and the series cache are rebuildable, so a re-parse rewrites every job
 // in the current vocabulary (D2). Done jobs left without series rows (the
-// schema v2 rebuild emptied the table) are refilled by the same path. A
-// failed re-parse leaves the job's rows untouched and retries next start;
-// a job whose reports genuinely carry no dated records re-parses every
-// start — one cheap session over its own blobs, nothing to cache.
+// schema v2 rebuild emptied the table) are refilled by the same path, as
+// are portfolio jobs whose dated rows sit in another account space (the
+// consolidated ruling moved theirs). A failed re-parse leaves the job's
+// rows untouched and retries next start; a job whose reports genuinely
+// carry no dated records re-parses every start — one cheap session over
+// its own blobs, nothing to cache.
 func (s *Store) BackfillLibrary() error {
-	rows, err := s.db.Query(`SELECT id, account_id, targets, tickers
-	  FROM jobs WHERE status='done' AND (sk_version <> ? OR NOT EXISTS (
-	    SELECT 1 FROM series WHERE job_id = jobs.id))`, parse.Version())
+	rows, err := s.db.Query(`SELECT id FROM jobs WHERE status='done'
+	  AND (sk_version <> ? OR NOT EXISTS (
+	    SELECT 1 FROM series WHERE job_id = jobs.id)
+	  OR (meta LIKE '%"ibkr-portfolio-csv"%' AND NOT EXISTS (
+	    SELECT 1 FROM series WHERE job_id = jobs.id
+	      AND account = jobs.account_id AND target IN (
+	      'return-series','growth-series','perf-summary','allocation-series'))))`,
+		parse.Version())
 	if err != nil {
 		return err
 	}
-	type legacy struct {
-		id               int64
-		acct             string
-		targets, tickers []string
-	}
-	var jobs []legacy
+	var ids []int64
 	for rows.Next() {
-		var l legacy
-		var tj, tk string
-		if err := rows.Scan(&l.id, &l.acct, &tj, &tk); err != nil {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
 			rows.Close()
 			return err
 		}
-		json.Unmarshal([]byte(tj), &l.targets)
-		json.Unmarshal([]byte(tk), &l.tickers)
-		jobs = append(jobs, l)
+		ids = append(ids, id)
 	}
 	rows.Close()
 	if err := rows.Err(); err != nil {
 		return err
 	}
-	for _, l := range jobs {
-		fs, err := s.jobFiles(l.id)
-		if err != nil {
-			return err
-		}
-		res, perr := parse.Run(filesToBytes(fs), l.targets, l.tickers)
-		if perr != nil {
-			log.Printf("library backfill: job %d re-parse failed: %v", l.id, perr)
-			continue
-		}
-		tx, err := s.db.Begin()
-		if err != nil {
-			return err
-		}
-		if _, err := tx.Exec(`DELETE FROM reports WHERE job_id=?`, l.id); err != nil {
-			tx.Rollback()
-			return err
-		}
-		for target, raw := range res.Targets {
-			if _, err := tx.Exec(`INSERT INTO reports(job_id, target, report)
-			  VALUES(?,?,?)`, l.id, target, string(raw)); err != nil {
-				tx.Rollback()
-				return err
-			}
-		}
-		if _, err := tx.Exec(`DELETE FROM series WHERE job_id=?`, l.id); err != nil {
-			tx.Rollback()
-			return err
-		}
-		acct, err := applyMeta(tx, l.id, l.acct, res.Meta, time.Now().UTC().Format(time.RFC3339))
-		if err != nil {
-			tx.Rollback()
-			return err
-		}
-		if err := seedFilePeriods(tx, l.id, res.Meta); err != nil {
-			tx.Rollback()
-			return err
-		}
-		if err := snapshots(tx, l.id, acct, res.Targets); err != nil {
-			tx.Rollback()
-			return err
-		}
-		meta, err := json.Marshal(res.Meta)
-		if err != nil {
-			tx.Rollback()
-			return err
-		}
-		if _, err := tx.Exec(`UPDATE jobs SET meta=?, sk_version=?
-		  WHERE id=?`, string(meta), parse.Version(), l.id); err != nil {
-			tx.Rollback()
-			return err
-		}
-		if err := tx.Commit(); err != nil {
-			return err
+	for _, id := range ids {
+		if err := s.reparse(id); err != nil {
+			log.Printf("library backfill: job %d re-parse failed: %v", id, err)
 		}
 	}
 	return nil
+}
+
+// ReconcileConsolidated re-parses entity-scoped portfolio jobs whose
+// stamp differs from the current consolidated account, so setting or
+// clearing it converges existing jobs without a restart.
+func (s *Store) ReconcileConsolidated() error {
+	desired := "all"
+	if con := s.Consolidated(); idRe.MatchString(con) {
+		desired = con
+	}
+	rows, err := s.db.Query(`SELECT id, account_id, meta FROM jobs
+	  WHERE status='done' AND account_id <> ?
+	    AND meta LIKE '%"ibkr-portfolio-csv"%'`, desired)
+	if err != nil {
+		return err
+	}
+	var ids []int64
+	for rows.Next() {
+		var id int64
+		var acct, raw string
+		if err := rows.Scan(&id, &acct, &raw); err != nil {
+			rows.Close()
+			return err
+		}
+		var m parse.Meta
+		if json.Unmarshal([]byte(raw), &m) != nil {
+			continue
+		}
+		if allPortfolio(m) && len(acctTokens(m.Accounts)) == 0 {
+			ids = append(ids, id)
+		}
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	for _, id := range ids {
+		if err := s.reparse(id); err != nil {
+			log.Printf("consolidated reconcile: job %d re-parse failed: %v", id, err)
+		}
+	}
+	return nil
+}
+
+// reparse re-runs one done job's stored files through the current
+// library and rewrites its reports, meta, stamp and series cache in one
+// tx (the same path the import took).
+func (s *Store) reparse(id int64) error {
+	var acct, tj, tk string
+	if err := s.db.QueryRow(`SELECT account_id, targets, tickers
+	  FROM jobs WHERE id=?`, id).Scan(&acct, &tj, &tk); err != nil {
+		return err
+	}
+	var targets, tickers []string
+	json.Unmarshal([]byte(tj), &targets)
+	json.Unmarshal([]byte(tk), &tickers)
+	fs, err := s.jobFiles(id)
+	if err != nil {
+		return err
+	}
+	res, err := parse.Run(filesToBytes(fs), targets, tickers)
+	if err != nil {
+		return err
+	}
+	tx, err := s.db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if _, err := tx.Exec(`DELETE FROM reports WHERE job_id=?`, id); err != nil {
+		return err
+	}
+	for target, raw := range res.Targets {
+		if _, err := tx.Exec(`INSERT INTO reports(job_id, target, report)
+		  VALUES(?,?,?)`, id, target, string(raw)); err != nil {
+			return err
+		}
+	}
+	if _, err := tx.Exec(`DELETE FROM series WHERE job_id=?`, id); err != nil {
+		return err
+	}
+	now := time.Now().UTC().Format(time.RFC3339)
+	if _, err := applyMeta(tx, id, acct, res.Meta, now, s.Consolidated()); err != nil {
+		return err
+	}
+	if err := seedFilePeriods(tx, id, res.Meta); err != nil {
+		return err
+	}
+	meta, err := json.Marshal(res.Meta)
+	if err != nil {
+		return err
+	}
+	// snapshots must see the re-stamped account: read it back inside the tx.
+	if err := tx.QueryRow(`SELECT account_id FROM jobs WHERE id=?`, id).
+		Scan(&acct); err != nil {
+		return err
+	}
+	if err := snapshots(tx, id, acct, res.Targets); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(`UPDATE jobs SET meta=?, sk_version=?
+	  WHERE id=?`, string(meta), parse.Version(), id); err != nil {
+		return err
+	}
+	return tx.Commit()
 }
 
 // jobFiles returns a job's stored statement bytes, in import order.
@@ -556,10 +647,14 @@ func (s *Store) jobFiles(jobID int64) ([]File, error) {
 	return out, rows.Err()
 }
 
-// metaProves is true for an accounts row some done job's report meta names.
-// Quoted INSTR cannot prefix-match: "U1" never matches inside "U1-P".
-const metaProves = `EXISTS (SELECT 1 FROM jobs j WHERE j.status = 'done'
-  AND j.meta <> '' AND INSTR(j.meta, '"' || accounts.id || '"') > 0)`
+// metaProves is true for an accounts row some done job's report meta
+// names, or the consolidated account itself (its PA jobs prove it while
+// no other family names it). Quoted INSTR cannot prefix-match: "U1"
+// never matches inside "U1-P".
+const metaProves = `(EXISTS (SELECT 1 FROM jobs j WHERE j.status = 'done'
+  AND j.meta <> '' AND INSTR(j.meta, '"' || accounts.id || '"') > 0)
+  OR id = COALESCE((SELECT value FROM settings WHERE key='consolidated'
+    AND value <> ''), ''))`
 
 // Accounts lists account ids proven by a successful parse (report meta).
 // Rows from deleted or unparsed jobs stay hidden until a job proves them.

@@ -9,7 +9,6 @@ import (
 
 type seriesCfg struct {
 	target, array, from, to, freq, dim string
-	portfolio                          bool
 }
 
 // seriesTargets maps each chartable report to the dated array inside it:
@@ -19,38 +18,37 @@ type seriesCfg struct {
 // statementkit v0.5.0 (nav_series/twr/attribution/idle_cash/income/
 // subset_calendar).
 var seriesTargets = []seriesCfg{
-	{"nav-series", "records", "period_from", "period_to", "rec", "", false},
-	{"twr", "records", "period_from", "period_to", "rec", "", false},
-	{"attribution", "records", "period_from", "period_to", "rec", "", false},
-	{"idle-cash", "months", "month", "month", "monthly", "", false},
-	{"income", "account_years", "year", "year", "annual", "", false},
-	{"subset-calendar", "weeks", "week_of", "week_of", "weekly", "", false},
-	// Portfolio-analysis timeseries (D4): entity-consolidated, so they
-	// always snapshot under 'all' regardless of the job stamp (D3). The
-	// dim column splits allocation-series' two records per month. Their
-	// records carry no frequency of their own — "top" takes the report's
-	// (serialised before the array by the library).
-	{"return-series", "records", "period_from", "period_to", "top", "", true},
-	{"growth-series", "records", "period_from", "period_to", "top", "", true},
-	{"allocation-series", "records", "period_from", "period_to", "top", "class", true},
-	{"perf-summary", "records", "period_from", "period_to", "top", "", true},
+	{"nav-series", "records", "period_from", "period_to", "rec", ""},
+	{"twr", "records", "period_from", "period_to", "rec", ""},
+	{"attribution", "records", "period_from", "period_to", "rec", ""},
+	{"idle-cash", "months", "month", "month", "monthly", ""},
+	{"income", "account_years", "year", "year", "annual", ""},
+	{"subset-calendar", "weeks", "week_of", "week_of", "weekly", ""},
+	// Portfolio-analysis timeseries (D4): the entity-consolidated report
+	// belongs to the job's own space — an entity PA job is stamped with
+	// the consolidated account. Their records carry no frequency of their
+	// own — "top" takes the report's (serialised before the array by the
+	// library).
+	{"return-series", "records", "period_from", "period_to", "top", ""},
+	{"growth-series", "records", "period_from", "period_to", "top", ""},
+	{"allocation-series", "records", "period_from", "period_to", "top", "class"},
+	{"perf-summary", "records", "period_from", "period_to", "top", ""},
 }
 
 // snapshots stores every dated record of the chartable targets inside the
-// import's own transaction (one commit per import). rec holds the element's
-// RAW bytes sliced from the report text — exact decimals survive (D6);
-// numbers are never decoded here.
+// import's own transaction (one commit per import), under the job's own
+// account space — an entity PA job stamped with the consolidated account
+// feeds that account's charts, and the read fallback to 'all' stays a
+// view-only semantic. rec holds the element's RAW bytes sliced from the
+// report text — exact decimals survive (D6); numbers are never decoded
+// here.
 func snapshots(tx *sql.Tx, jobID int64, account string, targets map[string]json.RawMessage) error {
 	for _, cfg := range seriesTargets {
 		raw, ok := targets[cfg.target]
 		if !ok {
 			continue
 		}
-		space := account
-		if cfg.portfolio {
-			space = "all"
-		}
-		if err := snapshotArray(tx, jobID, space, cfg, raw); err != nil {
+		if err := snapshotArray(tx, jobID, account, cfg, raw); err != nil {
 			return err
 		}
 	}
