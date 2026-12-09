@@ -152,9 +152,9 @@
 	const retLast = $derived(retPts.at(-1));
 	const groPts = $derived(chrono(per(ser['growth-series'] ?? [], w)));
 	const groLast = $derived(groPts.at(-1));
-	// PortfolioAnalyst report cards: fragments live on the parsed view (no
-	// series), so they render only when perf-summary parsed.
-	const isPA = $derived(!!view?.['perf-summary']);
+	// PortfolioAnalyst report cards: activity parses ship a perf-summary
+	// stub with empty records, so the gate is the records themselves.
+	const isPA = $derived(!!view?.['perf-summary']?.records?.length);
 	const rollupRecs = $derived(view?.['account-rollup']?.records ?? []);
 	const entityName = $derived(view?.['account-rollup']?.entity ?? '');
 	const psRec = $derived((view?.['perf-summary']?.records ?? [])[0] ?? null);
