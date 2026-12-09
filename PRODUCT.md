@@ -34,8 +34,10 @@ selling point, not a headline: state it plainly, never emphasize it.
 
 Daily-ritual use on a desktop browser. Drop IBKR CSVs on the Data tab;
 each import is one statementkit parsing session; report tabs read the
-latest import per account. Account and period picks persist across tab
-navigation. Users screenshot report views to share.
+latest import per account. PortfolioAnalyst CSVs feed the full-history
+timeseries charts; Flex XML keeps activity current. Account and period
+picks persist across tab navigation. Users screenshot report views to
+share.
 
 ## Capabilities and Constraints
 

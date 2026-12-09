@@ -27,7 +27,9 @@ make build       # single binary in bin/, frontend embedded
 `bin/tapehouse serve` opens the UI + API at `127.0.0.1:8172` (override
 with `TAPEHOUSE_BIND`); data lives in `./data/`. Upload IBKR activity
 statement CSVs from the web UI; every import runs one statementkit
-session and the report pages read the stored results.
+session and the report pages read the stored results. Import
+PortfolioAnalyst CSVs for full-history timeseries charts; Flex XML keeps
+activity current.
 
 ## Privacy
 
