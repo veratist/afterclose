@@ -379,8 +379,6 @@ svg text{ font-size:1rem; }
 /* Chart builders (lib/charts.js): theme tokens only, both themes. */
 .cx-grid{ stroke:var(--rule); fill:none; stroke-width:1; }
 .cx-axis{ stroke:var(--text-3); fill:none; stroke-width:1; }
-.cx-line2{ stroke:var(--accent); fill:none; stroke-width:2.2; }
-.cx-dash{ stroke:var(--text-3); fill:none; stroke-width:1.5; stroke-dasharray:5 4; }
 .cx-dot{ fill:var(--accent); stroke:var(--accent); }
 .cx-anchor{ fill:var(--text-3); stroke:var(--text-3); opacity:.75; }
 .cx-up{ fill:var(--ok); stroke:var(--ok); }

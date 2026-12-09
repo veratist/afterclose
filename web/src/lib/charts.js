@@ -37,39 +37,6 @@ function frame(lo, hi, W, h, ticks = 4) {
 	return b + ln(PL, h - PB, W - PR, h - PB, 'cx-axis');
 }
 
-// points: [{x, num, raw, dw}] — raw is the exact closing literal (label
-// material); dw is the period's deposits & withdrawals (flows), for the
-// flow-adjusted dashed line: NAV with flows taken back out.
-export function navLine(pointsIn, W = 1000) {
-	const points = chron(pointsIn ?? []);
-	if (points.length < 2) return '';
-	const closes = points.map((p) => p.num);
-	const adj = [];
-	let f = 0;
-	for (const p of points) {
-		f += p.dw ?? 0;
-		adj.push(p.num - f);
-	}
-	const [lo, hi] = lohi([...closes, ...adj]);
-	const X = (i) => PL + (i * (W - PL - PR)) / (points.length - 1);
-	const Y = (v) => PT + (hi - v) * (H - PT - PB) / (hi - lo);
-	let b = frame(lo, hi, W, H);
-	const pl = (vs) => vs.map((v, i) => `${n(X(i))},${n(Y(v))}`).join(' ');
-	b += `<polyline class="cx-dash" points="${pl(adj)}"/>`;
-	b += `<polyline class="cx-line2" points="${pl(closes)}"/>`;
-	let pk = 0, tr = 0;
-	closes.forEach((v, i) => { if (v > closes[pk]) pk = i; if (v < closes[tr]) tr = i; });
-	if (pk !== tr)
-		b += ln(X(pk), PT, X(pk), H - PB, 'cx-down', '3 3') + ln(X(tr), PT, X(tr), H - PB, 'cx-down');
-	points.forEach((p, i) => {
-		b += hov(cir(X(i), Y(p.num), 3, 'cx-dot'), `${p.x}  closing ${p.raw}`);
-	});
-	b += txt(X(0), H - 12, points[0].x, 'cx-tx', 'start');
-	b += txt(X(points.length - 1), H - 12, points.at(-1).x, 'cx-tx', 'end');
-	b += txt(PL, 14, 'solid: closing NAV · dashed: flows taken back out', 'cx-tx');
-	return svg(W, H, b);
-}
-
 // points: [{x, num, raw}] signed % bars from the zero line.
 export function twrBars(pointsIn, W = 460, h = 210) {
 	const points = chron(pointsIn ?? []);

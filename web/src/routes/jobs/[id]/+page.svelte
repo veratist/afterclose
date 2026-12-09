@@ -12,7 +12,7 @@
 	import { money, cell, label, pct, human, checkSentence, groupLit } from '$lib/fmt.js';
 	import { monthsOf, windowOf, hasDaily, per } from '$lib/period.js';
 	import { series, ownSeries, lit, num, weightsPct } from '$lib/series.js';
-	import { navLine, twrBars, flowTicks, waterfall, cashChart, hbars, hourHist, stackArea } from '$lib/charts.js';
+	import { twrBars, flowTicks, waterfall, cashChart, hbars, hourHist, stackArea } from '$lib/charts.js';
 
 	const id = page.params.id;
 	let job = $state(null);
@@ -288,10 +288,9 @@
 	// Chart text stays body-size: build each viewBox at the container's
 	// measured px width so SVG user units land 1:1 on screen (fallbacks
 	// cover the first paint before measurement).
-	let cwHome = $state(0), cwBars = $state(0), cwFlow = $state(0), cwWf = $state(0);
+	let cwBars = $state(0), cwFlow = $state(0), cwWf = $state(0);
 	let cwCash = $state(0), cwHour = $state(0), cwWash = $state(0), cwHold = $state(0), cwCcy = $state(0), cwAlloc = $state(0);
 	const svgAlloc = $derived(stackArea(allocPts, cwAlloc || 1000, 260));
-	const svgHome = $derived(navLine(navPts, cwHome || 1000));
 	const svgBars = $derived(twrBars(twrPts, cwBars || 460));
 	const svgFlow = $derived(flowTicks(flowPts, cwFlow || 460));
 	const svgWf = $derived(waterfall(wfRows, cwWf || 1000));
@@ -381,7 +380,11 @@
 				</Panel>
 			{/if}
 			<Panel title="NAV over time" klass="span">
-				{#if svgHome}<div bind:clientWidth={cwHome}>{@html svgHome}</div>{:else}<p class="sub">Charts read the snapshot store: two or more dated NAV periods needed.</p>{/if}
+				{#if navPts.length > 1}
+					<AnalysisCharts points={navPts} mode="value" kind="line" label="Closing NAV" height={280} />
+				{:else}
+					<p class="sub">Charts read the snapshot store: two or more dated NAV periods needed.</p>
+				{/if}
 			</Panel>
 			<Panel title="TWR by period" notes={notes('twr', ['periods chain'])}>
 				{#if svgBars}<div bind:clientWidth={cwBars}>{@html svgBars}</div>{:else}<p class="sub">No TWR periods in this window.</p>{/if}

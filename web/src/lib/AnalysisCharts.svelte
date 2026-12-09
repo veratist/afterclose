@@ -1,12 +1,12 @@
 <script>
-	// Browser-only lightweight-charts wrapper for portfolio time series
-	// (ladder steps 10-12 engine; step-09 spike verdict). Colors/fonts/
-	// sizes are read from the app's CSS tokens and re-applied live when
-	// html[data-theme]/[data-scale] flip. Tooltips print stored rec
-	// literals via lit() — never float-reformatted numbers.
+	// Browser-only lightweight-charts wrapper for time-axis series
+	// (ladder steps 10-12 engine; step-09 spike verdict; steps 15-16
+	// legacy mounts). Colors/fonts/sizes are read from the app's CSS
+	// tokens and re-applied live when html[data-theme]/[data-scale] flip.
+	// Tooltips print stored literals — never float-reformatted numbers.
 	import { lit, num } from '$lib/series.js';
 
-	let { points = [], mode = 'bars', height = 300 } = $props();
+	let { points = [], mode = 'bars', kind = 'line', label = '', unit = '', signed = false, height = 300 } = $props();
 
 	let box = $state(null);
 	let tip = $state('');
@@ -17,14 +17,20 @@
 		lines: { pkey: 'vami', bkey: 'level', type: 'LineSeries', unit: '' },
 		nav: { pkey: 'closing_nav', bkey: null, type: 'AreaSeries', unit: '' }
 	};
+	const KINDS = { line: 'LineSeries', area: 'AreaSeries', bars: 'HistogramSeries' };
 
 	$effect(() => {
 		if (!points.length || !box) return;
 		let dead = false;
 		let chart = null;
 		let obs = null;
+		// Axis-reversal law: newest-job-wins rows arrive date-descending;
+		// the canvas needs them chronological.
 		const pts = chrono(points);
-		const spec = SPECS[mode];
+		const generic = mode === 'value';
+		const spec = generic ? null : SPECS[mode];
+		const type = generic ? KINDS[kind] : spec.type;
+		const u = generic ? unit : spec.unit;
 		(async () => {
 			const lwc = await import('lightweight-charts');
 			if (dead) return;
@@ -35,22 +41,34 @@
 				height
 			});
 			const primary = chart.addSeries(
-				lwc[spec.type],
-				spec.type === 'AreaSeries' ? { lineColor: c.accent, topColor: c.accent + '55', bottomColor: c.accent + '00' } : {}
+				lwc[type],
+				type === 'AreaSeries' ? { lineColor: c.accent, topColor: c.accent + '55', bottomColor: c.accent + '00' } : {}
 			);
-			if (mode === 'bars') {
-				primary.setData(
-					pts.map((p) => {
-						const v = num(p.rec, spec.pkey) ?? 0;
-						return { time: p.period_from, value: v, color: v >= 0 ? c.ok : c.bad };
-					})
-				);
+			// Signed bars keep the old .dv/flowTicks honesty: sign colors
+			// per datum, from theme tokens.
+			const genData = (cc) =>
+				pts.map((p) => ({
+					time: T(p),
+					value: p.num,
+					...(signed ? { color: p.num >= 0 ? cc.ok : cc.bad } : {})
+				}));
+			const barData = (cc) =>
+				pts.map((p) => {
+					const v = num(p.rec, spec.pkey) ?? 0;
+					return { time: p.period_from, value: v, color: v >= 0 ? cc.ok : cc.bad };
+				});
+			if (generic) {
+				primary.setData(genData(c));
+				if (!signed) primary.applyOptions({ color: c.accent });
+			} else if (mode === 'bars') {
+				primary.setData(barData(c));
 			} else {
 				primary.setData(pts.map((p) => ({ time: p.period_from, value: num(p.rec, spec.pkey) ?? 0 })));
-				if (spec.type !== 'AreaSeries') primary.applyOptions({ color: c.accent });
+				if (type !== 'AreaSeries') primary.applyOptions({ color: c.accent });
 			}
 			const names = [];
-			for (const p of pts) for (const b of benches(p.rec, spec)) if (!names.includes(b.name)) names.push(b.name);
+			if (!generic)
+				for (const p of pts) for (const b of benches(p.rec, spec)) if (!names.includes(b.name)) names.push(b.name);
 			const lines = names.map((name, i) => {
 				const s = chart.addSeries(lwc.LineSeries, { color: [c.ink2, c.ink3, c.ink1][i % 3] });
 				s.setData(
@@ -63,18 +81,24 @@
 				);
 				return s;
 			});
-			legend = [{ name: 'Portfolio', color: c.accent }, ...names.map((n, i) => ({ name: n, color: [c.ink2, c.ink3, c.ink1][i % 3] }))];
-			const byTime = new Map(pts.map((p) => [p.period_from, p]));
+			legend = generic
+				? [{ name: label, color: signed ? c.text : c.accent }]
+				: [{ name: 'Portfolio', color: c.accent }, ...names.map((n, i) => ({ name: n, color: [c.ink2, c.ink3, c.ink1][i % 3] }))];
+			const byTime = new Map(pts.map((p) => [T(p), p]));
 			chart.subscribeCrosshairMove((e) => {
 				const t = fmtTime(e.time);
 				const p = t && byTime.get(t);
 				if (!p) return;
+				if (generic) {
+					tip = `${t} · ${label} ${p.raw ?? p.num}${u}`;
+					return;
+				}
 				const raw = lit(p.rec, spec.pkey);
 				tip =
 					(mode === 'nav' ? `${p.period_from} → ${p.period_to}` : t) +
-					` · ${mode === 'nav' ? '' : 'portfolio '}${raw ?? '—'}${spec.unit}` +
+					` · ${mode === 'nav' ? '' : 'portfolio '}${raw ?? '—'}${u}` +
 					benches(p.rec, spec)
-						.map((b) => ` · ${b.name} ${lit(segOf(p.rec, b.name), spec.bkey) ?? '—'}${spec.unit}`)
+						.map((b) => ` · ${b.name} ${lit(segOf(p.rec, b.name), spec.bkey) ?? '—'}${u}`)
 						.join('');
 			});
 			chart.timeScale().fitContent();
@@ -82,14 +106,8 @@
 				if (!chart || dead) return;
 				const c = inks();
 				chart.applyOptions(chrome(c));
-				if (mode === 'bars')
-					primary.setData(
-						pts.map((p) => {
-							const v = num(p.rec, spec.pkey) ?? 0;
-							return { time: p.period_from, value: v, color: v >= 0 ? c.ok : c.bad };
-						})
-					);
-				else if (spec.type === 'AreaSeries') primary.applyOptions({ lineColor: c.accent, topColor: c.accent + '55', bottomColor: c.accent + '00' });
+				if ((generic && signed) || mode === 'bars') primary.setData(generic ? genData(c) : barData(c));
+				else if (type === 'AreaSeries') primary.applyOptions({ lineColor: c.accent, topColor: c.accent + '55', bottomColor: c.accent + '00' });
 				else primary.applyOptions({ color: c.accent });
 				names.forEach((_, i) => lines[i].applyOptions({ color: [c.ink2, c.ink3, c.ink1][i % 3] }));
 				legend = [...legend];
@@ -130,7 +148,8 @@
 		};
 	}
 
-	const chrono = (arr) => [...arr].sort((a, b) => (a.period_from < b.period_from ? -1 : 1));
+	const T = (p) => p.x ?? p.period_from;
+	const chrono = (arr) => [...arr].sort((a, b) => (T(a) < T(b) ? -1 : 1));
 	const pad = (n) => String(n).padStart(2, '0');
 	const fmtTime = (t) => (typeof t === 'string' ? t : t ? `${t.year}-${pad(t.month)}-${pad(t.day)}` : null);
 
