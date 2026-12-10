@@ -120,10 +120,11 @@ func New(st *store.Store) http.Handler {
 	return m
 }
 
-// importHandler takes multipart files[] plus optional comma-separated
-// targets (statementkit syntax, knobs inline), tickers, and account
-// mode: "" or "auto" runs one session per detected account, "all" runs
-// one consolidated session. The reply is always {"jobs":[…]}.
+// importHandler takes multipart files[] (a .zip part is unpacked into
+// its CSV/XML members first) plus optional comma-separated targets
+// (statementkit syntax, knobs inline), tickers, and account mode:
+// "" or "auto" runs one session per detected account, "all" runs one
+// consolidated session. The reply is always {"jobs":[…]}.
 func importHandler(w http.ResponseWriter, r *http.Request, st *store.Store) {
 	if err := r.ParseMultipartForm(maxImport); err != nil {
 		http.Error(w, "bad form: "+err.Error(), 400)
@@ -145,6 +146,15 @@ func importHandler(w http.ResponseWriter, r *http.Request, st *store.Store) {
 		if err != nil {
 			http.Error(w, err.Error(), 400)
 			return
+		}
+		if isZip(fh.Filename, b) {
+			zf, err := unzip(fh.Filename, b)
+			if err != nil {
+				importErr(w, err)
+				return
+			}
+			files = append(files, zf...)
+			continue
 		}
 		files = append(files, store.File{Name: fh.Filename, Data: b})
 	}

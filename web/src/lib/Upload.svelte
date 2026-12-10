@@ -4,8 +4,9 @@
 	import { settings } from '$lib/settings.svelte.js';
 
 	// The upload card wears the shared shimmer-slab recipe (app.css): drop
-	// CSVs anywhere on the band, or click it to pick files — either starts
-	// the import right away. `first` re-labels the band for an empty database.
+	// CSVs or a ZIP bundle of CSVs anywhere on the band, or click it to pick
+	// files — either starts the import right away. `first` re-labels the band
+	// for an empty database.
 	// Every dropped file reports a status row — silence on ignored files was
 	// the bug. The import POST is one request, so parsing shows an
 	// indeterminate bar (there is no per-file progress endpoint); Cancel
@@ -36,18 +37,19 @@
 
 	async function go(list) {
 		if (busy) return;
+		const stmt = (n) => /\.(csv|zip)$/i.test(n);
 		const picked = [...list];
-		const csvs = picked.filter((f) => f.name.endsWith('.csv'));
+		const picks = picked.filter((f) => stmt(f.name));
 		files = picked.map((f) => ({
 			name: f.name,
-			state: f.name.endsWith('.csv') ? 'parsing' : 'ignored'
+			state: stmt(f.name) ? 'parsing' : 'ignored'
 		}));
-		if (!csvs.length) return;
+		if (!picks.length) return;
 		busy = true;
 		err = '';
 		ctrl = new AbortController();
 		try {
-			const res = await importFiles(csvs, {
+			const res = await importFiles(picks, {
 				targets: allTargets(settings.rf, settings.alpha, settings.horizon),
 				tickers: settings.tickers.trim(),
 				account: settings.acct,
@@ -89,7 +91,7 @@
 	}}
 >
 	<span class="t">
-		{busy ? 'Parsing…' : first ? 'Drop Your Portfolio Analyst CSV Here' : 'Drop PortfolioAnalyst CSVs — or activity-statement CSVs'}
+		{busy ? 'Parsing…' : first ? 'Drop Your Portfolio Analyst CSV Here' : 'Drop PortfolioAnalyst CSVs or a ZIP bundle — or activity-statement CSVs'}
 		<span class="s">One import = one account family, parsed in a single local session. Nothing leaves this machine.</span>
 	</span>
 	<span class="go">
@@ -98,7 +100,7 @@
 	</span>
 	<input
 		type="file"
-		accept=".csv"
+		accept=".csv,.zip"
 		multiple
 		hidden
 		disabled={busy}
@@ -117,7 +119,7 @@
 		{#each files as f (f.name)}
 			<li class={f.state}>
 				<span class="nm">{f.name}</span>
-				{#if f.state === 'ignored'}<span class="flag warn">ignored · not a CSV</span>
+				{#if f.state === 'ignored'}<span class="flag warn">ignored · not a CSV or ZIP</span>
 				{:else if f.state === 'parsing'}<span class="parsing"><span class="pbar"></span>parsing…</span>
 				{:else if f.state === 'cancelled'}<span class="sub">cancelled</span>
 				{:else if f.state === 'failed'}<span class="flag bad">failed</span>{/if}
