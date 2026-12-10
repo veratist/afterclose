@@ -1,11 +1,12 @@
 # testdata
 
-Sanitized fixtures drafted by `scripts/sanitize.py`, plus two synthetic
+Sanitized fixtures drafted by `scripts/sanitize.py`, plus synthetic
 PortfolioAnalyst exports copied byte-identical from the pinned statementkit
-library (tag `v0.5.0`, `tests/fixtures/`):
+library (`tests/fixtures/`):
 
-- `pa_meta_m1.csv` — meta-only PortfolioAnalyst export.
-- `pa_full_m1.csv` — full PortfolioAnalyst export (all analysis sections).
+- `pa_meta_m1.csv` — meta-only PortfolioAnalyst export (tag `v0.5.0`).
+- `pa_full_m1.csv` — full monthly PortfolioAnalyst export (tag `v0.5.0`).
+- `pa_daily_m1.csv` — daily-cadence PortfolioAnalyst export (tag `v0.6.0`).
 
-Synthetic by construction: no real account data has ever touched these two
+Synthetic by construction: no real account data has ever touched these
 files.

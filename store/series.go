@@ -15,8 +15,9 @@ type seriesCfg struct {
 // the array key, the period keys on each element, the frequency ("rec"
 // means take the element's own "frequency" field), and the record key to
 // lift into the dim column ("" for single-series targets). Shapes mirror
-// statementkit v0.5.0 (nav_series/twr/attribution/idle_cash/income/
-// subset_calendar).
+// statementkit v0.6.0: nav-series is the NAV carrier for both families —
+// statement blocks and portfolio point records each carry "frequency",
+// so the "rec" mode covers both shapes.
 var seriesTargets = []seriesCfg{
 	{"nav-series", "records", "period_from", "period_to", "rec", ""},
 	{"twr", "records", "period_from", "period_to", "rec", ""},

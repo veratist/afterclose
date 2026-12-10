@@ -78,21 +78,7 @@ func TestSeriesSnapshotsMatchReport(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	total := 0
-	for _, cfg := range seriesTargets {
-		recs := seriesRows(t, s, job.ID, cfg.target)
-		if want := datedCount(t, view[cfg.target], cfg); len(recs) != want {
-			t.Errorf("%s: %d rows, mirror walk %d", cfg.target, len(recs), want)
-		}
-		total += len(recs)
-		// Byte-identity (D6): every stored record must appear verbatim in
-		// the stored report text — no float round-trip, no re-slicing.
-		for _, r := range recs {
-			if !strings.Contains(string(view[cfg.target]), r) {
-				t.Errorf("%s record not verbatim: %s", cfg.target, r[:min(len(r), 80)])
-			}
-		}
-	}
+	total := snapMirror(t, s, job.ID, view)
 	if total == 0 {
 		t.Fatal("fixture produced no dated records")
 	}
@@ -101,6 +87,27 @@ func TestSeriesSnapshotsMatchReport(t *testing.T) {
 	if !strings.Contains(nav, ".") {
 		t.Error("nav-series rec lost its decimal point")
 	}
+}
+
+// snapMirror checks every chartable target of a stored job: stored row
+// count equals an independent mirror walk of the report, and every stored
+// rec appears verbatim in the stored report text (no float round-trip).
+func snapMirror(t *testing.T, s *Store, jobID int64, view map[string]json.RawMessage) int {
+	t.Helper()
+	total := 0
+	for _, cfg := range seriesTargets {
+		recs := seriesRows(t, s, jobID, cfg.target)
+		if want := datedCount(t, view[cfg.target], cfg); len(recs) != want {
+			t.Errorf("%s: %d rows, mirror walk %d", cfg.target, len(recs), want)
+		}
+		total += len(recs)
+		for _, r := range recs {
+			if !strings.Contains(string(view[cfg.target]), r) {
+				t.Errorf("%s record not verbatim: %s", cfg.target, r[:min(len(r), 80)])
+			}
+		}
+	}
+	return total
 }
 
 func TestSeriesReimportAndDelete(t *testing.T) {
@@ -189,5 +196,84 @@ func TestSeriesDimCoexistence(t *testing.T) {
 	if err != nil || used != "all" || len(pts) != 2 ||
 		pts[0].Dim != "asset_class" || pts[0].Frequency != "monthly" {
 		t.Errorf("Series %s %+v %v", used, pts, err)
+	}
+}
+
+// v0.6.0 NAV carrier: portfolio point records carry "frequency" in-record,
+// so daily and monthly points for one job coexist under the PK and the
+// exact closing_nav decimal survives verbatim.
+func TestSeriesNavPointFrequencies(t *testing.T) {
+	s := open(t)
+	cfg := seriesCfg{target: "nav-series", array: "records",
+		from: "period_from", to: "period_to", freq: "rec", dim: ""}
+	raw := []byte(`{"records":[
+	 {"period_from":"2026-01-19","period_to":"2026-01-19","frequency":"daily","closing_nav":1000200,"flows_net":0,"identity_exact":true},
+	 {"period_from":"2026-02-01","period_to":"2026-02-28","frequency":"monthly","closing_nav":1000300.45,"flows_net":50,"identity_exact":false}]}`)
+	tx, err := s.db.Begin()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := snapshotArray(tx, 1, "all", cfg, raw); err != nil {
+		t.Fatal(err)
+	}
+	if err := tx.Commit(); err != nil {
+		t.Fatal(err)
+	}
+	var freqs []string
+	rows, err := s.db.Query(`SELECT frequency FROM series WHERE target=
+	  'nav-series' ORDER BY frequency`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var f string
+		rows.Scan(&f)
+		freqs = append(freqs, f)
+	}
+	if len(freqs) != 2 || freqs[0] != "daily" || freqs[1] != "monthly" {
+		t.Fatalf("freqs %v", freqs)
+	}
+	recs := strings.Join(seriesRows(t, s, 1, "nav-series"), "\n")
+	if !strings.Contains(recs, `"closing_nav":1000300.45`) {
+		t.Errorf("closing_nav decimal not verbatim: %s", recs)
+	}
+}
+
+// The full walker over a real v0.6.0 daily-cadence portfolio report:
+// counts mirror the report, recs stay verbatim, nav-series points are
+// daily, and allocation-series records no longer carry the nav key.
+func TestSeriesPortfolioDailyPoints(t *testing.T) {
+	s := open(t)
+	job, err := s.Import(fixture(t, "pa_daily_m1.csv"), parse.Targets, nil, "")
+	if err != nil || job.Status != "done" {
+		t.Fatalf("import %v %+v", err, job)
+	}
+	view, err := s.View(job.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if snapMirror(t, s, job.ID, view) == 0 {
+		t.Fatal("daily PA fixture produced no dated records")
+	}
+	rows, err := s.db.Query(`SELECT DISTINCT frequency FROM series WHERE
+	  job_id=? AND target='nav-series'`, job.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	var freqs []string
+	for rows.Next() {
+		var f string
+		rows.Scan(&f)
+		freqs = append(freqs, f)
+	}
+	if len(freqs) != 1 || freqs[0] != "daily" {
+		t.Fatalf("nav-series frequencies %v", freqs)
+	}
+	for _, r := range seriesRows(t, s, job.ID, "allocation-series") {
+		if strings.Contains(r, `"nav"`) {
+			t.Errorf("allocation-series rec still carries nav: %s", r[:min(len(r), 80)])
+		}
 	}
 }
