@@ -298,3 +298,18 @@ func TestSettingsRoundTrip(t *testing.T) {
 		t.Errorf("cleared consolidated %q", v)
 	}
 }
+
+func TestBackfillStatusAPI(t *testing.T) {
+	srv := newTest(t)
+	var st struct {
+		Running bool
+		Total   int
+		Version string
+	}
+	if c := get(t, srv.URL+"/api/backfill", &st); c != 200 {
+		t.Fatalf("status %d", c)
+	}
+	if st.Running || st.Total != 0 || st.Version == "" {
+		t.Errorf("idle status %+v", st)
+	}
+}

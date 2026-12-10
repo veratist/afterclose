@@ -6,9 +6,11 @@ One SQLite file is the single durable store. Production default
 and `synchronous=NORMAL` (`store.Open`). The DDL lives in `store/store.go`
 (`migrations`); batch *i* lands `PRAGMA user_version = i+1` and replays as
 a no-op on an upgraded database (current version: 6). `reports` and
-`series` are rebuildable caches: `Store.BackfillLibrary()` re-parses the
-stored `files.blob` on serve start whenever a job's `sk_version` differs
-from the linked statementkit or a done job has no series rows.
+`series` are rebuildable caches: `Store.StartBackfill()` re-parses the
+stored `files.blob` whenever a job's `sk_version` differs from the linked
+statementkit or a done job has no series rows — at serve start this runs
+in the background (each job swaps atomically on success; progress via
+`GET /api/backfill`).
 
 Every artifact format — activity-statement CSV, Flex XML, PortfolioAnalyst
 CSV — lands in the SAME eight tables. The format appears only inside the

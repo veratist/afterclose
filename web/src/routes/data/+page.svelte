@@ -2,6 +2,7 @@
 	import { jget, jsend, say, dropReport } from '$lib/api.js';
 	import { human } from '$lib/fmt.js';
 	import { selectAccount } from '$lib/account.svelte.js';
+	import { backfill } from '$lib/backfill.svelte.js';
 	import Upload from '$lib/Upload.svelte';
 	import Panel from '$lib/Panel.svelte';
 	import Settings from '$lib/Settings.svelte';
@@ -14,7 +15,10 @@
 	let loaded = $state(false);
 	let err = $state('');
 
-	$effect(() => reload());
+	$effect(() => {
+		backfill.gen; // re-parse swaps re-stamps too: keep the table honest
+		reload();
+	});
 	async function reload() {
 		try {
 			jobs = (await jget('/api/jobs')).jobs ?? [];

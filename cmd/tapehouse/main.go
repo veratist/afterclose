@@ -56,7 +56,10 @@ func serve() error {
 		return err
 	}
 	defer st.Close()
-	if err := st.BackfillLibrary(); err != nil {
+	// A re-pin (jobs' sk_version <> linked lib) re-parses the whole
+	// library in the background; serve answers with the old reports until
+	// each job's swap commits. Status rides GET /api/backfill.
+	if err := st.StartBackfill(); err != nil {
 		fmt.Fprintln(os.Stderr, "library backfill:", err)
 	}
 	m := server.New(st)

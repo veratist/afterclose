@@ -26,6 +26,9 @@ func New(st *store.Store) http.Handler {
 		cov, err := st.Coverage()
 		writeJSON(w, cov, err)
 	})
+	m.HandleFunc("GET /api/backfill", func(w http.ResponseWriter, r *http.Request) {
+		writeJSON(w, st.Backfill(), nil)
+	})
 	m.HandleFunc("GET /api/jobs", func(w http.ResponseWriter, r *http.Request) {
 		jobs, err := st.Jobs("")
 		writeJSON(w, map[string]any{"jobs": jobs}, err)

@@ -28,8 +28,12 @@ it — any lib rebuild busts the cache and forces a real relink.
 ## Boot sequence (`tapehouse serve`)
 
 1. `store.Open(<TAPEHOUSE_DATA_DIR>/tapehouse.db)` — WAL, busy_timeout,
-   pending migrations (`PRAGMA user_version`).
-2. `store.BackfillLibrary()` — re-parse stale done jobs (see Rebuild).
+   pending migrations (`PRAGMA user_version`). Migration DDL is fully
+   synchronous here, so no other writer ever sees a mid-migration schema.
+2. `store.StartBackfill()` — re-parse stale done jobs in the background
+   (see Rebuild); the API answers with the old reports until each swap.
+   Running after Open is the contract: the goroutine only ever parses
+   against the post-migration schema.
 3. `server.New(st)` — the `/api` mux.
 4. unless `TAPEHOUSE_FLEX_OFF=1`: `go pull.New(st, <data>/flex).Loop(ctx)`
    — Flex engine on a 5-minute tick.
@@ -118,11 +122,22 @@ pacing) never touches report content — the documented
 
 `reports` and `series` are caches over `files.blob`:
 
-- `BackfillLibrary` (every serve start) re-parses done jobs when
-  `sk_version` differs from the linked lib, OR the job has no series rows
-  (a rebuild migration emptied the table), OR a portfolio job's series
-  rows sit outside its stamp (the consolidated ruling moved spaces). A
-  failed re-parse logs and retries next start.
+- `BackfillLibrary` re-parses done jobs when `sk_version` differs from
+  the linked lib, OR the job has no series rows (a rebuild migration
+  emptied the table), OR a portfolio job's series rows sit outside its
+  stamp (the consolidated ruling moved spaces). A failed re-parse logs
+  and retries next start. `serve` runs the same list through
+  `StartBackfill`: a goroutine walks the stale jobs after boot, counters
+  ride `GET /api/backfill` (`{running,total,done,failed,version}`), and
+  the rail shows a progress strip; each job's swap is one tx commit, so
+  readers see the old report until it succeeds. Coexistence with the
+  migration ladder: `user_version` DDL completes inside `store.Open`, and
+  a batch that changes a cache's SHAPE rebuilds the cache and must leave
+  its jobs matching `staleSQL` (`store/backfill.go`) so the async run
+  converges them — the v2 series rebuild is the pattern. A restart
+  mid-run just re-lists from the database. A job whose swap fails while
+  it is no longer stale (a settings-reconcile commit won the race)
+  counts as done, not failed.
 - `ReconcileConsolidated` (on `POST /api/settings`) re-parses
   entity-namespace PA jobs whose stamp diverges from the new
   `consolidated` setting, so rows follow the ruling without a restart.
@@ -138,6 +153,7 @@ All bodies JSON; errors are `{"err": msg}`. Routes registered in
 |---|---|---|
 | `GET /api/accounts` | `Accounts()` | only meta-proven ids |
 | `GET /api/coverage` | `Coverage()` | `{files, accounts, through}` |
+| `GET /api/backfill` | `Backfill()` | re-parse progress `{running,total,done,failed,version}` |
 | `GET /api/jobs` | `Jobs("")` | newest first; Format/Accounts/Source derived |
 | `GET /api/accounts/{id}/jobs` | `Jobs(id)` | |
 | `POST /api/import` | `Import` per group | multipart `files[]` + `targets`/`tickers` (comma-joined) + `account` (`""`/`auto` = one job per detected account, `all` = one consolidated session); reply always `{"jobs":[…]}`; 422 if any job errored |

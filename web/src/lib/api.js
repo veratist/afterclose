@@ -23,6 +23,13 @@ export function dropReport(id) {
 	reports.delete(id);
 }
 
+// A background re-parse swaps a job's stored reports, so the "immutable"
+// assumption above expires: the backfill watcher clears the whole cache
+// after each successful swap.
+export function clearReports() {
+	reports.clear();
+}
+
 export async function jsend(url, method) {
 	const r = await fetch(url, { method });
 	if (!r.ok) throw new Error(`${url}: ${r.status}`);

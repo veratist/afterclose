@@ -8,6 +8,7 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/heshiming/tapehouse/parse"
 )
@@ -482,6 +483,84 @@ func TestBackfillLibrary(t *testing.T) {
 	}
 	if len(accts) != 3 {
 		t.Errorf("proven accounts %v, want 3", accts)
+	}
+}
+
+func TestStartBackfill(t *testing.T) {
+	s := open(t)
+	if st := s.Backfill(); st.Running || st.Total != 0 {
+		t.Errorf("fresh store status %+v, want idle", st)
+	}
+	job, err := s.Import(fixture(t, "U63921102_202208_202208.csv"),
+		[]string{"nav-series"}, nil, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.db.Exec(`UPDATE jobs SET sk_version='' WHERE id=?`,
+		job.ID); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.StartBackfill(); err != nil {
+		t.Fatal(err)
+	}
+	if st := s.Backfill(); !st.Running || st.Total != 1 {
+		t.Fatalf("status %+v, want running with total 1", st)
+	}
+	deadline := time.Now().Add(30 * time.Second)
+	for s.Backfill().Running && time.Now().Before(deadline) {
+		time.Sleep(20 * time.Millisecond)
+	}
+	st := s.Backfill()
+	if st.Running || st.Done != 1 || st.Failed != 0 ||
+		st.Version != parse.Version() {
+		t.Fatalf("final status %+v, want done 1", st)
+	}
+	var ver string
+	s.db.QueryRow(`SELECT sk_version FROM jobs WHERE id=?`, job.ID).Scan(&ver)
+	if ver != parse.Version() {
+		t.Errorf("sk_version %q want %q", ver, parse.Version())
+	}
+}
+
+func TestBackfillAfterCacheRebuild(t *testing.T) {
+	s := open(t)
+	job, err := s.Import(fixture(t, "U63921102_202208_202208.csv"),
+		[]string{"nav-series"}, nil, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s.stillStale(job.ID) {
+		t.Fatal("fresh job listed stale")
+	}
+	// Migration-5 pattern: the series cache is rebuilt empty while the
+	// stamp stays current — the stale predicate must still see the job
+	// and the async backfill must refill it.
+	if _, err := s.db.Exec(`DELETE FROM series`); err != nil {
+		t.Fatal(err)
+	}
+	if !s.stillStale(job.ID) {
+		t.Fatal("cache rebuild left the job fresh")
+	}
+	if err := s.StartBackfill(); err != nil {
+		t.Fatal(err)
+	}
+	deadline := time.Now().Add(30 * time.Second)
+	for s.Backfill().Running && time.Now().Before(deadline) {
+		time.Sleep(20 * time.Millisecond)
+	}
+	if st := s.Backfill(); st.Running || st.Done != 1 || st.Failed != 0 {
+		t.Fatalf("refill status %+v, want done 1", st)
+	}
+	var n int
+	s.db.QueryRow(`SELECT COUNT(*) FROM series WHERE job_id=?`, job.ID).Scan(&n)
+	if n == 0 {
+		t.Fatal("series cache not refilled after rebuild")
+	}
+	if err := s.DeleteJob(job.ID); err != nil {
+		t.Fatal(err)
+	}
+	if s.stillStale(job.ID) {
+		t.Fatal("deleted job still counts stale")
 	}
 }
 

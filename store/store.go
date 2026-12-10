@@ -13,6 +13,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"sync"
 	"time"
 
 	"github.com/heshiming/tapehouse/parse"
@@ -22,6 +23,10 @@ import (
 // migrations are ordered DDL batches; batch i lands PRAGMA user_version=i+1.
 // Every statement stays IF NOT EXISTS so a pre-versioning database (version 0
 // with the original four tables) replays batch 1 as a no-op and then upgrades.
+// DDL here is synchronous inside Open and therefore predates every other
+// writer; a batch that changes the SHAPE of a rebuildable cache rebuilds it
+// and must leave the affected jobs matching staleSQL (store/backfill.go) so
+// the async re-parse converges them (migration 5 / series is the pattern).
 var migrations = []string{
 	`CREATE TABLE IF NOT EXISTS accounts(
   id TEXT PRIMARY KEY, first_seen TEXT);
@@ -65,7 +70,11 @@ CREATE INDEX IF NOT EXISTS series_lookup ON series(account, target);`,
 key TEXT PRIMARY KEY, value TEXT NOT NULL DEFAULT '');`,
 }
 
-type Store struct{ db *sql.DB }
+type Store struct {
+	db   *sql.DB
+	bfMu sync.Mutex      // guards bf
+	bf   *BackfillStatus // nil until StartBackfill runs
+}
 
 type File struct {
 	Name string
@@ -108,7 +117,7 @@ func Open(path string) (*Store, error) {
 		db.Close()
 		return nil, err
 	}
-	return &Store{db}, nil
+	return &Store{db: db}, nil
 }
 
 // migrate applies migrations[i:] for user_version i, each in one tx.
@@ -490,30 +499,11 @@ func metaFormat(m parse.Meta) string {
 // consolidated ruling moved theirs). A failed re-parse leaves the job's
 // rows untouched and retries next start; a job whose reports genuinely
 // carry no dated records re-parses every start — one cheap session over
-// its own blobs, nothing to cache.
+// its own blobs, nothing to cache. serve uses the async StartBackfill
+// wrapper instead of blocking on this.
 func (s *Store) BackfillLibrary() error {
-	rows, err := s.db.Query(`SELECT id FROM jobs WHERE status='done'
-	  AND (sk_version <> ? OR NOT EXISTS (
-	    SELECT 1 FROM series WHERE job_id = jobs.id)
-	  OR (meta LIKE '%"ibkr-portfolio-csv"%' AND NOT EXISTS (
-	    SELECT 1 FROM series WHERE job_id = jobs.id
-	      AND account = jobs.account_id AND target IN (
-	      'return-series','growth-series','perf-summary','allocation-series'))))`,
-		parse.Version())
+	ids, err := s.staleJobIDs()
 	if err != nil {
-		return err
-	}
-	var ids []int64
-	for rows.Next() {
-		var id int64
-		if err := rows.Scan(&id); err != nil {
-			rows.Close()
-			return err
-		}
-		ids = append(ids, id)
-	}
-	rows.Close()
-	if err := rows.Err(); err != nil {
 		return err
 	}
 	for _, id := range ids {
@@ -594,6 +584,17 @@ func (s *Store) reparse(id int64) error {
 		return err
 	}
 	defer tx.Rollback()
+	// The job may have been deleted since it was listed (the backfill now
+	// runs while users browse); ErrNoRows keeps the caller from counting
+	// it and prevents orphan reports from the INSERTs below.
+	var alive bool
+	if err := tx.QueryRow(`SELECT EXISTS(
+	  SELECT 1 FROM jobs WHERE id=?)`, id).Scan(&alive); err != nil {
+		return err
+	}
+	if !alive {
+		return fmt.Errorf("job %d: %w", id, sql.ErrNoRows)
+	}
 	if _, err := tx.Exec(`DELETE FROM reports WHERE job_id=?`, id); err != nil {
 		return err
 	}

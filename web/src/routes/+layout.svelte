@@ -7,6 +7,7 @@
 	import { packLeads } from '$lib/laws.js';
 	import { views, viewOf } from '$lib/views.js';
 	import { account, selectAccount, refreshAccount } from '$lib/account.svelte.js';
+	import { backfill, watchBackfill } from '$lib/backfill.svelte.js';
 
 	// Rail shell mirrors the mockup's rainbow rail: every destination owns a
 	// hue via [data-v] (tables in app.css); links, not buttons.
@@ -17,6 +18,13 @@
 		page.url.pathname;
 		refreshAccount();
 	});
+
+	// Background re-parse (statementkit re-pin): poll its status; the rail
+	// strip and cached-report refetches follow $lib/backfill.svelte.js.
+	$effect(() => watchBackfill());
+	const bfPct = $derived(
+		backfill.total ? Math.round((100 * backfill.done) / backfill.total) : 0
+	);
 
 	// Broadsheet laws (bandlead tagging, tile packing): run on mount, after
 	// fonts settle, on resize, and once the DOM quiets after any Svelte update.
@@ -136,6 +144,13 @@
 				</a>
 			{/each}
 		</nav>
+		{#if backfill.running}
+		<div class="reparse" role="status">
+			Re-parsing <b>{backfill.done}</b> of {backfill.total}<br />
+			statementkit {backfill.version}
+			<span class="bar" aria-hidden="true"><i style="width:{bfPct}%"></i></span>
+		</div>
+		{/if}
 		<div class="cov">
 			{#if account.cov}
 				<b>{account.cov.files}</b> file{account.cov.files === 1 ? '' : 's'} read<br />
@@ -169,5 +184,29 @@
 	}
 	.cov .skel.narrow {
 		width: 70%;
+	}
+	/* Re-parse band: same foot-block voice as .cov, pinned above it. */
+	.reparse {
+		padding: 12px 20px 14px;
+		border-top: 1px solid var(--edge);
+		font-size: 0.84rem;
+		line-height: 1.85;
+		color: var(--text-2);
+	}
+	.reparse b {
+		color: var(--text-1);
+		font-weight: 500;
+	}
+	.reparse .bar {
+		display: block;
+		height: 3px;
+		margin-top: 6px;
+		background: color-mix(in srgb, var(--text-2) 25%, transparent);
+	}
+	.reparse .bar i {
+		display: block;
+		height: 100%;
+		background: var(--accent);
+		transition: width 0.4s;
 	}
 </style>

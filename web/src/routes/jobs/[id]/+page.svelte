@@ -12,6 +12,7 @@
 	import { money, cell, label, pct, pctVal, human, checkSentence, litFmt } from '$lib/fmt.js';
 	import { monthsOf, windowOf, hasDaily, per } from '$lib/period.js';
 	import { ownSeries, lit, num, weightsPct } from '$lib/series.js';
+	import { backfill } from '$lib/backfill.svelte.js';
 	import { waterfall, hbars, hourHist, stackArea } from '$lib/charts.js';
 
 	const id = page.params.id;
@@ -42,6 +43,7 @@
 	}
 
 	$effect(() => {
+		backfill.gen; // a completed background re-parse swaps this report
 		(async () => {
 			try {
 				const rep = await jview(id);
