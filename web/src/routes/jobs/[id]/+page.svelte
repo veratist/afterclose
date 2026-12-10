@@ -107,7 +107,6 @@
 				x: p.period_to,
 				num: num(p.rec, 'closing_nav'),
 				raw: lit(p.rec, 'closing_nav'),
-				dw: num(p.rec, 'Deposits & Withdrawals')
 			}))
 			.filter((p) => p.num != null)
 	);
@@ -122,8 +121,11 @@
 			.filter((p) => p.num != null)
 	);
 	const flowPts = $derived.by(() => {
+		// nav-series flow key is family-specific (v0.6.0): activity statement
+		// blocks carry components."Deposits & Withdrawals", portfolio points
+		// carry flows_net — one record, one family, never summed.
 		const rows = per(ser['nav-series'] ?? [], w)
-			.map((p) => ({ x: p.period_to, raw: lit(p.rec, 'Deposits & Withdrawals') }))
+			.map((p) => ({ x: p.period_to, raw: lit(p.rec, 'Deposits & Withdrawals') ?? lit(p.rec, 'flows_net') }))
 			.concat(per(ser['idle-cash'] ?? [], w).map((p) => ({ x: p.period_from, raw: lit(p.rec, 'credit_interest') })))
 			.filter((p) => p.raw != null && parseFloat(p.raw) !== 0);
 		// One bar per day: same-day flows join their literals ('a + b'); the
@@ -236,7 +238,15 @@
 	const allocRaw = $derived(chrono(per(ser['allocation-series'] ?? [], w)).filter((p) => p.dim === 'asset_class'));
 	const allocPts = $derived(allocRaw.map((p) => ({ x: p.period_from, buckets: weightsPct(p.rec) })));
 	const allocLast = $derived(allocRaw.at(-1));
-	const allocHead = $derived(allocLast ? '$' + groupLit(lit(allocLast.rec, 'nav')) : 'n/a');
+	// v0.6.0: allocation-series lost its nav key — NAV ships only in
+	// nav-series, so the band head pairs the same-period NAV point
+	// (wfRows idiom); no pair prints n/a, never a patched number.
+	const allocHead = $derived.by(() => {
+		if (!allocLast) return 'n/a';
+		const nv = per(ser['nav-series'] ?? [], w).find((p) => p.period_from === allocLast.period_from);
+		const raw = nv && lit(nv.rec, 'closing_nav');
+		return raw == null ? 'n/a' : '$' + groupLit(raw);
+	});
 	// Waterfall pairs the newest windowed attribution record with the NAV
 	// record of the same period for honest opening/closing anchors.
 	const wfRows = $derived.by(() => {
