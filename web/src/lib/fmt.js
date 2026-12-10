@@ -1,7 +1,8 @@
 // Display formats. Values arrive as JSON numbers; rounding happens only
 // here, at render — stored report JSON keeps statementkit's exact decimals.
-// Tables right-align with class "r". Money prints 2dp; integers (counts) 0.
-// Missing values print a single muted 'n/a'; a real 0 prints as 0.
+// Tables right-align with class "r". Money prints 2dp; integers (counts) 0;
+// percentages 2dp, or integer-only once |value| >= 100%; Sharpe-class ratios
+// print 3dp. Missing values print a single muted 'n/a'; a real 0 prints as 0.
 export function money(v, dp = 2) {
 	if (v == null || v === '') return 'n/a';
 	const s = Number(v).toLocaleString('en-US', {
@@ -11,23 +12,87 @@ export function money(v, dp = 2) {
 	return s.replace(/^-0\.?0*$/, s.slice(1));
 }
 
-// Thousands-grouping that keeps a stored literal's decimals untouched
-// (money() would round-trip through a float).
-export function groupLit(s) {
-	if (s == null) return 'n/a';
-	const [i, d] = String(s).split('.');
-	return i.replace(/\B(?=(\d{3})+(?!\d))/g, ',') + (d ? '.' + d : '');
+// Percent from a stored FRACTION (0.0425 -> 4.25%).
+export function pct(v) {
+	if (v == null) return 'n/a';
+	return pctVal(Number(v) * 100);
 }
 
-export function pct(v, dp = 1) {
+// Percent from a value already in PERCENT units (12.5 -> 12.50%); >=100%
+// keeps only the (rounded) integer part. Ghost minus dropped like money().
+export function pctVal(v) {
 	if (v == null) return 'n/a';
-	return (Number(v) * 100).toFixed(dp) + '%';
+	const s = Number(v).toFixed(Math.abs(Number(v)) >= 100 ? 0 : 2) + '%';
+	return s.replace(/^-0(\.0+)?%$/, s.slice(1));
+}
+
+export function ratio(v) {
+	if (v == null) return 'n/a';
+	const s = Number(v).toFixed(3);
+	return /^-0\.0+$/.test(s) ? s.slice(1) : s;
 }
 
 export function num(v) {
 	if (v == null) return 'n/a';
 	return String(v);
 }
+
+// Field kind by statementkit key: *_pct keys carry PERCENT UNITS
+// (12.5 = 12.5%); FRAC keys carry fractions (0.0175 = 1.75%); RATIO keys
+// (and any *_over_nav*) print 3dp; COUNT keys print 0dp (counts even when
+// the value parses as an integer dollar-lookalike); MONEY keys always print
+// 2dp. Unknown keys fall back to integer-ness (count vs money).
+const PCTV = new Set(['tracking_error']);
+const FRAC = new Set([
+	'annualized_yield', 'annualized_yield_on_collateral', 'behavior_gap_annualized',
+	'cost_ratio', 'coverage', 'cum_ratio', 'cumulative_return',
+	'cvar_hist_ratio', 'downside_deviation', 'effective_borrow_rate', 'excess_return_annualized',
+	'excess_return_cum', 'fallback', 'fee_pct_of_value_day', 'gap', 'gap_annualized',
+	'gap_ratio', 'gross_weight', 'income_yield', 'max_drawdown', 'mwr_xirr_annualized',
+	'net_weight', 'next_drift', 'prior_drift', 'rel_diff_vs_statement', 'return_annualized',
+	'return_on_average_capital', 'return_on_opening_capital', 'same_day_share',
+	'share', 'tax_efficiency', 'time_under_water', 'tracking_error', 'volatility_annualized',
+	'cash_drag_annualized', 'var_cvar_ratio',
+	'twr_approx', 'twr_stated', 'ulcer_index', 'var_cf_ratio', 'var_hist_ratio',
+	'var_norm_ratio', 'weight', 'win_rate', 'worst_rel_diff', 'xirr_annualized', 'xirr_period'
+]);
+const RATIO = new Set([
+	'alpha', 'beta', 'burke', 'calmar', 'calmar_ratio', 'correlation', 'excess_kurtosis',
+	'information_ratio', 'k_ratio', 'omega', 'payoff_ratio', 'profit_factor', 'recovery',
+	'sharpe_annualized', 'sharpe_ratio', 'sharpe_std_error', 'skew', 'skewness',
+	'sortino_annualized', 'sortino_ratio', 'sterling', 'tail_ratio',
+	'ulcer_performance_ratio'
+]);
+// Count and money key patterns (substring level; report keys are snake_case).
+const COUNT = /rows|files|fills|blocks|legs|sections|points|months|periods|days|hour|index|snapshots|symbols|transfers|multiplier|ties|checked|passed|failed|compared|flagged|scanned|units|roots|banks|dates|members|ticker|closes|shares|with_ticker/;
+const MONEY = /usd|(^|_)nav|nav_(min|max|avg)|avg_nav|proceeds|amount|price|value|(^|_)fee|commissions?|interest|dividend|(^|_)tax|flows|deposit|withdraw|pnl|cost|collateral|loan|balance|accrued|loss|profit|expectancy|realized|residual|lending|current|securities|(^|_)cash|(^|_)mtm|(^|_)net$|(^|_)total$|(^|_)long$|(^|_)short$|(^|_)income$|(^|_)hours?$|insured_deposit/;
+function kind(k) {
+	if (/(_|^)pct$/.test(k) || PCTV.has(k)) return 'pct';
+	if (RATIO.has(k) || /over_nav/.test(k)) return 'ratio';
+	if (FRAC.has(k)) return 'frac';
+	if (COUNT.test(k)) return 'count';
+	if (MONEY.test(k)) return 'money';
+	return null;
+}
+
+// cell formats a table/tile value; k is the statementkit field key.
+export function cell(v, k) {
+	if (v == null) return 'n/a';
+	if (Array.isArray(v)) return v.map((x) => (typeof x === 'number' ? cell(x, k) : String(x))).join(', ');
+	if (typeof v !== 'number') return String(v);
+	switch (k ? kind(k) : null) {
+		case 'pct': return pctVal(v);
+		case 'frac': return pct(v);
+		case 'ratio': return ratio(v);
+		case 'count': return money(v, 0);
+		case 'money': return money(v, 2);
+	}
+	// Unknown key: integers are counts, anything else money (display rounding).
+	return Number.isInteger(v) ? money(v, 0) : money(v, 2);
+}
+
+// Format a stored rec TEXT literal at render (chart labels/tooltips).
+export const litFmt = (s, k) => (s == null ? 'n/a' : cell(parseFloat(s), k));
 
 // '2026-12-04T06:13:22Z' (or any Date/string) -> 'Dec 4, 2026 · 06:13' local.
 export function human(ts) {
@@ -46,16 +111,6 @@ export function pick(obj, path) {
 		cur = cur[k];
 	}
 	return cur;
-}
-
-export function cell(v) {
-	if (v == null) return 'n/a';
-	if (typeof v === 'number') {
-		// Integers are counts; anything else is money or a ratio — both
-		// print to 2dp at most (display rounding only, see file head).
-		return Number.isInteger(v) ? money(v, 0) : money(v, 2);
-	}
-	return String(v);
 }
 
 // One plain sentence per quality check key; unknown keys fall back to the

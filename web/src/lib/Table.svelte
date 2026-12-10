@@ -1,12 +1,12 @@
 <script>
-	import { cell, label, pct } from '$lib/fmt.js';
+	import { cell, label } from '$lib/fmt.js';
 
 	// rows: array of plain objects (or scalars under `key`); cols:
-	// optional [{k, label, right?, bar?, sign?, pct?}] — default = keys of first row.
+	// optional [{k, label, right?, bar?, sign?}] — default = keys of first row.
+	// Values format by column key through fmt.js cell() (money/pct/ratio).
 	// bar:true draws an honest diverging bar (fill |v|/max up to half the
 	// track, side = sign) with the exact number printed beside it.
 	// sign:true prefixes ▲/▼ tinted ok/bad; the number's ink stays text-1.
-	// pct:true renders the ratio as a percentage.
 	// cap:true tightens the scroll box for tall ledger-class cards.
 	// foot: optional totals row (values aligned to cols), pinned to the box bottom.
 	// The row cap (max) and the box height cap are both opt-in liftable
@@ -72,20 +72,18 @@
 									><span
 											class="dvfill {v < 0 ? 'neg' : 'pos'}"
 											style="width:{maxes[c.k] ? (50 * Math.abs(v)) / maxes[c.k] : 0}%"></span></span
-									><span>{cell(v)}</span>
-								{:else if c.pct}
-									{pct(row[c.k])}
+									><span>{cell(v, c.k)}</span>
 								{:else if c.sign}
 									{@const v = num(row[c.k])}
 									<!-- mark follows the DISPLAYED number: -0.001 prints 0.00 and gets no mark -->
-									{@const d = cell(row[c.k])}
-									{#if parseFloat(d.replace(/,/g, ''))}<span
+									{@const d = cell(row[c.k], c.k)}
+									{#if parseFloat(d.replace(/,/g, '').replace(/%$/, ''))}<span
 											class="sg {v < 0 ? 'bad' : 'ok'}"
 										>{v < 0 ? '▼' : '▲'}</span>
 									{/if}
 									{d}
 								{:else}
-									{cell(row[c.k])}
+									{cell(row[c.k], c.k)}
 								{/if}
 							</td>
 						{/each}
@@ -95,7 +93,7 @@
 			{#if foot}
 				<tfoot>
 					<tr>
-						{#each columns as c, i}<td class={cls(c)}>{cell(foot[i])}</td>{/each}
+						{#each columns as c, i}<td class={cls(c)}>{cell(foot[i], c.k)}</td>{/each}
 					</tr>
 				</tfoot>
 			{/if}

@@ -9,7 +9,7 @@
 	import Term from '$lib/Term.svelte';
 	import Title from '$lib/Title.svelte';
 	import { viewOf } from '$lib/views.js';
-	import { money, cell, label, pct, human, checkSentence, groupLit } from '$lib/fmt.js';
+	import { money, cell, label, pct, pctVal, human, checkSentence, litFmt } from '$lib/fmt.js';
 	import { monthsOf, windowOf, hasDaily, per } from '$lib/period.js';
 	import { ownSeries, lit, num, weightsPct } from '$lib/series.js';
 	import { waterfall, hbars, hourHist, stackArea } from '$lib/charts.js';
@@ -67,12 +67,11 @@
 	const recs = (name, key = 'records') => per(t(name)[key] ?? [], w);
 	const monName = (m) => 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')[m.slice(5, 7) - 1];
 
-	// stats renders label/value pairs as raised tiles; nulls drop, sub-1
-	// ratios read as %.
+	// stats renders label/value pairs as raised tiles; nulls drop, values
+	// format by field key through cell().
 	function stats(pairs) {
-		return pairs.filter((p) => p[1] != null);
+		return pairs.filter((p) => p[2] != null);
 	}
-	const fmtv = (v) => (typeof v === 'number' && v !== 0 && Math.abs(v) < 1 ? pct(v) : cell(v));
 
 	// Attribution buckets print in this order under plain-English names.
 	const ATTR_ORDER = ['mtm', 'income', 'fees', 'tax', 'fx', 'flows'];
@@ -107,6 +106,7 @@
 				x: p.period_to,
 				num: num(p.rec, 'closing_nav'),
 				raw: lit(p.rec, 'closing_nav'),
+				lab: litFmt(lit(p.rec, 'closing_nav'))
 			}))
 			.filter((p) => p.num != null)
 	);
@@ -116,7 +116,7 @@
 		per(ser.twr ?? [], w)
 			.map((p) => {
 				const raw = lit(p.rec, 'twr_stated') ?? lit(p.rec, 'fallback');
-				return { x: p.period_to, raw, num: raw == null ? null : parseFloat(raw) };
+				return { x: p.period_to, raw: raw == null ? null : pct(parseFloat(raw)), num: raw == null ? null : parseFloat(raw) };
 			})
 			.filter((p) => p.num != null)
 	);
@@ -125,14 +125,17 @@
 		// blocks carry components."Deposits & Withdrawals", portfolio points
 		// carry flows_net — one record, one family, never summed.
 		const rows = per(ser['nav-series'] ?? [], w)
-			.map((p) => ({ x: p.period_to, raw: lit(p.rec, 'Deposits & Withdrawals') ?? lit(p.rec, 'flows_net') }))
-			.concat(per(ser['idle-cash'] ?? [], w).map((p) => ({ x: p.period_from, raw: lit(p.rec, 'credit_interest') })))
-			.filter((p) => p.raw != null && parseFloat(p.raw) !== 0);
-		// One bar per day: same-day flows join their literals ('a + b'); the
-		// geometry sums, hover stays verbatim.
+			.map((p) => {
+				const raw = lit(p.rec, 'Deposits & Withdrawals') ?? lit(p.rec, 'flows_net');
+				return { x: p.period_to, raw: raw == null ? null : money(parseFloat(raw)) };
+			})
+			.concat(per(ser['idle-cash'] ?? [], w).map((p) => ({ x: p.period_from, raw: litFmt(lit(p.rec, 'credit_interest')) })))
+			.filter((p) => p.raw != null && Number.isFinite(parseFloat(p.raw.replace(/,/g, ''))) && parseFloat(p.raw.replace(/,/g, '')) !== 0);
+		// One bar per day: same-day flows join their labels ('a + b'); the
+		// geometry sums, hover stays per money().
 		const byDay = new Map();
 		for (const p of rows) {
-			const v = parseFloat(p.raw);
+			const v = parseFloat(p.raw.replace(/,/g, ''));
 			const prev = byDay.get(p.x);
 			if (prev) {
 				prev.raw += ' + ' + p.raw;
@@ -144,7 +147,10 @@
 	});
 	const cashPts = $derived(
 		per(ser['idle-cash'] ?? [], w)
-			.map((p) => ({ x: p.period_from, num: num(p.rec, 'annualized_yield'), raw: lit(p.rec, 'annualized_yield') }))
+			.map((p) => {
+				const raw = lit(p.rec, 'annualized_yield');
+				return { x: p.period_from, num: raw == null ? null : parseFloat(raw), raw: raw == null ? null : pct(parseFloat(raw)) };
+			})
 			.filter((p) => p.num != null)
 	);
 	// PA series feed the LWC cards; chrono sorts so headlines are the newest
@@ -176,7 +182,7 @@
 		let cum = psRec.opening_nav;
 		for (const [k, v] of Object.entries(psRec.components)) {
 			if (k === 'Change in NAV' || typeof v !== 'number' || !v) continue;
-			out.push({ k, from: cum, to: cum + v, v, raw: String(v) });
+			out.push({ k, from: cum, to: cum + v, v, raw: money(v) });
 			cum += v;
 		}
 		out.push({ k: 'Closing', to: psRec.closing_nav, kind: 'anchor' });
@@ -185,7 +191,8 @@
 	let cwWfPa = $state(0);
 	const svgWfPa = $derived(isPA ? waterfall(psWfRows, cwWfPa || 1000) : '');
 	// Risk measures are long (one record per measure); pivot measures ×
-	// benchmarks into columns. Values stringify so long decimals survive.
+	// benchmarks into columns. The measure name is the field key, so cell()
+	// formats each row by it (ratio 3dp, *_pct 2dp, vami 2dp…).
 	const riskNames = $derived.by(() => {
 		const out = [];
 		for (const r of view?.['risk-measures']?.records ?? [])
@@ -194,8 +201,9 @@
 	});
 	const riskRows = $derived.by(() =>
 		(view?.['risk-measures']?.records ?? []).map((r) => {
-			const row = { m: label(r.measure), p: String(r[r.measure] ?? '') };
-			for (const b of r.benchmarks ?? []) row[b.name] = String(b[r.measure] ?? '');
+			const m = r.measure;
+			const row = { m: label(m), p: cell(r[m], m) };
+			for (const b of r.benchmarks ?? []) row[b.name] = cell(b[m], m);
 			return row;
 		})
 	);
@@ -236,8 +244,11 @@
 			sold_proceeds: r.sold?.proceeds_base
 		}))
 	);
-	const retHead = $derived(retLast ? (lit(retLast.rec, 'return_pct') ?? 'n/a') + '%' : 'n/a');
-	const groHead = $derived(groLast ? (lit(groLast.rec, 'vami') ?? 'n/a') : 'n/a');
+	const retHead = $derived.by(() => {
+		const r = retLast && lit(retLast.rec, 'return_pct');
+		return r == null ? 'n/a' : pctVal(parseFloat(r));
+	});
+	const groHead = $derived.by(() => (groLast ? litFmt(lit(groLast.rec, 'vami')) : 'n/a'));
 	// allocation-series months carry weights_pct objects; the instrument dim
 	// is ignored in v1 (owner Q2), asset_class feeds the stacked band.
 	const allocRaw = $derived(chrono(per(ser['allocation-series'] ?? [], w)).filter((p) => p.dim === 'asset_class'));
@@ -250,7 +261,7 @@
 		if (!allocLast) return 'n/a';
 		const nv = per(ser['nav-series'] ?? [], w).find((p) => p.period_from === allocLast.period_from);
 		const raw = nv && lit(nv.rec, 'closing_nav');
-		return raw == null ? 'n/a' : '$' + groupLit(raw);
+		return raw == null ? 'n/a' : '$' + litFmt(raw);
 	});
 	// Waterfall pairs the newest windowed attribution record with the NAV
 	// record of the same period for honest opening/closing anchors.
@@ -271,7 +282,7 @@
 				from: cum,
 				to: cum + v,
 				v,
-				raw: lit(a.rec, k),
+				raw: litFmt(lit(a.rec, k)),
 				kind: k === 'flows' ? 'flow' : v >= 0 ? 'up' : 'down'
 			});
 			cum += v;
@@ -293,14 +304,14 @@
 			.slice()
 			.sort((a, b) => Math.abs(b.loss ?? 0) - Math.abs(a.loss ?? 0))
 			.slice(0, 8)
-			.map((s) => ({ k: s.symbol, num: Math.abs(s.loss ?? 0), raw: String(s.loss), cls: 'cx-down' }))
+			.map((s) => ({ k: s.symbol, num: Math.abs(s.loss ?? 0), raw: money(s.loss), lab: money(Math.abs(s.loss ?? 0)), cls: 'cx-down' }))
 	);
 	const holdRows = $derived(
 		((t('weights').snapshots ?? []).at(-1)?.symbols ?? [])
 			.slice()
 			.sort((a, b) => (b.weight ?? 0) - (a.weight ?? 0))
 			.slice(0, 8)
-			.map((s) => ({ k: s.symbol, num: Math.abs(s.weight ?? 0), raw: String(s.weight) + '%' }))
+			.map((s) => ({ k: s.symbol, num: Math.abs(s.weight ?? 0), raw: pct(s.weight), lab: pct(Math.abs(s.weight ?? 0)) }))
 	);
 	// c-ccy: latest windowed fx month, its top currencies as ratio-of-NAV bars.
 	const ccyRows = $derived.by(() => {
@@ -309,7 +320,8 @@
 		return (m.top_currencies ?? []).map((c) => ({
 			k: `${m.month} ${c.currency}`,
 			num: Math.abs(c.net_over_nav_avg ?? 0),
-			raw: String(c.net_over_nav_avg)
+			raw: cell(c.net_over_nav_avg, 'net_over_nav_avg'),
+			lab: cell(Math.abs(c.net_over_nav_avg ?? 0), 'net_over_nav_avg')
 		}));
 	});
 
@@ -410,7 +422,7 @@
 			</Panel>
 			<Panel title="TWR by period" notes={notes('twr', ['periods chain'])}>
 				{#if twrPts.length > 1}
-					<AnalysisCharts points={twrPts} mode="value" kind="bars" label="TWR" unit="%" signed height={210} />
+					<AnalysisCharts points={twrPts} mode="value" kind="bars" label="TWR" signed height={210} />
 				{:else}
 					<p class="sub">No TWR periods in this window.</p>
 				{/if}
@@ -447,8 +459,8 @@
 					{ k: 'period', label: 'Period', right: false },
 					{ k: 'opening_nav', label: 'Opening NAV' },
 					{ k: 'closing_nav', label: 'Closing NAV' },
-					{ k: 'twr_stated', label: 'TWR stated', pct: true },
-					{ k: 'fallback', label: 'Fallback', pct: true },
+					{ k: 'twr_stated', label: 'TWR stated' },
+					{ k: 'fallback', label: 'Fallback' },
 					{ k: 'source', label: 'Source', right: false }
 				]}
 				max={13}
@@ -496,8 +508,8 @@
 			<Panel title="Leverage" notes={notes('leverage', [], ['no margin requirement'])}>
 				{@const lev = last(per(t('leverage').snapshots ?? [], w))}
 				<div class="grid g4">
-					{#each stats([['Gross/NAV', lev?.gross_over_nav], ['Net/NAV', lev?.net_over_nav], ['Cash', lev?.cash_total], ['NAV', lev?.nav]]) as [label, v]}
-						<div><span class="sub">{label}</span><div class="big">{fmtv(v)}</div></div>
+					{#each stats([['Gross/NAV', 'gross_over_nav', lev?.gross_over_nav], ['Net/NAV', 'net_over_nav', lev?.net_over_nav], ['Cash', 'cash_total', lev?.cash_total], ['NAV', 'nav', lev?.nav]]) as [lab, k, v]}
+						<div><span class="sub">{lab}</span><div class="big">{cell(v, k)}</div></div>
 					{/each}
 				</div>
 			</Panel>
@@ -515,17 +527,17 @@
 		<div class="grid g2">
 			{#if isPA}
 				<Panel title="Analysis summary" klass="span" lead notes={notes('perf-summary')}>
-					<div class="big">{psRec?.return_cumulative_pct}%</div>
+					<div class="big">{pctVal(psRec?.return_cumulative_pct)}</div>
 					<div class="grid g4" style="margin:14px 0">
 						<div><span class="sub">Opening NAV</span><div class="big">${money(psRec?.opening_nav)}</div></div>
 						<div><span class="sub">Closing NAV</span><div class="big">${money(psRec?.closing_nav)}</div></div>
 						<div>
 							<span class="sub">Best {psRec?.best_return_period}</span>
-							<div class="big">{psRec?.best_return_pct}%</div>
+							<div class="big">{pctVal(psRec?.best_return_pct)}</div>
 						</div>
 						<div>
 							<span class="sub">Worst {psRec?.worst_return_period}</span>
-							<div class="big">{psRec?.worst_return_pct}%</div>
+							<div class="big">{pctVal(psRec?.worst_return_pct)}</div>
 						</div>
 					</div>
 					<div bind:clientWidth={cwWfPa}>{@html svgWfPa}</div>
@@ -550,7 +562,7 @@
 							{ k: 'flows_net', label: 'Net flows' },
 							{ k: 'fees', label: 'Fees' },
 							{ k: 'dividends', label: 'Dividends' },
-							{ k: 'return_pct', label: 'Return %', pct: true },
+							{ k: 'return_pct', label: 'Return %' },
 							{ k: 'closing_nav', label: 'Closing NAV' }
 						]}
 					/>
@@ -589,9 +601,9 @@
 									{ k: 'name', label: 'Name', right: false },
 									{ k: 'net_pct', label: 'Net %', bar: true },
 									{ k: 'net_amount', label: 'Net amount' },
-									{ k: 'long_pct', label: 'Long %', pct: true },
-									{ k: 'short_pct', label: 'Short %', pct: true },
-									{ k: 'gross_pct', label: 'Gross %', pct: true }
+									{ k: 'long_pct', label: 'Long %' },
+									{ k: 'short_pct', label: 'Short %' },
+									{ k: 'gross_pct', label: 'Gross %' }
 								]}
 							/>
 						{/each}
@@ -607,7 +619,7 @@
 							{ k: 'dimension', label: 'Dimension', right: false },
 							{ k: 'name', label: 'Name', right: false },
 							{ k: 'window', label: 'Window', right: false },
-							{ k: 'return_pct', label: 'Return %', pct: true },
+							{ k: 'return_pct', label: 'Return %' },
 							{ k: 'pnl', label: 'P&L', sign: true }
 						]}
 					/>
@@ -621,9 +633,9 @@
 						rows={attrib.effects ?? []}
 						cols={[
 							{ k: 'sector', label: 'Sector', right: false },
-							{ k: 'allocation_effect_pct', label: 'Allocation %', pct: true },
-							{ k: 'selection_effect_pct', label: 'Selection %', pct: true },
-							{ k: 'total_effect_pct', label: 'Total %', pct: true }
+							{ k: 'allocation_effect_pct', label: 'Allocation %' },
+							{ k: 'selection_effect_pct', label: 'Selection %' },
+							{ k: 'total_effect_pct', label: 'Total %' }
 						]}
 					/>
 					<div class="sub" style="margin:14px 0 2px">Contributions</div>
@@ -631,9 +643,9 @@
 						rows={attrib.contributions ?? []}
 						cols={[
 							{ k: 'sector', label: 'Sector', right: false },
-							{ k: 'account_contribution_pct', label: 'Portfolio %', pct: true },
-							{ k: 'benchmark_contribution_pct', label: 'Benchmark %', pct: true },
-							{ k: 'difference_pct', label: 'Difference %', pct: true }
+							{ k: 'account_contribution_pct', label: 'Portfolio %' },
+							{ k: 'benchmark_contribution_pct', label: 'Benchmark %' },
+							{ k: 'difference_pct', label: 'Difference %' }
 						]}
 					/>
 				</Panel>
@@ -645,9 +657,9 @@
 							{ k: 'symbol', label: 'Symbol', right: false },
 							{ k: 'description', label: 'Description', right: false },
 							{ k: 'sector', label: 'Sector', right: false },
-							{ k: 'avg_weight_pct', label: 'Avg weight %', pct: true },
-							{ k: 'return_pct', label: 'Return %', pct: true },
-							{ k: 'contribution_pct', label: 'Contribution %', pct: true },
+							{ k: 'avg_weight_pct', label: 'Avg weight %' },
+							{ k: 'return_pct', label: 'Return %' },
+							{ k: 'contribution_pct', label: 'Contribution %' },
 							{ k: 'realized_pnl', label: 'Realized', sign: true },
 							{ k: 'unrealized_pnl', label: 'Unrealized', sign: true },
 							{ k: 'still_open', label: 'Status', right: false }
@@ -675,8 +687,8 @@
 			{#if recs('twr').length}
 			<Panel title="Chain" lead notes={notes('twr')}>
 				<div class="grid g4">
-					{#each stats([['Cumulative', chain?.cumulative_return], ['Annualized', chain?.return_annualized], ['Periods', chain?.periods], ['Years', chain?.years]]) as [label, v]}
-						<div><span class="sub">{label}</span><div class="big">{fmtv(v)}</div></div>
+					{#each stats([['Cumulative', 'cumulative_return', chain?.cumulative_return], ['Annualized', 'return_annualized', chain?.return_annualized], ['Periods', 'periods', chain?.periods], ['Years', 'years', chain?.years]]) as [lab, k, v]}
+						<div><span class="sub">{lab}</span><div class="big">{cell(v, k)}</div></div>
 					{/each}
 				</div>
 				<div class="sub">
@@ -687,8 +699,8 @@
 			{/if}
 			<Panel title="Money-weighted" notes={notes('xirr')}>
 				<div class="grid g4">
-					{#each stats([['XIRR ann.', x?.xirr_annualized], ['P&L', x?.pnl != null ? '$' + money(x.pnl) : null], ['Flows net', x?.flows_net != null ? '$' + money(x.flows_net) : null], ['TWR approx', x?.twr_approx]]) as [label, v]}
-						<div><span class="sub">{label}</span><div class="big">{fmtv(v)}</div></div>
+					{#each stats([['XIRR ann.', 'xirr_annualized', x?.xirr_annualized], ['P&L', 'pnl', x?.pnl != null ? '$' + money(x.pnl) : null], ['Flows net', 'flows_net', x?.flows_net != null ? '$' + money(x.flows_net) : null], ['TWR approx', 'twr_approx', x?.twr_approx]]) as [lab, k, v]}
+						<div><span class="sub">{lab}</span><div class="big">{cell(v, k)}</div></div>
 					{/each}
 				</div>
 				<div class="sub">
@@ -716,8 +728,8 @@
 			<Panel title="Risk ratios" klass="span" notes={notes('risk-ratios', [], ['files skipped', 'same-date points'])}>
 				{@const r = last(per(t('risk-ratios').series ?? [], w))}
 				<div class="grid g4">
-					{#each stats(Object.entries(r ?? {}).filter(([, v]) => typeof v === 'number')).slice(0, 4) as [key, v]}
-						<div><span class="sub">{label(key)}</span><div class="big">{fmtv(v)}</div></div>
+					{#each Object.entries(r ?? {}).filter(([, v]) => typeof v === 'number').slice(0, 4) as [key, v]}
+						<div><span class="sub">{label(key)}</span><div class="big">{cell(v, key)}</div></div>
 					{/each}
 				</div>
 			</Panel>
@@ -730,8 +742,8 @@
 					{ k: 'points' },
 					{ k: 'from' },
 					{ k: 'to' },
-					{ k: 'volatility_annualized', pct: true },
-					{ k: 'max_drawdown', pct: true },
+					{ k: 'volatility_annualized' },
+					{ k: 'max_drawdown' },
 					{ k: 'peak_date' },
 					{ k: 'trough_date' }
 				]}
@@ -752,10 +764,10 @@
 					{ k: 'from' },
 					{ k: 'to' },
 					{ k: 'alpha' },
-					{ k: 'var_hist_ratio', pct: true },
-					{ k: 'cvar_hist_ratio', pct: true },
-					{ k: 'var_norm_ratio', pct: true },
-					{ k: 'var_cf_ratio', pct: true },
+					{ k: 'var_hist_ratio' },
+					{ k: 'cvar_hist_ratio' },
+					{ k: 'var_norm_ratio' },
+					{ k: 'var_cf_ratio' },
 					{ k: 'var_amount' },
 					{ k: 'cvar_amount' }
 				]}
@@ -774,11 +786,11 @@
 					{ k: 'nav_min' },
 					{ k: 'nav_max' },
 					{ k: 'turnover_pct' },
-					{ k: 'cost_ratio', pct: true },
-					{ k: 'income_yield', pct: true },
-					{ k: 'tax_efficiency', pct: true },
-					{ k: 'effective_borrow_rate', pct: true },
-					{ k: 'win_rate', pct: true },
+					{ k: 'cost_ratio' },
+					{ k: 'income_yield' },
+					{ k: 'tax_efficiency' },
+					{ k: 'effective_borrow_rate' },
+					{ k: 'win_rate' },
 					{ k: 'payoff_ratio' },
 					{ k: 'expectancy' },
 					{ k: 'non_usd_rows' }
@@ -800,19 +812,19 @@
 			</Panel>
 			<Panel title="Interest" notes={notes('interest')}>
 				<div class="grid g4">
-					{#each stats([['Received', it.received_usd], ['Paid', it.paid_usd], ['Net', it.net], ['Rows', it.rows]]) as [label, v]}
-						<div><span class="sub">{label}</span><div class="big">{cell(v)}</div></div>
+					{#each stats([['Received', 'received_usd', it.received_usd], ['Paid', 'paid_usd', it.paid_usd], ['Net', 'net', it.net], ['Rows', 'rows', it.rows]]) as [lab, k, v]}
+						<div><span class="sub">{lab}</span><div class="big">{cell(v, k)}</div></div>
 					{/each}
 				</div>
 			</Panel>
 			<Panel title="Idle cash" notes={notes('idle-cash')}>
 				<div class="grid g4">
-					{#each stats([['Min', ic.sweep_posted_rate?.min], ['Median', ic.sweep_posted_rate?.median], ['Max', ic.sweep_posted_rate?.max], ['Banks', (ic.sweep_posted_rate?.banks ?? []).join(' ')]]) as [label, v]}
-						<div><span class="sub">{label}</span><div class="big">{cell(v)}</div></div>
+					{#each stats([['Min', 'annualized_yield', ic.sweep_posted_rate?.min], ['Median', 'annualized_yield', ic.sweep_posted_rate?.median], ['Max', 'annualized_yield', ic.sweep_posted_rate?.max], ['Banks', 'banks', (ic.sweep_posted_rate?.banks ?? []).join(' ')]]) as [lab, k, v]}
+						<div><span class="sub">{lab}</span><div class="big">{cell(v, k)}</div></div>
 					{/each}
 				</div>
 				{#if cashPts.length > 1}
-					<AnalysisCharts points={cashPts} mode="value" kind="bars" label="Realized" unit="% p.a." height={220} />
+					<AnalysisCharts points={cashPts} mode="value" kind="bars" label="Realized" unit=" p.a." height={220} />
 				{/if}
 			</Panel>
 			<Panel title="Income by account-year" klass="span" notes={notes('income')}>
@@ -824,8 +836,8 @@
 		<div class="grid g2">
 			<Panel title="Borrow fees" notes={notes('borrow-fees')}>
 				<div class="grid g4">
-					{#each stats([['Fee', bf.total?.fee], ['Symbol-days', bf.total?.symbol_days], ['Symbols', bf.total?.symbols], ['Blocks', bf.blocks]]) as [label, v]}
-						<div><span class="sub">{label}</span><div class="big">{cell(v)}</div></div>
+					{#each stats([['Fee', 'fee', bf.total?.fee], ['Symbol-days', 'symbol_days', bf.total?.symbol_days], ['Symbols', 'symbols', bf.total?.symbols], ['Blocks', 'blocks', bf.blocks]]) as [lab, k, v]}
+						<div><span class="sub">{lab}</span><div class="big">{cell(v, k)}</div></div>
 					{/each}
 				</div>
 				<Table cap rows={bf.symbols ?? []} />
@@ -861,15 +873,15 @@
 		<div class="grid g2">
 			<Panel title="Fill structure" notes={notes('trades', ['open rows', 'close rows', 'duplicate fills', 'rows with unparsable'])}>
 				<div class="grid g4">
-					{#each stats([['Fills', tr.fills], ['Blocks', tr.blocks], ['Transfers', tr.transfers], ['Closes matched', tr.closes_matched]]) as [label, v]}
-						<div><span class="sub">{label}</span><div class="big">{cell(v)}</div></div>
+					{#each stats([['Fills', 'fills', tr.fills], ['Blocks', 'blocks', tr.blocks], ['Transfers', 'transfers', tr.transfers], ['Closes matched', 'closes_matched', tr.closes_matched]]) as [lab, k, v]}
+						<div><span class="sub">{lab}</span><div class="big">{cell(v, k)}</div></div>
 					{/each}
 				</div>
 			</Panel>
 			<Panel title="Holding time" notes={notes('trades', ['holds are FIFO', 'censored closes', 'left-censored'])}>
 				<div class="grid g4">
-					{#each stats([['p25', tr.hold_seconds?.p25], ['p50', tr.hold_seconds?.p50], ['p75', tr.hold_seconds?.p75], ['p90', tr.hold_seconds?.p90]]) as [label, v]}
-						<div><span class="sub">{label} s</span><div class="big">{cell(v)}</div></div>
+					{#each stats([['p25', 'p25', tr.hold_seconds?.p25], ['p50', 'p50', tr.hold_seconds?.p50], ['p75', 'p75', tr.hold_seconds?.p75], ['p90', 'p90', tr.hold_seconds?.p90]]) as [lab, k, v]}
+						<div><span class="sub">{lab} s</span><div class="big">{cell(v, k)}</div></div>
 					{/each}
 				</div>
 			</Panel>

@@ -3,8 +3,9 @@
 	// (ladder steps 10-12 engine; step-09 spike verdict; steps 15-16
 	// legacy mounts). Colors/fonts/sizes are read from the app's CSS
 	// tokens and re-applied live when html[data-theme]/[data-scale] flip.
-	// Tooltips print stored literals — never float-reformatted numbers.
+	// Tooltips print stored literals run through the fmt.js display rules.
 	import { lit, num } from '$lib/series.js';
+	import { litFmt } from '$lib/fmt.js';
 
 	let { points = [], mode = 'bars', kind = 'line', label = '', unit = '', signed = false, height = 300 } = $props();
 
@@ -13,10 +14,10 @@
 	let legend = $state([]);
 
 	const SPECS = {
-		bars: { pkey: 'return_pct', bkey: 'return_pct', type: 'HistogramSeries', unit: '%' },
-		lines: { pkey: 'vami', bkey: 'level', type: 'LineSeries', unit: '' },
-		navgrowth: { pkey: 'vami', bkey: 'level', nkey: 'nav', type: 'LineSeries', unit: '' },
-		nav: { pkey: 'closing_nav', bkey: null, type: 'AreaSeries', unit: '' }
+		bars: { pkey: 'return_pct', bkey: 'return_pct', type: 'HistogramSeries' },
+		lines: { pkey: 'vami', bkey: 'level', type: 'LineSeries' },
+		navgrowth: { pkey: 'vami', bkey: 'level', nkey: 'nav', type: 'LineSeries' },
+		nav: { pkey: 'closing_nav', bkey: null, type: 'AreaSeries' }
 	};
 	const KINDS = { line: 'LineSeries', area: 'AreaSeries', bars: 'HistogramSeries' };
 
@@ -31,7 +32,7 @@
 		const generic = mode === 'value';
 		const spec = generic ? null : SPECS[mode];
 		const type = generic ? KINDS[kind] : spec.type;
-		const u = generic ? unit : spec.unit;
+		const u = unit;
 	// Portfolio line yields the accent to the NAV line when both share a canvas.
 	const pc = (cc) => (spec?.nkey ? cc.ink1 : cc.accent);
 		(async () => {
@@ -149,16 +150,19 @@
 				const p = t && byTime.get(t);
 				if (!p) return;
 				if (generic) {
-					tip = `${t} · ${label} ${p.raw ?? p.num}${u}${p.tip ?? ''}`;
+					tip = `${t} · ${label} ${p.lab ?? p.raw ?? p.num}${u}${p.tip ?? ''}`;
 					return;
 				}
+				// Tooltips print the stored literal run through the same
+				// cell() rules (money 2dp, *_pct percent, ratio 3dp).
+				const lf = (raw, key) => (raw == null ? '—' : litFmt(raw, key));
 				const raw = lit(p.rec, spec.pkey);
 				tip =
 					(mode === 'nav' ? `${p.period_from} → ${p.period_to}` : t) +
-					(spec?.nkey ? ` · NAV ${lit(p.rec, spec.nkey) ?? '—'}` : '') +
-					` · ${mode === 'nav' ? '' : 'portfolio '}${raw ?? '—'}${u}` +
+					(spec?.nkey ? ` · NAV ${lf(lit(p.rec, spec.nkey), spec.nkey)}` : '') +
+					` · ${mode === 'nav' ? '' : 'portfolio '}${lf(raw, spec.pkey)}` +
 					benches(p.rec, spec)
-						.map((b) => ` · ${b.name} ${lit(segOf(p.rec, b.name), spec.bkey) ?? '—'}${u}`)
+						.map((b) => ` · ${b.name} ${lf(lit(segOf(p.rec, b.name), spec.bkey), spec.bkey)}`)
 						.join('');
 			});
 			chart.timeScale().fitContent();

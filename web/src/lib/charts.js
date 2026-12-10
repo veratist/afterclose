@@ -1,7 +1,8 @@
 // Chart builders: the categorical survivors (waterfall, hbars, hourHist,
 // stackArea). Time-axis series ride lightweight-charts via
 // lib/AnalysisCharts.svelte — see D5 in the portfolio-CSV plan. Geometry
-// may be float; hover LABELS take the exact stored literal given per point.
+// may be float; hover LABELS take the page-formatted value per point.
+import { money, pctVal } from '$lib/fmt.js';
 const esc = (s) =>
 	String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const n = (x) => Math.round(x * 100) / 100;
@@ -59,26 +60,29 @@ export function waterfall(rows, W = 1000, h = 250) {
 			cls = r.kind === 'flow' ? 'cx-flow' : r.v >= 0 ? 'cx-up' : 'cx-down';
 			body = rct(cx - bw / 2, Math.min(Y(r.from), Y(r.to)), bw, Math.max(2, Math.abs(Y(r.to) - Y(r.from))), cls);
 		}
-		b += hov(body, r.raw != null ? `${r.k}  ${r.raw}` : `${r.k}  ${short(r.to)}`);
-		if (r.v != null) b += txt(cx, Math.min(Y(r.from), Y(r.to)) - 7, short(r.v), cls, 'middle');
+		b += hov(body, r.raw != null ? `${r.k}  ${r.raw}` : `${r.k}  ${money(r.to)}`);
+		if (r.v != null) b += txt(cx, Math.min(Y(r.from), Y(r.to)) - 7, money(r.v), cls, 'middle');
 		b += txt(cx, stagger && i % 2 ? h - 4 : h - 16, r.k, 'cx-tx', 'middle');
 	});
 	return svg(W, h, b);
 }
 
 
-// rows: [{k, num, raw}] horizontal bars (weights %, wash loss, currencies).
+// rows: [{k, num, raw, lab?}] horizontal bars (weights %, wash loss,
+// currencies). lab (page-formatted per the fmt.js rules) labels the bar and
+// the hover; rows without one print short(|num|).
 export function hbars(rows, W = 460, h = 30 + 30 * (rows?.length ?? 0)) {
 	if (!rows || !rows.length) return '';
 	const hi = Math.max(...rows.map((r) => Math.abs(r.num))) * 1.1;
 	const X = (v) => PL0 + (v * (W - PL0 - PR)) / hi;
-	const PL0 = 90, PR = 46;
+	const PL0 = 90, PR = 66;
 	let b = '';
 	rows.forEach((r, i) => {
 		const y = 18 + i * 30;
+		const lab = r.lab ?? short(Math.abs(r.num));
 		b += txt(PL0 - 9, y + 13, r.k, 'cx-tx', 'end');
-		b += hov(rct(PL0, y, Math.max(X(Math.abs(r.num)) - PL0, 1), 18, r.cls || 'cx-anchor'), r.raw != null ? `${r.k}  ${r.raw}` : `${r.k}`);
-		b += txt(X(Math.abs(r.num)) + 6, y + 13, short(Math.abs(r.num)), 'cx-tx');
+		b += hov(rct(PL0, y, Math.max(X(Math.abs(r.num)) - PL0, 1), 18, r.cls || 'cx-anchor'), `${r.k}  ${r.raw ?? lab}`);
+		b += txt(X(Math.abs(r.num)) + 6, y + 13, lab, 'cx-tx');
 	});
 	return svg(W, Math.max(h, 40), b);
 }
@@ -124,7 +128,7 @@ export function stackArea(points, W = 1000, h = 260) {
 			const x1 = Math.max(PL, i === 0 ? xAt(0) - half : xAt(i));
 			const x2 = Math.min(W - PR, i === pts.length - 1 ? xAt(i) + half : xAt(i + 1));
 			const quad = `${n(x1)},${n(Y(lo + bu.num))} ${n(x2)},${n(Y(lo + bu.num))} ${n(x2)},${n(Y(lo))} ${n(x1)},${n(Y(lo))}`;
-			polys.push(hov(`<polygon class="cx-s${(k % 6) + 1}" points="${quad}"/>`, `${name} ${bu.raw ?? bu.num}%`));
+			polys.push(hov(`<polygon class="cx-s${(k % 6) + 1}" points="${quad}"/>`, `${name} ${pctVal(parseFloat(bu.raw ?? bu.num))}`));
 		});
 	});
 	b += polys.join('');
