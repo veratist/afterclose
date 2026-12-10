@@ -495,7 +495,7 @@
 			<Panel title="Cash coverage" notes={notes('cash-coverage')}>
 				<Table rows={per(t('cash-coverage').periods ?? [], w)} max={13} />
 			</Panel>
-			<Panel title="Leverage" notes={notes('leverage', [], ['no margin requirement', 'overnight snapshots'])}>
+			<Panel title="Leverage" notes={notes('leverage', [], ['no margin requirement'])}>
 				{@const lev = last(per(t('leverage').snapshots ?? [], w))}
 				<div class="grid g4">
 					{#each stats([['Gross/NAV', lev?.gross_over_nav], ['Net/NAV', lev?.net_over_nav], ['Cash', lev?.cash_total], ['NAV', lev?.nav]]) as [label, v]}
@@ -715,7 +715,7 @@
 			<Panel title="Attribution bridge" klass="span" notes={notes('attribution')}>
 				{#if svgWf}<div bind:clientWidth={cwWf}>{@html svgWf}</div>{:else}<p class="sub">Needs an attribution period paired with its NAV record.</p>{/if}
 			</Panel>
-			<Panel title="Risk ratios" klass="span" notes={notes('risk-ratios', ['ratios are f64'])}>
+			<Panel title="Risk ratios" klass="span" notes={notes('risk-ratios', [], ['files skipped', 'same-date points'])}>
 				{@const r = last(per(t('risk-ratios').series ?? [], w))}
 				<div class="grid g4">
 					{#each stats(Object.entries(r ?? {}).filter(([, v]) => typeof v === 'number')).slice(0, 4) as [key, v]}
@@ -740,7 +740,7 @@
 				max={13}
 			/>
 		</Panel>
-		<Panel title="Tail risk" klass="span" notes={notes('tail-risk', [], ['measures below the point-count floor', 'files skipped', 'same-date points'])}>
+		<Panel title="Tail risk" klass="span" notes={notes('tail-risk', [], ['files skipped', 'same-date points'])}>
 			<div class="sub">
 				one row per (series, confidence level); <Term tip="Conditional VaR: the average loss in the worst-confidence tail, i.e. what losing looks like once VaR is already breached.">CVaR</Term>
 				 averages beyond the VaR threshold.
@@ -878,7 +878,7 @@
 			<Panel title="Flow timing" notes={notes('flow-timing')}>
 				<Table rows={per(t('flow-timing').events ?? [], w)} max={13} />
 			</Panel>
-			<Panel title="Fills by hour" klass="span" notes={notes('trades', ['stamps', 'session class'])}>
+			<Panel title="Fills by hour" klass="span" notes={notes('trades', [], ['holds are FIFO', 'censored closes', 'left-censored', 'open rows', 'close rows', 'duplicate fills', 'rows with unparsable'])}>
 				{#if svgHour}<div bind:clientWidth={cwHour}>{@html svgHour}</div>{/if}
 				<Table cap rows={tr.hours ?? []} max={30} />
 			</Panel>
