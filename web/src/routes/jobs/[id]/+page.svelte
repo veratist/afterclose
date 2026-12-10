@@ -154,6 +154,15 @@
 	const retLast = $derived(retPts.at(-1));
 	const groPts = $derived(chrono(per(ser['growth-series'] ?? [], w)));
 	const groLast = $derived(groPts.at(-1));
+	// Merged canvas rows: growth grid carries the closing NAV literal so one
+	// chart plots both bands; unquoted injection keeps num() parsing it.
+	const cmpPts = $derived.by(() => {
+		const navs = new Map(navPts.map((p) => [p.x, p.raw]));
+		return groPts.map((p) => {
+			const v = navs.get(p.period_from);
+			return v == null || !/^-?[\d.]+$/.test(v) ? p : { ...p, rec: String(p.rec).replace('{"', `{"nav":${v},"`) };
+		});
+	});
 	// PortfolioAnalyst report cards: activity parses ship a perf-summary
 	// stub with empty records, so the gate is the records themselves.
 	const isPA = $derived(!!view?.['perf-summary']?.records?.length);
@@ -229,10 +238,6 @@
 	);
 	const retHead = $derived(retLast ? (lit(retLast.rec, 'return_pct') ?? 'n/a') + '%' : 'n/a');
 	const groHead = $derived(groLast ? (lit(groLast.rec, 'vami') ?? 'n/a') : 'n/a');
-	// perf-summary rows arrive newest-job-wins, not date-sorted: chrono first.
-	const navA = $derived(chrono(per(ser['perf-summary'] ?? [], w)));
-	const navALast = $derived(navA.at(-1));
-	const navAHead = $derived(navALast ? '$' + groupLit(lit(navALast.rec, 'closing_nav')) : 'n/a');
 	// allocation-series months carry weights_pct objects; the instrument dim
 	// is ignored in v1 (owner Q2), asset_class feeds the stacked band.
 	const allocRaw = $derived(chrono(per(ser['allocation-series'] ?? [], w)).filter((p) => p.dim === 'asset_class'));
@@ -394,17 +399,10 @@
 			</Panel>
 		</div>
 		<div class="grid g2">
-			{#if navA.length}
-				<Panel title="Net assets (analysis)" klass="span" notes={['Growth of $100 + benchmark levels; headline closing NAV']}>
-					<div class="big">{navAHead}</div>
-					<div class="sub">{navALast.period_from} → {navALast.period_to}</div>
-					{#if groPts.length}
-						<AnalysisCharts points={groPts} mode="lines" height={280} />
-					{/if}
-				</Panel>
-			{/if}
-			<Panel title="NAV over time" klass="span">
-				{#if navPts.length > 1}
+			<Panel title={groPts.length ? 'Net assets (analysis)' : 'NAV over time'} klass="span" notes={groPts.length ? ['Benchmarks chained from first NAV via daily returns'] : []}>
+				{#if groPts.length}
+					<AnalysisCharts points={cmpPts} mode="navgrowth" height={320} />
+				{:else if navPts.length > 1}
 					<AnalysisCharts points={navPts} mode="value" kind="line" label="Closing NAV" height={280} />
 				{:else}
 					<p class="sub">Charts read the snapshot store: two or more dated NAV periods needed.</p>

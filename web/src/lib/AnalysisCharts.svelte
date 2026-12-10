@@ -15,6 +15,7 @@
 	const SPECS = {
 		bars: { pkey: 'return_pct', bkey: 'return_pct', type: 'HistogramSeries', unit: '%' },
 		lines: { pkey: 'vami', bkey: 'level', type: 'LineSeries', unit: '' },
+		navgrowth: { pkey: 'vami', bkey: 'level', nkey: 'nav', type: 'LineSeries', unit: '' },
 		nav: { pkey: 'closing_nav', bkey: null, type: 'AreaSeries', unit: '' }
 	};
 	const KINDS = { line: 'LineSeries', area: 'AreaSeries', bars: 'HistogramSeries' };
@@ -31,6 +32,8 @@
 		const spec = generic ? null : SPECS[mode];
 		const type = generic ? KINDS[kind] : spec.type;
 		const u = generic ? unit : spec.unit;
+	// Portfolio line yields the accent to the NAV line when both share a canvas.
+	const pc = (cc) => (spec?.nkey ? cc.ink1 : cc.accent);
 		(async () => {
 			const lwc = await import('lightweight-charts');
 			if (dead) return;
@@ -40,10 +43,36 @@
 				...chrome(c),
 				height
 			});
-			const primary = chart.addSeries(
-				lwc[type],
-				type === 'AreaSeries' ? { lineColor: c.accent, topColor: c.accent + '55', bottomColor: c.accent + '00' } : {}
-			);
+			// null pkey is absence, not zero: IB nulls the Growth-of-$100
+			// portfolio cell and marks out-of-range cells "< -N" (both parse
+			// to null) once cash flows break the index — often because the
+			// statement period starts before first funding. A line mode
+			// series carrying values on fewer than half the chart's points is
+			// treated as absent: the fragment would spike the y-scale and
+			// flatten everything else into a lie.
+			const linewise = !generic && mode !== 'bars';
+			const valsFor = (get) =>
+				pts
+					.map((p) => {
+						const v = get(p);
+						return v == null ? null : { time: p.period_from, value: v };
+					})
+					.filter(Boolean);
+			const lineVals = linewise ? valsFor((p) => num(p.rec, spec.pkey)) : [];
+			// IB's out-of-range marker ("< -1000000") is printed only on some
+			// pre-funding days; printed ±hundred-thousand-percent values on the
+			// tiny-positive-NAV rest are the same state. Once the growth index
+			// crosses ±1e5 the whole series is broken — a filtered remainder
+			// would rebase onto a seed-noise anchor, which lies. Portfolio
+			// line absent, benchmarks keep their own sane scale.
+			const indexed = linewise && (mode === 'lines' || mode === 'navgrowth');
+			const primary = !linewise ||
+				(lineVals.length * 2 >= pts.length && (!indexed || lineVals.every((o) => Math.abs(o.value) <= 1e5)))
+				? chart.addSeries(
+						lwc[type],
+						type === 'AreaSeries' ? { lineColor: c.accent, topColor: c.accent + '55', bottomColor: c.accent + '00' } : {}
+					)
+				: null;
 			// Signed bars keep the honesty of the old .dv cells and flow
 			// ticks: sign colors per datum, from theme tokens.
 			const genData = (cc) =>
@@ -53,37 +82,67 @@
 					...(signed ? { color: p.num >= 0 ? cc.ok : cc.bad } : {})
 				}));
 			const barData = (cc) =>
-				pts.map((p) => {
-					const v = num(p.rec, spec.pkey) ?? 0;
-					return { time: p.period_from, value: v, color: v >= 0 ? cc.ok : cc.bad };
+				pts
+					.map((p) => {
+						const v = num(p.rec, spec.pkey);
+						return v == null ? null : { time: p.period_from, value: v, color: v >= 0 ? cc.ok : cc.bad };
+					})
+					.filter(Boolean);
+			// Comparison law (owner ruling): NAV plots raw dollars — the $1
+			// start and negative stretches show as they are. Index series are
+			// chained from the first positive NAV through their own
+			// day-to-day ratios, so every line starts at that NAV number and
+			// shares its dollar units. Geometry only; tooltips print literals.
+			const navAnchor =
+				mode === 'navgrowth'
+					? (valsFor((p) => num(p.rec, spec.nkey)).find((o) => o.value > 0)?.value ?? null)
+					: null;
+			const chain = (v) => {
+				if (navAnchor == null) return v;
+				let prev = null, acc = navAnchor;
+				return v.map((o) => {
+					if (prev != null && prev !== 0) acc *= o.value / prev;
+					prev = o.value;
+					return { time: o.time, value: acc };
 				});
+			};
 			if (generic) {
 				primary.setData(genData(c));
 				if (!signed) primary.applyOptions({ color: c.accent });
 			} else if (mode === 'bars') {
 				primary.setData(barData(c));
-			} else {
-				primary.setData(pts.map((p) => ({ time: p.period_from, value: num(p.rec, spec.pkey) ?? 0 })));
-				if (type !== 'AreaSeries') primary.applyOptions({ color: c.accent });
+			} else if (primary) {
+				primary.setData(mode === 'navgrowth' ? chain(lineVals) : lineVals);
+				if (type !== 'AreaSeries') primary.applyOptions({ color: pc(c) });
+			}
+			// NAV raw on the shared dollar scale, negatives included.
+			let navS = null;
+			if (spec?.nkey) {
+				const navVals = valsFor((p) => num(p.rec, spec.nkey));
+				if (navVals.length * 2 >= pts.length) {
+					navS = chart.addSeries(lwc.LineSeries, { color: c.accent });
+					navS.setData(navVals);
+				}
 			}
 			const names = [];
 			if (!generic)
 				for (const p of pts) for (const b of benches(p.rec, spec)) if (!names.includes(b.name)) names.push(b.name);
-			const lines = names.map((name, i) => {
+			const named = names
+				.map((name) => ({ name, vals: valsFor((p) => benches(p.rec, spec).find((x) => x.name === name)?.value) }))
+				.filter((b) => !linewise || b.vals.length * 2 >= pts.length)
+				.map((b) => (navAnchor != null ? { ...b, vals: chain(b.vals) } : b));
+			const lines = named.map((b, i) => {
 				const s = chart.addSeries(lwc.LineSeries, { color: [c.ink2, c.ink3, c.ink1][i % 3] });
-				s.setData(
-					pts
-						.map((p) => {
-							const b = benches(p.rec, spec).find((x) => x.name === name);
-							return b ? { time: p.period_from, value: b.value } : null;
-						})
-						.filter(Boolean)
-				);
+				s.setData(b.vals);
 				return s;
 			});
 			legend = generic
 				? [{ name: label, color: signed ? c.text : c.accent }]
-				: [{ name: 'Portfolio', color: c.accent }, ...names.map((n, i) => ({ name: n, color: [c.ink2, c.ink3, c.ink1][i % 3] }))];
+				: [
+						...(navS ? [{ name: 'Closing NAV', color: c.accent }] : []),
+						...(primary ? [{ name: 'Portfolio', color: pc(c) }] : []),
+						...named.map((b, i) => ({ name: b.name, color: [c.ink2, c.ink3, c.ink1][i % 3] }))
+					];
 			const byTime = new Map(pts.map((p) => [T(p), p]));
 			chart.subscribeCrosshairMove((e) => {
 				const t = fmtTime(e.time);
@@ -96,6 +155,7 @@
 				const raw = lit(p.rec, spec.pkey);
 				tip =
 					(mode === 'nav' ? `${p.period_from} → ${p.period_to}` : t) +
+					(spec?.nkey ? ` · NAV ${lit(p.rec, spec.nkey) ?? '—'}` : '') +
 					` · ${mode === 'nav' ? '' : 'portfolio '}${raw ?? '—'}${u}` +
 					benches(p.rec, spec)
 						.map((b) => ` · ${b.name} ${lit(segOf(p.rec, b.name), spec.bkey) ?? '—'}${u}`)
@@ -106,10 +166,13 @@
 				if (!chart || dead) return;
 				const c = inks();
 				chart.applyOptions(chrome(c));
-				if ((generic && signed) || mode === 'bars') primary.setData(generic ? genData(c) : barData(c));
-				else if (type === 'AreaSeries') primary.applyOptions({ lineColor: c.accent, topColor: c.accent + '55', bottomColor: c.accent + '00' });
-				else primary.applyOptions({ color: c.accent });
-				names.forEach((_, i) => lines[i].applyOptions({ color: [c.ink2, c.ink3, c.ink1][i % 3] }));
+				if (primary) {
+					if ((generic && signed) || mode === 'bars') primary.setData(generic ? genData(c) : barData(c));
+					else if (type === 'AreaSeries') primary.applyOptions({ lineColor: c.accent, topColor: c.accent + '55', bottomColor: c.accent + '00' });
+					else primary.applyOptions({ color: pc(c) });
+				}
+				navS?.applyOptions({ color: c.accent });
+				named.forEach((_, i) => lines[i].applyOptions({ color: [c.ink2, c.ink3, c.ink1][i % 3] }));
 				legend = [...legend];
 			};
 			obs = new MutationObserver(repaint);
