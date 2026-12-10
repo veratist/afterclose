@@ -253,7 +253,6 @@ html[data-scale="lg"] .aGlyph{ font-size:1.2rem; }
 .panel{ margin:0 0 14px; }  /* stacked panels match the grid rhythm */
 .grid > .panel, .cols > .panel{ margin:0; } /* in a grid, the gap owns card spacing */
 .grid + .panel{ margin-top:14px; }  /* grid -> stacked panel keeps the rhythm */
-.cols + .panel{ margin-top:14px; }  /* /data: full-row card under the two-column grid */
 .shead{ display:flex; align-items:baseline; gap:12px; flex-wrap:wrap; margin:0 0 12px; }
 .shead h2{ margin:0; font-family:var(--flab); font-size:1.06rem; font-weight:600; letter-spacing:-.01em; }
 .src,.src b{ font-size:.82rem; color:var(--text-2); font-weight:500; }
@@ -272,6 +271,15 @@ html[data-theme="light"] .panel{ --bleed:var(--cast); }
 .panel.lead{ --pane:var(--bg);
              --pane-hover: color-mix(in srgb, var(--hue) 15%, var(--panel)); }
 .panel.span{ grid-column: 1 / -1; }  /* wide content gets the full row */
+/* /data row pairing: a 'fit' card takes its content height instead of
+   stretching to a taller row-mate; a 'fill' card contributes nothing to
+   row height (definite height 0, floored at 16rem), stretches to the row
+   and scrolls its table inside the card. */
+.panel.fit{ align-self:start; }
+.panel.fill{ height:0; min-height:max(100%,16rem); display:flex; flex-direction:column; }
+.panel.fill > .tbody{ flex:1 1 auto; min-height:0; }
+.cols > *{ min-width:0; }  /* the scrolling Jobs table must not floor the 1fr track at its min-content */
+@media (max-width:980px){ .panel.fill{ height:auto; min-height:0; } }  /* single column: content height, .tbody still caps */
 /* full-width ledgers read denser with a tighter cell gutter — enough for
    the 12-col tax table to fit its row without a sideways scroll */
 .panel.span .tbody td, .panel.span .tbody th{ padding-right:7px; }
@@ -405,6 +413,12 @@ h2 .i{ opacity:.5; margin-right:7px; }
      rail row and drop dead space at the rail's tail. */
   .shell{ grid-template-columns:1fr; grid-template-rows:auto 1fr; }
   .rail{ position:static; height:auto; min-width:0; }
+  /* Account pick rides the logo row (right of the wordmark) instead of
+     taking its own band above the horizontal tabs. */
+  .railhead{ display:flex; align-items:center; gap:12px; padding:0 10px;
+             border-bottom:1px solid var(--edge); }
+  .railhead .mark{ padding:11px 0; border-bottom:0; }
+  .railhead .acct{ flex:1 1 auto; min-width:0; padding:10px 20px 10px 0; border-bottom:0; }
   .railgrip{ display:none; }
   .nav{ display:flex; flex-wrap:nowrap; padding:8px; overflow-x:auto;
         scrollbar-width:none; flex:0 0 auto; align-items:center; }

@@ -368,7 +368,7 @@
 </Title>
 {#if err}<p class="err">{err}</p>{/if}
 {#if job}
-	<p class="sub">{(job.job.accounts ?? []).join(', ') || job.job.account_id} · job #{job.job.id}{job.job.source === 'flex' ? ' · Flex pull' : ''}</p>
+	<p class="sub">job #{job.job.id}{job.job.source === 'flex' ? ' · Flex pull' : ''}</p>
 	{#if period === 'day'}
 		<p class="note">monthly files only — no daily breakdown.</p>
 	{/if}

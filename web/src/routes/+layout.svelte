@@ -121,15 +121,17 @@
 
 <div class="shell">
 	<aside class="rail">
-		<div class="mark"><a href="/data"><Logo/></a></div>
-		<div class="acct">
-			<select aria-label="Account" value={account.sel}
-				onchange={(e) => pick(e.currentTarget.value)}>
-				<option value="all">All (consolidated)</option>
-				{#each account.known as a (a)}
-					<option value={a}>{a}</option>
-				{/each}
-			</select>
+		<div class="railhead">
+			<div class="mark"><a href="/data"><Logo/></a></div>
+			<div class="acct">
+				<select aria-label="Account" value={account.sel}
+					onchange={(e) => pick(e.currentTarget.value)}>
+					<option value="all">All (consolidated)</option>
+					{#each account.known as a (a)}
+						<option value={a}>{a}</option>
+					{/each}
+				</select>
+			</div>
 		</div>
 		<nav class="nav">
 			{#each views as x (x.v)}

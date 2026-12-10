@@ -83,7 +83,10 @@
 		<Settings />
 		<Consolidated />
 	</Panel>
-	<Panel title="Accounts" src="parsed from statement files">
+	<Panel title="Flex reports" src="2 — keep it current · automatic hourly pull" klass="span">
+		<FlexSettings />
+	</Panel>
+	<Panel title="Accounts" src="parsed from statement files" klass="fit">
 		{#if !loaded}
 			<Skel rows={2}/>
 		{:else if !accounts.length}
@@ -99,12 +102,13 @@
 			</table>
 		{/if}
 	</Panel>
-	<Panel title="Jobs" src="one parsing session each">
+	<Panel title="Jobs" src="one parsing session each" klass="fill">
 		{#if !loaded}
 			<Skel rows={3}/>
 		{:else if !jobs.length}
 			<div class="sub">nothing parsed yet — drop CSVs on the left or wait for a Flex pull</div>
 		{:else}
+			<div class="tbody">
 			<table>
 				<thead><tr><th>ID</th><th>Source</th><th>Format</th><th>Accounts</th><th class="r">Files</th><th>Created</th><th></th></tr></thead>
 				<tbody>
@@ -126,13 +130,10 @@
 					{/each}
 				</tbody>
 			</table>
+			</div>
 		{/if}
 	</Panel>
 </div>
-
-<Panel title="Flex reports" src="2 — keep it current · automatic hourly pull">
-	<FlexSettings />
-</Panel>
 
 {#if pending}
 	<div class="toast" role="status">
@@ -152,6 +153,12 @@
 	/* tall cells (Delete buttons, wrapped account lists) sit middle */
 	.cols table td {
 		vertical-align: middle;
+	}
+	/* the Jobs card's account column lists every member id — wrap it rather
+	   than push the card into a sideways scroll (7px gutter per the span law) */
+	.cols .tbody td, .cols .tbody th {
+		white-space: normal;
+		padding-right: 7px;
 	}
 	.toast {
 		position: fixed;
