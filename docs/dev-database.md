@@ -2,32 +2,52 @@
 
 One SQLite file is the single durable store. Production default
 `data/tapehouse.db`; the `npm run dev2` loop uses `data-dev/tapehouse.db`
-(override with `TAPEHOUSE_DATA_DIR`). The DDL lives in `store/store.go`
-(`migrations`); each batch lands `PRAGMA user_version = i+1` and replays
-as a no-op on an upgraded database. `reports` and `series` are rebuildable
-caches: `Store.BackfillLibrary()` re-parses the stored `files.blob` on
-serve start whenever a job's `sk_version` differs from the linked
-statementkit or a done job has no series rows.
+(override with `TAPEHOUSE_DATA_DIR`). Opened WAL with `busy_timeout=5000`
+and `synchronous=NORMAL` (`store.Open`). The DDL lives in `store/store.go`
+(`migrations`); batch *i* lands `PRAGMA user_version = i+1` and replays as
+a no-op on an upgraded database (current version: 6). `reports` and
+`series` are rebuildable caches: `Store.BackfillLibrary()` re-parses the
+stored `files.blob` on serve start whenever a job's `sk_version` differs
+from the linked statementkit or a done job has no series rows.
 
 Every artifact format — activity-statement CSV, Flex XML, PortfolioAnalyst
-CSV — lands in the SAME seven tables. The format appears only inside the
+CSV — lands in the SAME eight tables. The format appears only inside the
 `jobs.meta` JSON (`files[].format`) and decides which report targets
 statementkit produces; nothing keys a table, column, or file layout to a
 format.
 
-## Flow
+All example rows in this file are synthetic mock data shaped like the
+sanitized fixtures under `testdata/` — never real account content.
+
+## The eight tables
+
+| Table | Role | Durable? |
+|---|---|---|
+| `jobs` | one import = one statementkit session | yes |
+| `files` | the raw uploaded/pulled bytes | yes |
+| `reports` | one verbatim JSON per target | cache (re-parse from `files.blob`) |
+| `series` | dated records lifted out of chartable targets | cache (same) |
+| `accounts` | ids a successful parse proved | derived (pruned on delete) |
+| `settings` | single-value knobs (today: `consolidated`) | yes |
+| `flex_configs` | Flex Web Service report setups | yes |
+| `flex_pulls` | pull ledger + sha dedup | yes (ring of 500 per setup) |
 
 ```
 upload / flex pull
         │
         ▼
-jobs ──┬── files (raw bytes, one row per artifact)
+jobs ──┬── files   (raw bytes, one row per artifact)
        ├── reports (one verbatim JSON per statementkit target)
        ├── series  (dated rows lifted from chartable targets)
        └── accounts (ids the parse proved, registered once)
 
+settings (consolidated account)
 flex_configs ── flex_pulls (pull ledger, sha256 dedup → job_id)
 ```
+
+The mock rows below tell one story: job 1 = monthly activity CSV upload
+for `U63921102`, job 2 = PortfolioAnalyst backfill, job 3 = an automatic
+Flex pull.
 
 ## accounts
 
@@ -37,16 +57,18 @@ CREATE TABLE accounts(
 ```
 
 Ids proven by a successful parse (`jobs.meta` accounts), never by a guess.
-`unknown` is deleted on migration and never listed. Account tokens from
-report meta pass an id-shaped filter before registration or display — a
-PortfolioAnalyst accounts union harvests numeric table values and benchmark
-labels alike, and only id-shaped tokens are accounts.
+`unknown`/`all` are never stored. Account tokens from report meta pass an
+id-shaped filter (`idRe`) before registration or display — a
+PortfolioAnalyst accounts union harvests numeric table values and
+benchmark labels alike, and only letter-initial tokens are accounts.
+Dropdown truth is derived, not accumulated: `Accounts()` lists only rows
+some done job's meta still names (`metaProves`), so a deleted job cannot
+leave a phantom entry.
 
-```text
-id           first_seen
-U63921102    2026-12-01T05:00:00Z     <- activity CSV or Flex XML
-AAA0000001   2026-12-04T06:00:00Z     <- Flex XML member id
-```
+| id | first_seen | proven by |
+|---|---|---|
+| U63921102 | 2026-12-08T05:00:00Z | job 1 meta (activity CSV) |
+| U88611452 | 2026-12-10T06:02:11Z | job 3 meta (Flex pull union) |
 
 ## jobs
 
@@ -62,9 +84,16 @@ One import job = one statementkit session over its files. `status` is
 requested analysis knobs (`name?k=v&k2=v2` syntax). `account_id` is the
 job's stamp: the account selected at import, else filename/content
 detection, else `unknown`; a session whose meta proves exactly one account
-re-stamps an `unknown` job, and a fully-PortfolioAnalyst session is
-entity-scoped, stamped `all`. `sk_version` pins the parser that produced
-the reports; a mismatch is what triggers re-parse backfill.
+re-stamps an `unknown` job, and an entity-scoped PortfolioAnalyst session
+takes the owner's consolidated account (see `settings`). `sk_version`
+pins the parser that produced the reports; a mismatch is what triggers
+re-parse backfill.
+
+| id | account_id | created_at | targets | tickers | status | err | sk_version |
+|---|---|---|---|---|---|---|---|
+| 1 | U63921102 | 2026-12-08T05:00:00Z | ["nav-series","twr",…] | [] | done | | 0.6.0 |
+| 2 | all | 2026-12-09T09:30:00Z | ["nav-series","twr",…] | [] | done | | 0.6.0 |
+| 3 | all | 2026-12-10T06:02:11Z | ["nav-series","twr",…] | [] | done | | 0.6.0 |
 
 `meta` is the parse's `Meta` JSON verbatim — the only place format lives:
 
@@ -76,7 +105,8 @@ the reports; a mismatch is what triggers re-parse backfill.
 
 `format` is `ibkr-stmt-csv | ibkr-flex-xml | ibkr-portfolio-csv`. UI
 conveniences derive from meta, never from extra columns: a job's display
-format is `portfolio | xml | csv`, its account list is the filtered union.
+format is `portfolio | xml | csv` (`metaFormat`), its account list is the
+filtered union, and its source is `flex` iff a `flex_pulls` row names it.
 
 ## files
 
@@ -89,16 +119,17 @@ CREATE TABLE files(
 The uploaded/pulled bytes, kept so the DB alone can rebuild every report.
 `name` is the basename (directory parts are dropped). `kind` and the
 period columns come from IBKR's filename convention
-(`U63921102_202207_202207.csv` → `monthly 2022-07-01`;
-two dates → `annual/range`; none → `unknown`) and feed the coverage card.
-Flex pulls are stored here too, after the puller's sha256 dedup:
+(`periodFromName`: `U63921102_202207_202207.csv` → `monthly 2022-07-01`;
+two yyyymmdd → `annual`/`range`; one → `daily`; none → `unknown`) and
+feed the coverage rail. PortfolioAnalyst filenames carry no period tokens,
+so `seedFilePeriods` stamps periodless PA files with the session window
+from meta. Flex pulls are stored here too, after the puller's dedup.
 
-```text
-id  job_id  name                        kind     period_start  period_end
-4   2       pa_full_m1.csv              unknown                  (none)
-1   1       U63921102_202207_202207.csv monthly  2022-07-01    2022-07-31
-5   3       flex_20261207-060039.xml    unknown                  (none)
-```
+| id | job_id | name | sha256 | bytes | kind | period_start | period_end | blob |
+|---|---|---|---|---|---|---|---|---|
+| 1 | 1 | U63921102_202207_202207.csv | `9b41…` (64 hex) | 248113 | monthly | 2022-07-01 | 2022-07-31 | ⟨raw CSV⟩ |
+| 2 | 2 | pa_full_m1.csv | `e07c…` | 1204882 | range | 2023-01-01 | 2023-12-31 | ⟨raw CSV⟩ |
+| 3 | 3 | flex_20261210-060039.xml | `3f2a…c1` | 4550210 | unknown | | | ⟨raw XML⟩ |
 
 ## reports
 
@@ -112,8 +143,17 @@ One row per target the session produced, `report` holding statementkit's
 output byte-verbatim — no rounding, no key rewriting. Served as-is by
 `GET /api/jobs/{id}/report/{target}` and joined by
 `GET /api/jobs/{id}/view`. A target that the format does not produce
-simply has no row (e.g. `return-series` exists only for PortfolioAnalyst
-sessions; `nav-series` ships as an empty stub for them).
+simply has no row; a v0.5+ session also ships empty-`records` stubs,
+which are stored honestly.
+
+| job_id | target | report (truncated) |
+|---|---|---|
+| 1 | nav-series | `{"records":[{"account":"U63921102","period_from":"2022-07-01",…` |
+| 1 | twr | `{"records":[{"period_from":"2022-07-01","twr_stated":null,…` |
+| 1 | dividends | `{"notes":["…"],"symbols":[…` |
+| 2 | return-series | `{"frequency":"monthly","records":[{"period_from":"2023-01-01",…` |
+| 2 | perf-summary | `{"frequency":"irregular","records":[…` |
+| 3 | nav-series | `{"records":[{"account":"U63921102",…` |
 
 ## series
 
@@ -133,39 +173,44 @@ key, period keys, frequency source, dim key) is `seriesTargets` in
 `subset-calendar`) and four portfolio-analysis
 (`return-series`, `growth-series`, `allocation-series`, `perf-summary`).
 
-- `frequency` is the record's own `frequency` field, the report-level one,
-  or the fixed one the array implies (`monthly` for `idle-cash.months`,
-  `annual` for `income.account_years`).
+- `frequency` is the record's own `frequency` field (`rec` mode), the
+  report-level one (`top` mode, what the portfolio targets use), or the
+  fixed one the array implies (`monthly` for `idle-cash.months`, `annual`
+  for `income.account_years`, `weekly` for `subset-calendar.weeks`).
 - `dim` splits same-period siblings (`allocation-series` carries an
   `asset_class` and an `instrument` row per month).
-- `rec` is the record's RAW bytes sliced from the report text, shipped to
-  the browser as a JSON string. Clients regex the literal out for labels
-  and float it only for geometry — decimals never round-trip.
+- `as_of` is reserved — migrations added it, the snapshotter never fills
+  it (always `''`).
+- `rec` is the record's RAW bytes sliced from the report text
+  (`json.Decoder.InputOffset`), shipped to the browser as a JSON *string*.
+  Clients regex the literal out for labels and float it only for
+  geometry — decimals never round-trip.
 - Records whose period key is empty or the literal `????` (statementkit's
   unparseable-date marker) are skipped, not stored.
+
+| job_id | account | target | frequency | dim | period_from | period_to | rec (truncated) |
+|---|---|---|---|---|---|---|---|
+| 1 | U63921102 | nav-series | monthly | | 2022-07-01 | 2022-07-31 | `{"account":"U63921102","period_from":"2022-07-01",…,"closing_nav":1105000.25,…}` |
+| 1 | U63921102 | twr | monthly | | 2022-07-01 | 2022-07-31 | `{"period_from":"2022-07-01",…,"twr_stated":null,"fallback":0.0102,…}` |
+| 2 | all | return-series | monthly | | 2023-01-01 | 2023-01-31 | `{"period_from":"2023-01-01","return_pct":2.1}` |
+| 2 | all | allocation-series | monthly | asset_class | 2023-01-01 | 2023-01-31 | `{"class":"asset_class","stocks":58.3,…}` |
+| 2 | all | allocation-series | monthly | instrument | 2023-01-01 | 2023-01-31 | `{"class":"instrument","AAPL":9.4,…}` |
+| 2 | all | perf-summary | irregular | | 2023-01-30 | 2023-01-30 | `{"period_from":"2023-01-30",…}` |
 
 ### Account space
 
 `series.account` is the space a row answers questions *about*. A row is
-written under the job's stamp; the four portfolio-analysis targets always
-write under `all`, because a PortfolioAnalyst session analyses the entity,
-not one account. Reads (`GET /api/series/{target}?account=`) use ONE
-space per reply: the account's own rows win, `all` is the fallback only
-when the account has zero rows for that target, and `account_used` names
-the space that answered. The newest job wins per
-`(frequency, dim, period_from)`.
+written under the job's own stamp — an entity PortfolioAnalyst job is
+stamped with the owner's consolidated account, so its rows feed that
+account's charts. Reads (`GET /api/series/{target}?account=`) use ONE
+space per reply, never a mix: the account's own rows win, `all` is the
+fallback only when the account has zero rows for that target, and
+`account_used` names the space that answered. The newest job wins per
+`(frequency, dim, period_from)` (a SQL `NOT EXISTS` on a higher `job_id`).
 
-```text
-job_id account    target         frequency dim          period_from rec
-1      U63921102  nav-series     monthly                2022-07-01  {"account":"U63921102",...
-2      all        return-series  monthly                2023-01-01  {"period_from":"2023-01-01",...
-2      all        perf-summary   irregular              2023-01-30  {"period_from":"2023-01-30",...
-2      all        income         annual                 2023          {"account":"U63921102",...
-```
-
-Cards on a job's own page must refuse the fallback (a job-page chart for
-an activity statement must not draw the entity's portfolio rows); the
-account views may take it.
+Cards on a job's own page must refuse the fallback
+(`$lib/series.js ownSeries()` — an activity-statement chart must not draw
+the entity's portfolio rows); the account views may take it.
 
 ```console
 $ curl 'http://127.0.0.1:8172/api/series/nav-series?account=U63921102'
@@ -173,8 +218,26 @@ $ curl 'http://127.0.0.1:8172/api/series/nav-series?account=U63921102'
   "period_from":"2022-07-01","period_to":"2022-07-31",
   "rec":"{\"account\":\"U63921102\",\"period_from\":\"2022-07-01\",
    \"period_to\":\"2022-07-31\",\"frequency\":\"monthly\",
-   \"opening_nav\":1000000.5,\"closing_nav\":1105000.25,...}"}]}
+   \"opening_nav\":1000000.5,\"closing_nav\":1105000.25,…}"}]}
 ```
+
+## settings
+
+```sql
+CREATE TABLE settings(
+  key TEXT PRIMARY KEY, value TEXT NOT NULL DEFAULT '');
+```
+
+Key/value for owner rulings that cannot be hardcoded (real account ids
+never live in tracked files). Today one key exists: `consolidated`, the
+account that carries entity-namespace PortfolioAnalyst jobs. `POST
+/api/settings` stores it and runs `store.ReconcileConsolidated`, which
+re-stamps and re-parses divergent entity PA jobs so their rows follow
+without a restart. The UI is the Consolidated card on `/data`.
+
+| key | value |
+|---|---|
+| consolidated | `` (unset → entity PA jobs stamp `all`) |
 
 ## flex_configs / flex_pulls
 
@@ -192,55 +255,67 @@ CREATE INDEX flex_pulls_sha ON flex_pulls(config_id, sha256);
 
 IB Flex Web Service credentials and the pull ledger. `token` is stored
 plaintext (local single-user file) but never marshaled out — API replies
-carry a `••••last4` hint only. A pull that produced bytes records
-`sha256` + the resulting `job_id`; `flex_pulls_sha` is the dedup that
-stops an identical statement from importing twice. The puller's spool
-copies under `<data>/flex/<cfg>/` are transient — the DB row is the only
-durable copy.
+carry a `••••last4` hint only (`store/tokenHint` via the `FlexConfig`
+view; the raw `FlexAuth` row is puller-only). `ref_code`/`ref_since`
+carry the in-flight IB reference code so a restart resumes a pending
+pull. A pull that produced bytes records `sha256` + the resulting
+`job_id`; `flex_pulls_sha` + `FlexHasSHA` is the dedup that stops an
+identical statement from importing twice. The ledger is a ring of the
+last 500 rows per setup. The puller's spool copies under
+`<data>/flex/<cfg>/` are transient — the DB row is the only durable copy.
+
+`last_status` walks the state machine `'' → queued/sent → generating →
+ok | err | stuck`; outcomes are `sent | ok | skip_dup | already |
+stuck | fail`.
+
+| id | token | query_id | enabled | created_at | last_attempt_at | last_ok_at | last_status | last_error | ref_code | ref_since |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | ⟨plaintext token⟩ | 123456 | 1 | 2026-12-07T05:55:00Z | 2026-12-10T06:00:12Z | 2026-12-10T06:02:11Z | ok | | | |
+
+| id | config_id | at | outcome | err | sha256 | job_id |
+|---|---|---|---|---|---|---|
+| 41 | 1 | 2026-12-10T06:00:12Z | sent | | | 0 |
+| 42 | 1 | 2026-12-10T06:02:11Z | ok | | 3f2a…c1 | 3 |
+| 43 | 1 | 2026-12-10T07:00:04Z | skip_dup | | 3f2a…c1 | 0 |
 
 ## Indexes
 
 | Index | Keys | Serves |
 |---|---|---|
 | `accounts` PK | `id` | dropdown, prune gate |
+| `jobs` PK | `id` | newest-first listing |
 | `reports` PK | `(job_id, target)` | `/view` join, report GET |
 | `series` PK | `(job_id, account, target, frequency, dim, period_from)` | snapshot upsert, newest-job-wins merge |
 | `series_lookup` | `(account, target)` | `/api/series/{target}?account=` |
+| `settings` PK | `key` | consolidated read at import time |
 | `flex_pulls_sha` | `(config_id, sha256)` | pull dedup |
 
 There are deliberately no foreign keys or cascades: `store.DeleteJob`
-deletes the job's `files`, `reports`, and `series` rows in one tx and
+deletes the job's `files`, `reports`, and `series` rows in one pass and
 prunes `accounts` ids no remaining done job's meta proves.
 
 ## Open issues (as of 2026-12)
 
-Both concern the account space, not the table set:
-
-1. **Per-record keying inside a consolidated session.** When a Flex pull
-   spans accounts, statementkit tags every dated record with its own
-   `account` key, but snapshots write records under the *session's* space.
-   Same-day records from many accounts then collide on the series PK and
-   `INSERT OR REPLACE` keeps one (last in array order). The surviving row
-   is one account's number sitting in the `all` space, and the
-   no-own-rows fallback can then draw it on any account's chart. The
-   planned fix routes legacy snapshots by the record's own `account` key
-   (and defines `all` as a real sum).
-2. **The PortfolioAnalyst stamp rule only fires on undetected accounts.**
-   Content detection scanning a PortfolioAnalyst file head can find an
-   account id (entity reports enumerate every account there) and stamp
-   the whole job with that one account, bypassing the entity `all` stamp;
-   the strict job-page gate then hides every portfolio-analysis chart
-   even though the points exist under `all`. The fix makes an
-   all-PortfolioAnalyst session stamp `all` unconditionally.
+**Per-record keying inside a consolidated session.** When a Flex pull
+spans accounts, statementkit tags every dated record with its own
+`account` key, but `snapshotElems` writes records under the *session's*
+space. Same-day records from many accounts then collide on the series PK
+and `INSERT OR REPLACE` keeps one (last in array order). The surviving
+row is one account's number sitting in the `all` space, and the
+no-own-rows fallback can then draw it on any account's chart. The planned
+fix routes legacy snapshots by the record's own `account` key (and
+defines `all` as a real sum).
 
 ## Worked example: one import, every table
 
 Importing the repo fixture `testdata/pa_full_m1.csv` through
 `POST /api/import` (synthetic values):
 
-- `jobs` +1: `account_id='all'`, `status='done'`, `sk_version='0.5.0'`,
+- `jobs` +1: `account_id='all'` (no consolidated account set),
+  `status='done'`, `sk_version='0.6.0'`,
   `meta.files[0].format='ibkr-portfolio-csv'`.
-- `files` +1: the CSV bytes + sha256.
+- `files` +1: the CSV bytes + sha256; periodless PA name gets the meta
+  session window (`kind='range'`).
 - `reports` + one row per target the session produced (`nav-series`
   among them — an empty stub is still stored, honestly).
 - `series` +N: `return-series`/`growth-series`/`perf-summary`/

@@ -1,0 +1,196 @@
+# Dev backend architecture
+
+One Go binary (`cmd/tapehouse`) embeds the built SvelteKit frontend,
+serves a JSON API under `/api`, and owns one SQLite file as its only
+durable state. All statement parsing goes through the statementkit Go
+binding — tapehouse never parses or does statement math in Go
+(`AGENTS.md` rule 3), and report JSON reaches the browser byte-verbatim.
+
+Related docs: [dev-database.md](dev-database.md) (schema + mock rows),
+[dev-frontend-architecture.md](dev-frontend-architecture.md).
+
+## Package map
+
+| Package | Files | Responsibility |
+|---|---|---|
+| `cmd/tapehouse` | `main.go` | CLI (`serve`, `version`); boot order; embedded static file server with SPA fallback |
+| `server/` | `server.go` `zip.go` `series.go` `flex.go` | HTTP routes, import handler, zip unpack, error bodies (always JSON `{"err":…}`) |
+| `store/` | `store.go` `series.go` `flex.go` | SQLite migrations, the import transaction, all queries, series snapshots, Flex config/ledger rows |
+| `parse/` | `parse.go` | the ONLY statementkit caller: one session → per-target JSON + meta |
+| `pull/` | `flex.go` | IB Flex Web Service engine: fetch-only, spool, dedup, hand-off to `store.Import` |
+| `web/` | `web.go` | `//go:embed all:frontend_dist` |
+| `native/` | (build output) | statementkit checkout at the pinned tag, `libstatementkit_c.a`, `env.sh` (CGO flags), `libstamp.go` (keys the Go link cache to the lib hash) |
+
+The Go build cache does not track `-L` archives, so `make native` writes
+`native/libstamp.go` (const = hash of the `.a`) and `main.go` blank-imports
+it — any lib rebuild busts the cache and forces a real relink.
+
+## Boot sequence (`tapehouse serve`)
+
+1. `store.Open(<TAPEHOUSE_DATA_DIR>/tapehouse.db)` — WAL, busy_timeout,
+   pending migrations (`PRAGMA user_version`).
+2. `store.BackfillLibrary()` — re-parse stale done jobs (see Rebuild).
+3. `server.New(st)` — the `/api` mux.
+4. unless `TAPEHOUSE_FLEX_OFF=1`: `go pull.New(st, <data>/flex).Loop(ctx)`
+   — Flex engine on a 5-minute tick.
+5. `http.ListenAndServe(TAPEHOUSE_BIND)` (default `127.0.0.1:8172`) over
+   a root mux: `/api/` → API, `/` → embedded `frontend_dist` with SPA
+   fallback (unknown paths serve `index.html`; `/api/*` misses 404).
+
+Env vars: `TAPEHOUSE_DATA_DIR` (default `data`), `TAPEHOUSE_BIND`,
+`TAPEHOUSE_FLEX_OFF=1` (silence the puller for drills),
+`TAPEHOUSE_FLEX_URL` (Flex base-URL override, test-only).
+
+## Data flow
+
+How bytes become database rows. Two ingest doors, one import path.
+
+```
+  browser Upload.svelte                 pull.Engine (5-min tick)
+  POST /api/import                      SendRequest → ref_code
+   files[] (+.zip unpacked by            GetStatement polls ref
+   server/zip.go)                          │
+        │                                  │ spool <data>/flex/<cfg>/*.xml
+        │                                  │ sha256 dedup vs flex_pulls
+        ▼                                  ▼
+      server.importHandler          engine.ingest → st.Import(…, "all")
+   account="" → group files by
+   store.DetectAccountOne, one
+   Import per account ("auto")
+        │
+        ▼
+   store.Import(files, targets, tickers, account)   — ONE tx:
+     1. gate: isXML(b) or CSV carries the ",Data," marker;
+        every target matches the allowlist regex
+     2. jobs INSERT (status='pending'), account = arg, else
+        filename/content detection, else 'unknown'
+     3. files INSERT per artifact: blob, sha256, basename,
+        kind/period from the IBKR filename convention
+     4. parse.Run  ──CGO──▶  statementkit session (native lib, v0.6.0)
+          NewSession(targets, tickers)
+          Feed(bytes); EndFile()   per file
+          Report() → {"files":N,
+                      "targets":{target: JSON,…}, "meta":{…}}
+        ◀── parse.Result (raw JSON per target; numbers verbatim)
+     5. reports INSERT per target (byte-verbatim)
+     6. applyMeta: re-stamp job, register accounts() rows from meta
+     7. seedFilePeriods: PA files get the meta session window
+     8. snapshots(): dated records of the 10 chartable targets →
+        series rows (rec = raw bytes sliced by InputOffset)
+     9. jobs UPDATE status='done', meta, sk_version → COMMIT
+        (a parse failure stores status='error' + err instead)
+```
+
+### The statementkit contract
+
+- `parse.Run` is the whole binding surface: one `sk.NewSession` fed every
+  file of the job (`Feed` + `EndFile` each), one `Report()` out. The
+  session sees ONLY this job's files and reports only its own window —
+  cross-period charts therefore read the DB-side `series` snapshot table,
+  not live reports.
+- The library version is pinned at build time (`make native` clones tag
+  `v0.6.0`; `parse.Version()` is what every job's `sk_version` records).
+- Numeric literals never round-trip a Go/JS float on a path that reaches
+  a displayed value: `reports.report` and `series.rec` hold raw text.
+  Format detection is statementkit's job (`meta.files[].format`); the
+  only byte tapehouse itself reads from an XML body is its first
+  non-whitespace character (routing, `isXML`).
+
+### Output into the database
+
+Every write of one import lands in a single transaction — a job is
+either fully present or absent. The five write surfaces:
+
+| Table | Written by | Content |
+|---|---|---|
+| `jobs` | steps 2+9 | stamp, requested targets/tickers, meta JSON, `sk_version` |
+| `files` | step 3 | the bytes themselves — the DB can rebuild everything |
+| `reports` | step 5 | one verbatim JSON per produced target |
+| `accounts` | step 6 (`applyMeta`) | ids the SUCCESSFUL parse proved |
+| `series` | step 8 (`snapshots`) | dated records of `seriesTargets` (see `store/series.go`) under the job's own account space |
+
+The Flex door feeds the same `store.Import` with `account="all"`; its
+protocol-envelope handling (SendRequest/GetStatement, error codes,
+pacing) never touches report content — the documented
+`<FlexStatement ` marker is the only body text the puller reads.
+
+### Rebuild paths
+
+`reports` and `series` are caches over `files.blob`:
+
+- `BackfillLibrary` (every serve start) re-parses done jobs when
+  `sk_version` differs from the linked lib, OR the job has no series rows
+  (a rebuild migration emptied the table), OR a portfolio job's series
+  rows sit outside its stamp (the consolidated ruling moved spaces). A
+  failed re-parse logs and retries next start.
+- `ReconcileConsolidated` (on `POST /api/settings`) re-parses
+  entity-namespace PA jobs whose stamp diverges from the new
+  `consolidated` setting, so rows follow the ruling without a restart.
+- Both share `reparse(id)`: stored blobs → `parse.Run` → delete + rewrite
+  `reports`/`series` → `applyMeta` → `snapshots`, in one tx.
+
+## API surface
+
+All bodies JSON; errors are `{"err": msg}`. Routes registered in
+`server/server.go`, `server/series.go`, `server/flex.go`.
+
+| Route | Store call | Notes |
+|---|---|---|
+| `GET /api/accounts` | `Accounts()` | only meta-proven ids |
+| `GET /api/coverage` | `Coverage()` | `{files, accounts, through}` |
+| `GET /api/jobs` | `Jobs("")` | newest first; Format/Accounts/Source derived |
+| `GET /api/accounts/{id}/jobs` | `Jobs(id)` | |
+| `POST /api/import` | `Import` per group | multipart `files[]` + `targets`/`tickers` (comma-joined) + `account` (`""`/`auto` = one job per detected account, `all` = one consolidated session); reply always `{"jobs":[…]}`; 422 if any job errored |
+| `GET /api/jobs/{id}` | `Jobs`+`Files`+`Periods` | `{job, files, periods}` |
+| `GET /api/jobs/{id}/report/{target}` | `Report` | stored bytes, verbatim |
+| `GET /api/jobs/{id}/view` | `View` | `{target: report}` join |
+| `DELETE /api/jobs/{id}` | `DeleteJob` | also prunes unproven accounts |
+| `GET /api/settings` | `Consolidated()` | `{"consolidated": …}` |
+| `POST /api/settings` | `SetConsolidated` + `ReconcileConsolidated` | |
+| `GET/POST /api/flex` `PATCH/DELETE /api/flex/{id}` | `ListFlex` `AddFlex` `UpdateFlex` `DeleteFlex` | token write-only; replies carry `token_hint` |
+| `POST /api/flex/{id}/pull` | `QueueFlex` | flags `last_status='queued'`; the engine claims it next tick |
+| `GET /api/series/{target}?account=` | `Series` | one space per reply; `rec` ships as an escaped JSON string |
+
+Upload caps: 64 MiB per file (`maxImport`), 256 MiB unzipped per archive
+(`maxUnzip`); zip members that aren't `.csv`/`.xml` (and macOS `._*` /
+`__MACOSX/` junk) are skipped.
+
+## Flex puller (`pull/`)
+
+Per-config state machine driven by `Engine.Tick` every 5 minutes:
+
+- `send` (hourly cadence, or when `last_status='queued'`):
+  `SendRequest` → store `ref_code` + `ref_since` (survives restart).
+  A same-ET-calendar-day success or a weekend skips the send
+  (`alreadyPulled`) — IB re-serves the same template.
+- `poll` (any tick with a live `ref_code`): `GetStatement`; marker
+  present → stage to spool → `ingest`; code 1019 → `generating`; ref
+  older than 1 h → `stuck` (only a Client Portal query re-save releases
+  IB's dedupe lock).
+- `ingest`: spent ref cleared; sha256 dedup vs the ledger (`skip_dup`);
+  else `store.Import(…, "all")`; on `done` the spool copy dies and the
+  ledger row records `sha256` + `job_id`.
+- Pacing per token: ≥1 s between requests, ≤10 per rolling minute, one
+  in-flight request at a time. Every IB failure answers HTTP 200 — the
+  `<ErrorCode>` is the only verdict (`codeErr` maps 1011/1012/1013/1015/
+  1017/1018 to owner-facing advice).
+
+Puller tests run against a fake `httptest` server with canned bodies and
+a fixed clock (`e.now`), spool under `t.TempDir()`.
+
+## Build & test
+
+```sh
+make native   # clone statementkit @ v0.6.0, cargo build the static lib, write env.sh
+make test     # go vet + go test (sources native/env.sh first)
+make build    # web: npm run build  →  go build -o bin/tapehouse ./cmd/tapehouse
+```
+
+Dev loop: `cd web && npm run dev2` — air hot-reloads the backend on
+127.0.0.1:8172 with `data-dev/`, vite serves HMR on 8171 and proxies
+`/api`. Never plain `npm run dev` or bare `go run`.
+
+Conventions that bind backend work (from `AGENTS.md`): no parsing or
+statement math in Go; no float round-trip on displayed values; the single
+SQLite file is the only durable store (spool files are transient); the
+untracked private-docs tree is never named or cited in tracked files.
