@@ -360,13 +360,14 @@ func filesToBytes(fs []File) [][]byte {
 // It returns the job's account stamp.
 func applyMeta(tx *sql.Tx, jobID int64, acct string, m parse.Meta, now, consolidated string) (string, error) {
 	ids := acctTokens(m.Accounts)
-	if allPortfolio(m) && len(ids) == 0 {
+	// The entity namespace (unknown/all/no tokens) carries the
+	// consolidated stamp; a PA job stamped with a concrete account
+	// stays with that account.
+	if allPortfolio(m) && (len(ids) == 0 || acct == "unknown" || acct == "all") {
 		acct = "all"
 		if idRe.MatchString(consolidated) {
 			acct = consolidated
 		}
-	} else if acct == "unknown" && allPortfolio(m) {
-		acct = "all"
 	} else if acct == "unknown" && len(ids) == 1 {
 		acct = ids[0]
 	}
@@ -549,7 +550,10 @@ func (s *Store) ReconcileConsolidated() error {
 		if json.Unmarshal([]byte(raw), &m) != nil {
 			continue
 		}
-		if allPortfolio(m) && len(acctTokens(m.Accounts)) == 0 {
+		// Entity-namespace stamps: no id tokens anywhere, or the job
+		// sits in the consolidated space ('all') even though its meta
+		// harvested member numbers (an unknown-account import).
+		if allPortfolio(m) && (len(acctTokens(m.Accounts)) == 0 || acct == "all") {
 			ids = append(ids, id)
 		}
 	}

@@ -645,6 +645,36 @@ func TestReconcileConsolidated(t *testing.T) {
 	if len(jobs) != 1 || jobs[0].ID != job.ID {
 		t.Errorf("after clearing, all-space jobs %v", jobs)
 	}
+	// The unknown-account path: pa_full's meta union holds AAA0000001,
+	// so the import stamps 'all' — and that job must follow the ruling
+	// too. It reverts on re-import, not on clearing (token-bearing).
+	job2, err := s.Import(fixture(t, "pa_full_m1.csv"), targets, nil, "unknown")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if job2.AccountID != "all" {
+		t.Fatalf("unknown-account PA stamp %q, want all", job2.AccountID)
+	}
+	if err := s.SetConsolidated("MASTER001"); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.ReconcileConsolidated(); err != nil {
+		t.Fatal(err)
+	}
+	jobs, _ = s.Jobs("MASTER001")
+	if len(jobs) != 2 {
+		t.Errorf("after ruling, consolidated-space jobs %v, want both", jobs)
+	}
+	if err := s.SetConsolidated(""); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.ReconcileConsolidated(); err != nil {
+		t.Fatal(err)
+	}
+	jobs, _ = s.Jobs("all")
+	if len(jobs) != 1 || jobs[0].ID != job.ID {
+		t.Errorf("token-bearing job reverted: %v, want only %d back", jobs, job.ID)
+	}
 }
 
 func TestBackfillRestampsDriftedPA(t *testing.T) {
