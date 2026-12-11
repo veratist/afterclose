@@ -395,6 +395,45 @@ func (s *Store) BuildOverlay(account string) error {
 	return tx.Commit()
 }
 
+// sweepOrphans rebuilds spaces holding rows whose source job no longer
+// exists — the crash window between DeleteJob removing a marker and the
+// space rebuilds finishing. It reports how many spaces it rebuilt.
+func sweepOrphans(tx *sql.Tx) (int, error) {
+	var orph []string
+	rows, err := tx.Query(`SELECT DISTINCT o.account FROM overlay o
+	  LEFT JOIN jobs j ON j.id = o.source_job WHERE j.id IS NULL`)
+	if err != nil {
+		return 0, err
+	}
+	for rows.Next() {
+		var a string
+		if err := rows.Scan(&a); err != nil {
+			rows.Close()
+			return 0, err
+		}
+		orph = append(orph, a)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return 0, err
+	}
+	for _, a := range orph {
+		ids, err := accountJobs(tx, a)
+		if err != nil {
+			return 0, err
+		}
+		if _, err := tx.Exec(`DELETE FROM overlay WHERE account=?`, a); err != nil {
+			return 0, err
+		}
+		for _, id := range ids {
+			if err := applyJob(tx, id, a); err != nil {
+				return 0, err
+			}
+		}
+	}
+	return len(orph), nil
+}
+
 // BackfillOverlay is the startup materialization (a BackfillLibrary
 // sibling, same spirit; D6): a law_version mismatch wipes the derived
 // cache and replays every done job, and any job never yet applied rides
@@ -412,6 +451,7 @@ func (s *Store) BackfillOverlay() error {
 		return err
 	}
 	defer tx.Rollback()
+	swept := 0
 	if v != lawVersion {
 		if _, err := tx.Exec(`DELETE FROM overlay`); err != nil {
 			return err
@@ -419,6 +459,8 @@ func (s *Store) BackfillOverlay() error {
 		if _, err := tx.Exec(`DELETE FROM overlay_jobs`); err != nil {
 			return err
 		}
+	} else if swept, err = sweepOrphans(tx); err != nil {
+		return err
 	}
 	rows, err := tx.Query(`SELECT id FROM jobs WHERE status='done'
 	  AND NOT EXISTS(SELECT 1 FROM overlay_jobs WHERE job_id=jobs.id)
@@ -439,7 +481,7 @@ func (s *Store) BackfillOverlay() error {
 	if err := rows.Err(); err != nil {
 		return err
 	}
-	if len(ids) == 0 && v == lawVersion {
+	if len(ids) == 0 && v == lawVersion && swept == 0 {
 		return nil
 	}
 	for _, id := range ids {

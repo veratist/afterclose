@@ -351,6 +351,40 @@ func TestOverlayImportDeleteLifecycle(t *testing.T) {
 	}
 }
 
+// A row whose source job vanished (crash mid-DeleteJob) is swept at
+// startup: the ghost space empties and the real space replays clean.
+func TestOverlayOrphanSweep(t *testing.T) {
+	s := open(t)
+	addJob(t, s, "A", `{"files":[],"accounts":[]}`, map[string]string{
+		"nav-series": `{"records":[{"frequency":"monthly",
+		  "period_from":"2022-01-01","closing_nav":100.25}]}`}, false)
+	if err := s.BackfillOverlay(); err != nil {
+		t.Fatal(err)
+	}
+	ghost := `INSERT INTO overlay(account,target,mkey,pdate,rec,source_job,source,applied_at)
+	  VALUES(?,?,?,?,?,4242,'upload',0)`
+	for _, a := range []string{"A", "GHOST"} {
+		if _, err := s.db.Exec(ghost, a, "nav-series", "x", "2022-01-01", `{"orphan":1}`); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := s.BackfillOverlay(); err != nil {
+		t.Fatal(err)
+	}
+	var n int
+	s.db.QueryRow(`SELECT count(*) FROM overlay WHERE source_job=4242`).Scan(&n)
+	if n != 0 {
+		t.Errorf("orphan rows survive sweep: %d", n)
+	}
+	if n := overlayCount(t, s, "A", "nav-series"); n != 1 {
+		t.Errorf("A rows after sweep %d, want the one real record", n)
+	}
+	s.db.QueryRow(`SELECT count(*) FROM overlay WHERE account='GHOST'`).Scan(&n)
+	if n != 0 {
+		t.Errorf("ghost space not emptied: %d", n)
+	}
+}
+
 // Real fixtures end to end: activity + PA forced into one stamp, then
 // the assembled overlay — every stored record is a verbatim substring
 // of a stored report and the account keeps both jobs' nav periods.
