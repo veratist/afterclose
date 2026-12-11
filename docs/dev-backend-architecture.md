@@ -180,9 +180,10 @@ names the contributing job/window per target (`sources`).
   `reports`/`series` → `applyMeta` → `snapshots` → `remergeJob` (the
   overlay swaps in the same tx — a reader never sees one library
   generation's overlay under the other's reports), in one tx.
-- The overlay never needs the parse path: a law-version change is a
-  `settings` write, and the next boot (or `BackfillOverlay`) wipes and
-  replays it from `reports` in milliseconds.
+- The overlay never needs the parse path: the law table is versioned by
+  content hash (`lawHash()`), so a law edit re-stamps at the next boot
+  and `BackfillOverlay` wipes and replays from `reports` in
+  milliseconds.
 
 ## API surface
 

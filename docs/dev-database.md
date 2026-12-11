@@ -285,13 +285,15 @@ account that carries entity-namespace PortfolioAnalyst jobs — `POST
 /api/settings` stores it and runs `store.ReconcileConsolidated`, which
 re-stamps and re-parses divergent entity PA jobs so their rows follow
 without a restart (the UI is the Consolidated card on `/data`) — and
-`overlay_law`, the merge-law version the overlay was built under
-(a mismatch at boot rebuilds it; only code ever writes it).
+`overlay_law`, a content hash of the merge-law table (`lawHash()` in
+`store/overlay.go`): any edit to `overlayLaw` changes the hash, so the
+next boot wipes and replays the overlay automatically. Only code ever
+writes it.
 
 | key | value |
 |---|---|
 | consolidated | `` (unset → entity PA jobs stamp `all`) |
-| overlay_law | 1 |
+| overlay_law | `3a9f…` (sha256 of the law table) |
 
 ## flex_configs / flex_pulls
 

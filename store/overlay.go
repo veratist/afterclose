@@ -7,25 +7,50 @@ package store
 
 import (
 	"bytes"
+	"crypto/sha256"
 	"database/sql"
+	"encoding/hex"
 	"encoding/json"
+	"fmt"
+	"sort"
 	"strings"
 	"time"
 
 	"github.com/heshiming/tapehouse/parse"
 )
 
-// lawKey is the settings row storing the law version below; lawVersion
-// bumps whenever overlayLaw's rules change, which makes BackfillOverlay
-// wipe and replay every account (a law change is a cache-shape change).
+// lawKey is the settings row storing the law version below. lawVersion
+// IDENTIFIES overlayLaw BY CONTENT (drill finding 2026-12-11: hand-edited
+// law fixes shipped under one hand-written version string and left
+// law-polluted rows in already-materialized databases; air hot-reloads
+// working-tree code, so any law edit can reach a live DB unbumped).
+// A content hash makes wipe-and-replay at boot automatic and exact.
+const lawKey = "overlay_law"
+
+var lawVersion = lawHash()
+
+func lawHash() string {
+	targets := make([]string, 0, len(overlayLaw))
+	for t := range overlayLaw {
+		targets = append(targets, t)
+	}
+	sort.Strings(targets)
+	h := sha256.New()
+	for _, t := range targets {
+		l := overlayLaw[t]
+		fmt.Fprintf(h, "%s\x1e%d\x1e%s\x1e%s\x1e%s\x1e%s\x1e%s\x1e%s\n",
+			t, l.kind, l.list, l.freq, l.dim, l.date,
+			strings.Join(l.extra, ","), l.probe)
+	}
+	return hex.EncodeToString(h.Sum(nil))
+}
+
+// scalarKey holds a recordSet target's non-list fields (twr's chain,
+// perf-summary's frequency…) as one companion row per (account,
+// target), taken from the newest fragment that contributed records.
+// scalarKey must stay distinct from any record mkey (those start with
+// the account key) in SQL comparisons too, so it opens with RS, not NUL.
 const (
-	lawKey     = "overlay_law"
-	lawVersion = "1"
-	// scalarKey holds a recordSet target's non-list fields (twr's chain,
-	// perf-summary's frequency…) as one companion row per (account,
-	// target), taken from the newest fragment that contributed records.
-	// scalarKey must stay distinct from any record mkey (those start with
-	// the account key) in SQL comparisons too, so it opens with RS, not NUL.
 	scalarKey = "\x1escalars"
 	// mkeySep cannot appear inside a JSON string value (control char).
 	mkeySep = "\x1f"

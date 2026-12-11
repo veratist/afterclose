@@ -385,6 +385,41 @@ func TestOverlayOrphanSweep(t *testing.T) {
 	}
 }
 
+// A settings mismatch (or any edit to overlayLaw, which changes the
+// stored content hash) forces wipe+replay: corrupted rows come back
+// verbatim from the reports and the hash re-stamps.
+func TestOverlayLawHashRebuild(t *testing.T) {
+	s := open(t)
+	addJob(t, s, "A", `{"files":[],"accounts":[]}`, map[string]string{
+		"nav-series": `{"records":[{"frequency":"monthly",
+		  "period_from":"2022-01-01","closing_nav":100.25}]}`}, false)
+	if err := s.BackfillOverlay(); err != nil {
+		t.Fatal(err)
+	}
+	corrupt := []string{
+		`UPDATE settings SET value='bogus' WHERE key='overlay_law'`,
+		`UPDATE overlay SET rec='{"gone":1}' WHERE account='A'`}
+	for _, q := range corrupt {
+		if _, err := s.db.Exec(q); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := s.BackfillOverlay(); err != nil {
+		t.Fatal(err)
+	}
+	var v string
+	s.db.QueryRow(`SELECT value FROM settings WHERE key='overlay_law'`).Scan(&v)
+	if v != lawVersion {
+		t.Errorf("law %q, want %q", v, lawVersion)
+	}
+	var rec string
+	s.db.QueryRow(`SELECT rec FROM overlay WHERE account='A' AND target='nav-series'
+	  AND mkey<>''`).Scan(&rec)
+	if !strings.Contains(rec, `"closing_nav":100.25`) {
+		t.Errorf("row not restored verbatim: %s", rec)
+	}
+}
+
 // Real fixtures end to end: activity + PA forced into one stamp, then
 // the assembled overlay — every stored record is a verbatim substring
 // of a stored report and the account keeps both jobs' nav periods.
