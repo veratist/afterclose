@@ -239,7 +239,7 @@ func TestImportPortfolioCSV(t *testing.T) {
 		!strings.Contains(string(rs), `"records":`) {
 		t.Errorf("return-series %s", rs)
 	}
-	// v0.7.1: the analysis export states the same period-return fact —
+	// v0.7.2: the analysis export states the same period-return fact —
 	// twr carries monthly stated_series records (ISO-month period echo).
 	twr, _ := s.Report(job.ID, "twr")
 	if !strings.Contains(string(twr), `"period":"2026-01"`) ||
