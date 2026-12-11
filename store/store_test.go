@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
-	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -240,10 +239,11 @@ func TestImportPortfolioCSV(t *testing.T) {
 		!strings.Contains(string(rs), `"records":`) {
 		t.Errorf("return-series %s", rs)
 	}
-	// Statement-family targets keep their honest empty shape: a
-	// PortfolioAnalyst file is not an activity statement.
+	// v0.7.1: the analysis export states the same period-return fact —
+	// twr carries monthly stated_series records (ISO-month period echo).
 	twr, _ := s.Report(job.ID, "twr")
-	if !regexp.MustCompile(`"records":\s*\[\s*\]`).Match(twr) {
+	if !strings.Contains(string(twr), `"period":"2026-01"`) ||
+		!strings.Contains(string(twr), `"source":"stated_series"`) {
 		t.Errorf("twr on portfolio file %s", twr)
 	}
 	var meta, ver string
