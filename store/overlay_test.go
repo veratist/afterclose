@@ -173,6 +173,58 @@ func TestOverlayKeyedCrossFeed(t *testing.T) {
 	}
 }
 
+// Plan-04: a consolidated bundle feeds members by the RECORD's own
+// account key only — unkeyed rows stay in 'all' — and on a same-key
+// collision the member's own import wins exactly when it is newer
+// (import order decides; upload-vs-flex provenance does not).
+func TestOverlayBundleMemberWins(t *testing.T) {
+	s := open(t)
+	bundle := addJob(t, s, "all", `{"files":[],"accounts":["U88611452","U63921102"]}`,
+		map[string]string{
+			"attribution": `{"records":[` +
+				`{"account":"U88611452","frequency":"monthly","period_from":"2022-01-01","mtm":1},` +
+				`{"account":"U63921102","frequency":"monthly","period_from":"2022-01-01","mtm":2},` +
+				`{"frequency":"monthly","period_from":"2022-01-01","mtm":3}]}`}, true)
+	if err := s.BackfillOverlay(); err != nil {
+		t.Fatal(err)
+	}
+	if n := overlayCount(t, s, "U88611452", "attribution"); n != 1 {
+		t.Errorf("member A rows %d, want only its keyed record", n)
+	}
+	if n := overlayCount(t, s, "U63921102", "attribution"); n != 1 {
+		t.Errorf("member B rows %d, want only its keyed record", n)
+	}
+	if n := overlayCount(t, s, "all", "attribution"); n != 3 {
+		t.Errorf("'all' rows %d, want all three records", n)
+	}
+	rec := func(acct string) string {
+		var r string
+		s.db.QueryRow(`SELECT rec FROM overlay WHERE account=? AND target='attribution'
+		  AND pdate='2022-01-01'`, acct).Scan(&r)
+		return r
+	}
+	// Member A's own upload (newer job) replaces its keyed bundle row.
+	addJob(t, s, "U88611452", `{"files":[],"accounts":[]}`, map[string]string{
+		"attribution": `{"records":[{"frequency":"monthly","period_from":"2022-01-01","mtm":11}]}`}, false)
+	if err := s.BackfillOverlay(); err != nil { // applies the un-applied job
+		t.Fatal(err)
+	}
+	// Replaying the older bundle must not revive its rows under the
+	// member's newer import (the source_job guard).
+	if err := s.reapplyOverlay(bundle); err != nil {
+		t.Fatal(err)
+	}
+	if r := rec("U88611452"); !strings.Contains(r, `"mtm":11`) {
+		t.Errorf("member row after own import: %s", r)
+	}
+	var n int
+	s.db.QueryRow(`SELECT count(*) FROM overlay WHERE account='all'
+	  AND target='attribution' AND rec LIKE '%"mtm":1}'`).Scan(&n)
+	if n != 1 {
+		t.Errorf("'all' lost the session's own view of the period: %d rows", n)
+	}
+}
+
 // A recordSet target's non-list fields (chain, rf) ride the newest
 // contributing fragment as a companion row and re-emit around the
 // merged list; notes are dropped.
