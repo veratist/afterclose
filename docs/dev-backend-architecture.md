@@ -15,7 +15,7 @@ Related docs: [dev-database.md](dev-database.md) (schema + mock rows),
 |---|---|---|
 | `cmd/tapehouse` | `main.go` | CLI (`serve`, `version`); boot order; embedded static file server with SPA fallback |
 | `server/` | `server.go` `zip.go` `series.go` `flex.go` | HTTP routes, import handler, zip unpack, error bodies (always JSON `{"err":…}`) |
-| `store/` | `store.go` `series.go` `flex.go` | SQLite migrations, the import transaction, all queries, series snapshots, Flex config/ledger rows |
+| `store/` | `store.go` `series.go` `overlay.go` `flex.go` | SQLite migrations, the import transaction, all queries, series snapshots, the per-account overlay merge, Flex config/ledger rows |
 | `parse/` | `parse.go` | the ONLY statementkit caller: one session → per-target JSON + meta |
 | `pull/` | `flex.go` | IB Flex Web Service engine: fetch-only, spool, dedup, hand-off to `store.Import` |
 | `web/` | `web.go` | `//go:embed all:frontend_dist` |
@@ -30,14 +30,17 @@ it — any lib rebuild busts the cache and forces a real relink.
 1. `store.Open(<TAPEHOUSE_DATA_DIR>/tapehouse.db)` — WAL, busy_timeout,
    pending migrations (`PRAGMA user_version`). Migration DDL is fully
    synchronous here, so no other writer ever sees a mid-migration schema.
-2. `store.StartBackfill()` — re-parse stale done jobs in the background
+2. `store.BackfillOverlay()` — synchronous materialization of the
+   per-account overlay (see Account overlay): a law-version mismatch or
+   an unapplied job replays from `reports` before the port opens.
+3. `store.StartBackfill()` — re-parse stale done jobs in the background
    (see Rebuild); the API answers with the old reports until each swap.
    Running after Open is the contract: the goroutine only ever parses
    against the post-migration schema.
-3. `server.New(st)` — the `/api` mux.
-4. unless `TAPEHOUSE_FLEX_OFF=1`: `go pull.New(st, <data>/flex).Loop(ctx)`
+4. `server.New(st)` — the `/api` mux.
+5. unless `TAPEHOUSE_FLEX_OFF=1`: `go pull.New(st, <data>/flex).Loop(ctx)`
    — Flex engine on a 5-minute tick.
-5. `http.ListenAndServe(TAPEHOUSE_BIND)` (default `127.0.0.1:8172`) over
+6. `http.ListenAndServe(TAPEHOUSE_BIND)` (default `127.0.0.1:8172`) over
    a root mux: `/api/` → API, `/` → embedded `frontend_dist` with SPA
    fallback (unknown paths serve `index.html`; `/api/*` misses 404).
 
@@ -81,7 +84,9 @@ How bytes become database rows. Two ingest doors, one import path.
      7. seedFilePeriods: PA files get the meta session window
      8. snapshots(): dated records of the 10 chartable targets →
         series rows (rec = raw bytes sliced by InputOffset)
-     9. jobs UPDATE status='done', meta, sk_version → COMMIT
+     9. remergeJob: the job's records merged into the overlay space of
+        every account it touches (same tx — see Account overlay)
+    10. jobs UPDATE status='done', meta, sk_version → COMMIT
         (a parse failure stores status='error' + err instead)
 ```
 
@@ -103,20 +108,50 @@ How bytes become database rows. Two ingest doors, one import path.
 ### Output into the database
 
 Every write of one import lands in a single transaction — a job is
-either fully present or absent. The five write surfaces:
+either fully present or absent. The six write surfaces:
 
 | Table | Written by | Content |
 |---|---|---|
-| `jobs` | steps 2+9 | stamp, requested targets/tickers, meta JSON, `sk_version` |
+| `jobs` | steps 2+10 | stamp, requested targets/tickers, meta JSON, `sk_version` |
 | `files` | step 3 | the bytes themselves — the DB can rebuild everything |
 | `reports` | step 5 | one verbatim JSON per produced target |
 | `accounts` | step 6 (`applyMeta`) | ids the SUCCESSFUL parse proved |
 | `series` | step 8 (`snapshots`) | dated records of `seriesTargets` (see `store/series.go`) under the job's own account space |
+| `overlay` | step 9 (`remergeJob`) | the same records merged into every account space the job touches (see Account overlay) |
 
 The Flex door feeds the same `store.Import` with `account="all"`; its
 protocol-envelope handling (SendRequest/GetStatement, error codes,
 pacing) never touches report content — the documented
 `<FlexStatement ` marker is the only body text the puller reads.
+
+### Account overlay
+
+Jobs are the immutable import ledger; the overlay is the report the app
+actually shows — one merged report per account, materialized in
+`store/overlay.go` and served by `GET /api/accounts/{id}/report`. It is a
+cache OF a cache: rebuilt from stored `reports` with text plus SQL, never
+through the parser (merging is keyed text, not math — `AGENTS.md` rules 3
+and 4 stand; still one SQLite file). The law, as a table keyed by target:
+
+- D1 — absence never overwrites: an empty stub never clears stored
+  records; a record wins only against the same merge key.
+- D2 — window aggregates (`trades`, `symbol-pnl`, `perf-summary`,
+  `wash-sales`, …) are one WHOLE fragment per account, replaced wholesale
+  by a newer session's own fragment; they are never re-merged record by
+  record.
+- D3 — a Flex pull never replaces an activity upload's whole fragment.
+- D4 — records flow across spaces only by their own `account` key: a
+  consolidated bundle's keyed records feed each member's space; unkeyed
+  records stay in the session's own space.
+- D5 — import order is the clock: a stored row yields only to a higher
+  `source_job`.
+- D6 — delete revives: `DeleteJob` recomputes every touched space from
+  the older contributing jobs.
+
+Merged records are stored as the raw JSON text sliced from the
+contributing report (exact decimals intact); `OverlayReport` re-emits
+each list in period order, re-wraps the fragment's scalar companions, and
+names the contributing job/window per target (`sources`).
 
 ### Rebuild paths
 
@@ -142,7 +177,12 @@ pacing) never touches report content — the documented
   entity-namespace PA jobs whose stamp diverges from the new
   `consolidated` setting, so rows follow the ruling without a restart.
 - Both share `reparse(id)`: stored blobs → `parse.Run` → delete + rewrite
-  `reports`/`series` → `applyMeta` → `snapshots`, in one tx.
+  `reports`/`series` → `applyMeta` → `snapshots` → `remergeJob` (the
+  overlay swaps in the same tx — a reader never sees one library
+  generation's overlay under the other's reports), in one tx.
+- The overlay never needs the parse path: a law-version change is a
+  `settings` write, and the next boot (or `BackfillOverlay`) wipes and
+  replays it from `reports` in milliseconds.
 
 ## API surface
 
@@ -156,11 +196,12 @@ All bodies JSON; errors are `{"err": msg}`. Routes registered in
 | `GET /api/backfill` | `Backfill()` | re-parse progress `{running,total,done,failed,version}` |
 | `GET /api/jobs` | `Jobs("")` | newest first; Format/Accounts/Source derived |
 | `GET /api/accounts/{id}/jobs` | `Jobs(id)` | |
+| `GET /api/accounts/{id}/report` | `OverlayReport` | merged fragments `{targets, sources}`; fragments share the `/api/jobs/{id}/view` shape |
 | `POST /api/import` | `Import` per group | multipart `files[]` + `targets`/`tickers` (comma-joined) + `account` (`""`/`auto` = one job per detected account, `all` = one consolidated session); reply always `{"jobs":[…]}`; 422 if any job errored |
 | `GET /api/jobs/{id}` | `Jobs`+`Files`+`Periods` | `{job, files, periods}` |
 | `GET /api/jobs/{id}/report/{target}` | `Report` | stored bytes, verbatim |
-| `GET /api/jobs/{id}/view` | `View` | `{target: report}` join |
-| `DELETE /api/jobs/{id}` | `DeleteJob` | also prunes unproven accounts |
+| `GET /api/jobs/{id}/view` | `View` | `{target: report}` join (audit page) |
+| `DELETE /api/jobs/{id}` | `DeleteJob` | recomputes touched overlay spaces; prunes unproven accounts |
 | `GET /api/settings` | `Consolidated()` | `{"consolidated": …}` |
 | `POST /api/settings` | `SetConsolidated` + `ReconcileConsolidated` | |
 | `GET/POST /api/flex` `PATCH/DELETE /api/flex/{id}` | `ListFlex` `AddFlex` `UpdateFlex` `DeleteFlex` | token write-only; replies carry `token_hint` |

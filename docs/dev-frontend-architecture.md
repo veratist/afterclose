@@ -46,8 +46,8 @@ Condensed + IBM Plex Sans, absolute `/fonts/…` `@font-face` srcs).
 |---|---|
 | `/` | 307-redirects to `/data` (`+page.js`) |
 | `/data` | operator page: Upload, Analysis settings + Consolidated, Accounts, Jobs (undo-first delete), Flex reports |
-| `/jobs/[id]` | the report page: seven tabs of Panel cards over one job's stored reports (`?tab=`, `?period=` ride the URL) |
-| `/view/[tab]` | resolver shim: picks the newest import for the rail-selected account (`pickJob`) and forwards to `/jobs/{id}?tab=…`; with no import, renders the "No statements yet" slab CTA |
+| `/jobs/[id]` | the AUDIT page: one job's stored reports through the shared `ReportGrid`, caption `audit · job #N · statementkit X` (`?tab=`, `?period=` ride the URL) |
+| `/view/[tab]` | the account page: the rail-selected account's overlay (`GET /api/accounts/{id}/report`) rendered by `ReportGrid`; no-statements slab CTA when the overlay is empty |
 | `/spike` | dev-only scratch page that proved the lightweight-charts control set; reads the real `/api/series` |
 | `+error.svelte` | catches bad `/view/<tab>` params |
 
@@ -67,39 +67,43 @@ statements; nesting listed under "composition"):
 |---|---|---|---|---|---|---|
 | `Title.svelte` | ✓ | ✓ | ✓ | | ✓ | |
 | `Panel.svelte` | ✓ | ✓ | ✓ | | | |
-| `Table.svelte` | | ✓ | | | | |
-| `Term.svelte` | | ✓ | | | | |
+| `Table.svelte` | | ✓ | (via ReportGrid) | | | |
+| `Term.svelte` | | (via ReportGrid) | (via ReportGrid) | | | |
+| `ReportGrid.svelte` | | ✓ | ✓ | | | |
 | `Skeleton.svelte` | | ✓ | ✓ | | | |
 | `Skel.svelte` | ✓ | (via Skeleton) | (via Skeleton) | | | |
 | `Upload.svelte` | ✓ | | | | | |
 | `Settings.svelte` | ✓ | | | | | |
 | `Consolidated.svelte` | ✓ | | | | | |
 | `FlexSettings.svelte` | ✓ | | | | | |
-| `AnalysisCharts.svelte` | | ✓ | | | | |
+| `AnalysisCharts.svelte` | | (via ReportGrid) | (via ReportGrid) | | | |
 | `Logo.svelte` | | | | ✓ | | |
 | `Icon.svelte` | (via Title) | (via Title) | (via Title) | ✓ | | |
 | `Controls.svelte` | (via Title) | (via Title) | (via Title) | | | |
 | `views.js` | | ✓ | ✓ | ✓ | | |
 | `api.js` | ✓ | ✓ | ✓ | (via account) | | |
-| `fmt.js` | ✓ | ✓ | | | | |
-| `period.js` | | ✓ | | | | |
-| `series.js` | | ✓ | | | | ✓ |
-| `charts.js` | | ✓ | | | | |
+| `backfill.svelte.js` | | ✓ | ✓ | ✓ | | |
+| `fmt.js` | ✓ | ✓ | (via ReportGrid) | | | |
+| `period.js` | | ✓ | ✓ | | | |
+| `series.js` | | (via ReportGrid) | (via ReportGrid) | | | ✓ |
+| `charts.js` | | (via ReportGrid) | (via ReportGrid) | | | |
 | `laws.js` | | | | ✓ | | |
 | `account.svelte.js` | ✓ | | ✓ | ✓ | | |
 | `settings.svelte.js` | (via Settings/Upload) | | | | | |
 
 Composition edges: `Title` → `Icon` + `Controls`; `Skeleton` → `Panel` +
-`Skel`; `Table` → `fmt`; `AnalysisCharts` → `series`; `Upload` →
-`api.importFiles` + `settings`; `Settings`/`Consolidated`/`FlexSettings`
-→ `api`. `/spike` is a catalog-quality scratch page, not a consumer —
-exclude it from "shared across N pages" reasoning.
+`Skel`; `ReportGrid` → `Panel`/`Table`/`Term`/`AnalysisCharts` +
+`fmt`/`period`/`series`/`charts`; both report pages → `ReportGrid`;
+`Upload` → `api.importFiles` + `settings`;
+`Settings`/`Consolidated`/`FlexSettings` → `api`. `/spike` is a
+catalog-quality scratch page, not a consumer — exclude it from "shared
+across N pages" reasoning.
 
 ## Component inventory ($lib)
 
 | Module | Role |
 |---|---|
-| `Panel.svelte` | the card: `.panel` with title/src head and `notes` (statementkit's own provenance lines, rendered once per tab by the page's pick/drop filter) |
+| `Panel.svelte` | the card: `.panel` with title/src head and `notes` (statementkit's own provenance lines, rendered once per tab by `ReportGrid`'s pick/drop filter) |
 | `Title.svelte` | page caption (`.top h1`, icon in the section hue) + `.tools` slot + theme/scale `Controls` |
 | `Table.svelte` | report table: `label()` headers, diverging `bar` columns, `sign` marks, `foot` totals, `.tbody` scroll box, "show all" rowbar |
 | `fmt.js` | `money/pct/cell/human/groupLit`, the `NAMES` human-header dict behind `label()` (every rendered field key needs a NAMES entry), `CHECKS`/`checkSentence` |
@@ -107,6 +111,7 @@ exclude it from "shared across N pages" reasoning.
 | `laws.js` | `packLeads()`: measures lead cards and figure grids, writes inline `grid-template-columns` (the packing law cannot live in CSS) |
 | `Skel.svelte` / `Skeleton.svelte` | shimmer placeholders sized to the real controls (no drop-in shift when data mounts) |
 | `Upload.svelte` | `label.slab` drop/pick zone; starts the import itself and routes to the new job |
+| `ReportGrid.svelte` | the seven report tabs as one component: renders a fragment dict (`{target: report}` — identical shape from the account overlay or a job view) as Panel cards; props `{tab, period, frag, sources, seriesAccount, strict}` |
 | `Settings.svelte` | analysis knobs (rf/alpha/horizon/tickers/account) persisted to localStorage, applied silently to every import |
 | `Consolidated.svelte` | the `consolidated` account ruling (`GET/POST /api/settings`) |
 | `FlexSettings.svelte` | Flex report setups CRUD + pull-now; self-refreshes only while a pull is in flight |
@@ -119,28 +124,40 @@ exclude it from "shared across N pages" reasoning.
 - `api.js`: `jget` (throws on `!ok`), `jsend`, `jbody` (keeps a
   `r.text()` fallback so a non-JSON error body still surfaces), `say(e)`
   (one human sentence per known failure), `importFiles` (multipart
-  `files[]`). `jview(id)` caches each job's `{job, view}` module-globally
-  — report JSON is immutable per import, so rail-nav remounts paint from
-  cache; `dropReport(id)` evicts on delete.
-- `account.svelte.js`: shared `$state` for the rail picker + coverage;
-  `pickJob(jobs)` prefers the job STAMPED for the selection, then
-  meta-contains matches preferring uploads over Flex pulls.
-- `series.js`: `series()` / `ownSeries()` — job-page charts refuse the
-  `all` fallback by checking `account_used`; `lit(rec, key)` regexes a
-  numeric literal out of the stored record TEXT (labels print the exact
-  stored decimal), `num()` floats it for geometry only. This is the
-  frontend half of the no-float-round-trip law (AGENTS rule 4).
+  `files[]`). Two report caches, both module-global: `jview(id)` holds
+  each job's `{job, view}` (immutable per import), `areport(acct)` holds
+  the account's overlay promise. Every mutation busts them:
+  `dropReport(id)` on delete, `dropReportAll()` after an import (any
+  import can move any overlay), `clearReports()` when a backfill swaps
+  report generations.
+- `account.svelte.js`: shared `$state` for the rail picker + coverage.
+  The selection names WHICH account overlay to render — no job
+  resolution, no redirects.
+- `series.js`: `series()` (account pages, takes the `all` fallback) vs
+  `ownSeries()` (audit-scoped: a job page refuses the fallback by
+  checking `account_used`, so an activity job never paints the entity's
+  portfolio rows); `lit(rec, key)` regexes a numeric literal out of the
+  stored record TEXT (labels print the exact stored decimal), `num()`
+  floats it for geometry only. This is the frontend half of the
+  no-float-round-trip law (AGENTS rule 4).
 
-## Report page (`/jobs/[id]`)
+## The report pages (`/view/[tab]` + `/jobs/[id]`)
 
-The biggest page: one job's `/view` fragments rendered as Panel cards
-per tab (`summary | holdings | perf | income | costs | tax | trading`,
-URL-driven so the rail deep-links). Rules that shape it:
+One component renders both: `ReportGrid.svelte` draws the seven tabs
+(`summary | holdings | perf | income | costs | tax | trading`, URL-driven
+so the rail deep-links) from a fragment dict. Rules that shape them:
 
-- Tables read `view[target]` slices; charts read `ownSeries()` snapshots
-  (cross-period by design — one session reports only its own window).
-- `period.js` filters dated rows to the `?period=` window (`per()`);
-  undated rows stay.
+- `/view/[tab]` feeds it the overlay's `targets` + `sources`; a card
+  whose source is a whole window aggregate prints that window in the
+  panel `.sub` (the flag rides the merge law, not a JS re-derivation).
+  Charts use `series()` — the account space with the `all` fallback.
+- `/jobs/[id]` feeds it the job's stored `view` with `strict`; charts
+  then use `ownSeries()` (audit only), window `.sub`s never print, and
+  the caption reads `audit · job #N · statementkit X`. Both pages fetch
+  again when `backfill.gen` bumps (a report generation swapped
+  underneath).
+- Tables read the fragment slices; `period.js` filters dated rows to the
+  `?period=` window (`per()`); undated rows stay.
 - Analysis time-series use `AnalysisCharts.svelte` (lightweight-charts,
   canvas): modes `bars / lines / navgrowth / nav` plus a generic
   `mode='value'`; points sorted chronologically page-side; null-bearing

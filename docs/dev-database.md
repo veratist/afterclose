@@ -5,15 +5,16 @@ One SQLite file is the single durable store. Production default
 (override with `TAPEHOUSE_DATA_DIR`). Opened WAL with `busy_timeout=5000`
 and `synchronous=NORMAL` (`store.Open`). The DDL lives in `store/store.go`
 (`migrations`); batch *i* lands `PRAGMA user_version = i+1` and replays as
-a no-op on an upgraded database (current version: 6). `reports` and
+a no-op on an upgraded database (current version: 7). `reports` and
 `series` are rebuildable caches: `Store.StartBackfill()` re-parses the
 stored `files.blob` whenever a job's `sk_version` differs from the linked
 statementkit or a done job has no series rows — at serve start this runs
 in the background (each job swaps atomically on success; progress via
-`GET /api/backfill`).
+`GET /api/backfill`). `overlay` is a cache of a cache — rebuilt from
+`reports` without any parsing.
 
 Every artifact format — activity-statement CSV, Flex XML, PortfolioAnalyst
-CSV — lands in the SAME eight tables. The format appears only inside the
+CSV — lands in the SAME ten tables. The format appears only inside the
 `jobs.meta` JSON (`files[].format`) and decides which report targets
 statementkit produces; nothing keys a table, column, or file layout to a
 format.
@@ -21,7 +22,7 @@ format.
 All example rows in this file are synthetic mock data shaped like the
 sanitized fixtures under `testdata/` — never real account content.
 
-## The eight tables
+## The ten tables
 
 | Table | Role | Durable? |
 |---|---|---|
@@ -29,8 +30,10 @@ sanitized fixtures under `testdata/` — never real account content.
 | `files` | the raw uploaded/pulled bytes | yes |
 | `reports` | one verbatim JSON per target | cache (re-parse from `files.blob`) |
 | `series` | dated records lifted out of chartable targets | cache (same) |
+| `overlay` | one merged record per (account, target, merge key) | cache (replay from `reports`, no parsing) |
+| `overlay_jobs` | which done jobs the overlay already holds | cache marker |
 | `accounts` | ids a successful parse proved | derived (pruned on delete) |
-| `settings` | single-value knobs (today: `consolidated`) | yes |
+| `settings` | single-value knobs (`consolidated`, `overlay_law`) | yes |
 | `flex_configs` | Flex Web Service report setups | yes |
 | `flex_pulls` | pull ledger + sha dedup | yes (ring of 500 per setup) |
 
@@ -42,8 +45,12 @@ jobs ──┬── files   (raw bytes, one row per artifact)
        ├── reports (one verbatim JSON per statementkit target)
        ├── series  (dated rows lifted from chartable targets)
        └── accounts (ids the parse proved, registered once)
+              │
+              ▼
+reports ── overlay (per-account merge of the stored fragments;
+                    overlay_jobs marks applied jobs)
 
-settings (consolidated account)
+settings (consolidated account, overlay law version)
 flex_configs ── flex_pulls (pull ledger, sha256 dedup → job_id)
 ```
 
@@ -223,6 +230,48 @@ $ curl 'http://127.0.0.1:8172/api/series/nav-series?account=U63921102'
    \"opening_nav\":1000000.5,\"closing_nav\":1105000.25,…}"}]}
 ```
 
+## overlay / overlay_jobs
+
+```sql
+CREATE TABLE overlay(
+  account TEXT, target TEXT, mkey TEXT, pdate TEXT NOT NULL DEFAULT '',
+  rec TEXT NOT NULL, source_job INTEGER NOT NULL,
+  source TEXT NOT NULL DEFAULT '', applied_at TEXT NOT NULL DEFAULT '',
+  PRIMARY KEY (account, target, mkey));
+CREATE TABLE overlay_jobs(job_id INTEGER PRIMARY KEY);
+```
+
+The account reports served by `GET /api/accounts/{id}/report`: one row
+per (account space, target, merge key), `rec` the raw record text sliced
+from the contributing job's `reports` row. A cache of a cache — replayed
+from `reports` with text plus SQL, never through the parser;
+`overlay_jobs` marks applied jobs so an up-to-date boot does no work.
+
+- The merge law is a table in `store/overlay.go`, one entry per import
+  target: `recordSet` targets merge one row per (account, frequency,
+  dim?, period); `wholeFragment` targets (window aggregates — `trades`,
+  `symbol-pnl`, `perf-summary`, `wash-sales`, …) keep one whole fragment
+  per account, never re-merged record by record.
+- A stored row is only replaced by a HIGHER `source_job` — import order
+  is the clock. Absence never overwrites: an empty stub keeps older
+  data; a Flex pull never replaces an activity job's whole fragment;
+  another session's record enters an account's space only when its own
+  `account` key names that account.
+- `pdate` is the record's period key when it has one (the API re-emits
+  each list in period order); a fragment's non-list fields ride one
+  companion row under a reserved `'\x1escalars'` key.
+- Rebuild paths: `settings` `overlay_law` mismatch wipes and replays
+  every done job; import and re-parse merge a job inside the same tx
+  that swaps its reports; `DeleteJob` recomputes every touched space
+  (older contributors revive); serve start sweeps rows whose job
+  vanished.
+
+| account | target | mkey (parts joined by 0x1f) | source_job | rec (truncated) |
+|---|---|---|---|---|
+| U63921102 | nav-series | U63921102\|monthly\|2022-07-01 | 1 | `{"account":"U63921102","period_from":"2022-07-01",…,"closing_nav":1105000.25,…}` |
+| U88611452 | attribution | U88611452\|monthly\|2023-01-01 | 3 | `{"account":"U88611452","period_from":"2023-01-01",…}` |
+| U63921102 | trades | (whole: mkey `''`) | 1 | `{"fills":[…],"notes":[…],…}` |
+
 ## settings
 
 ```sql
@@ -231,15 +280,18 @@ CREATE TABLE settings(
 ```
 
 Key/value for owner rulings that cannot be hardcoded (real account ids
-never live in tracked files). Today one key exists: `consolidated`, the
-account that carries entity-namespace PortfolioAnalyst jobs. `POST
+never live in tracked files). Two keys exist: `consolidated`, the
+account that carries entity-namespace PortfolioAnalyst jobs — `POST
 /api/settings` stores it and runs `store.ReconcileConsolidated`, which
 re-stamps and re-parses divergent entity PA jobs so their rows follow
-without a restart. The UI is the Consolidated card on `/data`.
+without a restart (the UI is the Consolidated card on `/data`) — and
+`overlay_law`, the merge-law version the overlay was built under
+(a mismatch at boot rebuilds it; only code ever writes it).
 
 | key | value |
 |---|---|
 | consolidated | `` (unset → entity PA jobs stamp `all`) |
+| overlay_law | 1 |
 
 ## flex_configs / flex_pulls
 
@@ -289,24 +341,28 @@ stuck | fail`.
 | `reports` PK | `(job_id, target)` | `/view` join, report GET |
 | `series` PK | `(job_id, account, target, frequency, dim, period_from)` | snapshot upsert, newest-job-wins merge |
 | `series_lookup` | `(account, target)` | `/api/series/{target}?account=` |
+| `overlay` PK | `(account, target, mkey)` | `/api/accounts/{id}/report` assembly |
+| `overlay_jobs` PK | `job_id` | applied-job marker (incremental backfill) |
 | `settings` PK | `key` | consolidated read at import time |
 | `flex_pulls_sha` | `(config_id, sha256)` | pull dedup |
 
 There are deliberately no foreign keys or cascades: `store.DeleteJob`
-deletes the job's `files`, `reports`, and `series` rows in one pass and
-prunes `accounts` ids no remaining done job's meta proves.
+deletes the job's `files`, `reports`, and `series` rows in one pass,
+recomputes the `overlay` spaces the job touched, and prunes `accounts`
+ids no remaining done job's meta proves.
 
 ## Open issues (as of 2026-12)
 
-**Per-record keying inside a consolidated session.** When a Flex pull
-spans accounts, statementkit tags every dated record with its own
-`account` key, but `snapshotElems` writes records under the *session's*
-space. Same-day records from many accounts then collide on the series PK
-and `INSERT OR REPLACE` keeps one (last in array order). The surviving
-row is one account's number sitting in the `all` space, and the
-no-own-rows fallback can then draw it on any account's chart. The planned
-fix routes legacy snapshots by the record's own `account` key (and
-defines `all` as a real sum).
+**Per-record keying inside a consolidated session (series only).** When
+a Flex pull spans accounts, statementkit tags every dated record with its
+own `account` key, but the series snapshotter writes records under the
+*session's* space. Same-day records from many accounts then collide on
+the series PK and `INSERT OR REPLACE` keeps one (last in array order).
+The surviving row is one account's number sitting in the `all` space, and
+the no-own-rows fallback can then draw it on any account's chart. The
+report/overlay path already routes by the record's own key; routing the
+legacy snapshots the same way (and defining `all` as a real sum) is the
+open half.
 
 ## Worked example: one import, every table
 
@@ -322,10 +378,15 @@ Importing the repo fixture `testdata/pa_full_m1.csv` through
   among them — an empty stub is still stored, honestly).
 - `series` +N: `return-series`/`growth-series`/`perf-summary`/
   `allocation-series` rows, all under account `all`.
+- `overlay` +N (same tx): the session's records merged into every
+  account space it touches — `all` plus each id-shaped member its meta
+  proves.
 - `accounts` +k: only id-shaped member tokens from the meta union.
 
 A monthly activity CSV import for one account writes the same tables with
 `account_id='U63921102'` and legacy targets under that account's own
 space; a consolidated Flex pull writes the same tables with its session
-stamp and per-account members in `meta`. The read paths — `/view`,
-`/api/series`, the charts — are format-blind.
+stamp and per-account members in `meta`. The read paths — the account
+overlay (`GET /api/accounts/{id}/report`), the job view
+(`GET /api/jobs/{id}/view`), `/api/series`, the charts — are
+format-blind.

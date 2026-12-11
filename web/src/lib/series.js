@@ -17,9 +17,9 @@ export async function series(target, account) {
 	return r.points ?? [];
 }
 
-// The API falls back to the consolidated `all` space; PA-cards must show
-// only their job's own space, or an activity job would paint the entity's
-// portfolio rows as its own.
+// Audit-scoped: a job page must show only its own series space, or an
+// activity job would paint the entity's portfolio rows as its own.
+// Account pages use series(), which takes the API's `all` fallback.
 export async function ownSeries(target, account) {
 	const r = await jget(`/api/series/${target}?account=${encodeURIComponent(account ?? '')}`);
 	return (r.account_used ?? '') === (account ?? '') ? (r.points ?? []) : [];
