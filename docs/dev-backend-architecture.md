@@ -70,7 +70,7 @@ How bytes become database rows. Two ingest doors, one import path.
         filename/content detection, else 'unknown'
      3. files INSERT per artifact: blob, sha256, basename,
         kind/period from the IBKR filename convention
-     4. parse.Run  ──CGO──▶  statementkit session (native lib, v0.6.0)
+     4. parse.Run  ──CGO──▶  statementkit session (native lib, v0.7.0)
           NewSession(targets, tickers)
           Feed(bytes); EndFile()   per file
           Report() → {"files":N,
@@ -93,7 +93,7 @@ How bytes become database rows. Two ingest doors, one import path.
   cross-period charts therefore read the DB-side `series` snapshot table,
   not live reports.
 - The library version is pinned at build time (`make native` clones tag
-  `v0.6.0`; `parse.Version()` is what every job's `sk_version` records).
+  `v0.7.0`; `parse.Version()` is what every job's `sk_version` records).
 - Numeric literals never round-trip a Go/JS float on a path that reaches
   a displayed value: `reports.report` and `series.rec` hold raw text.
   Format detection is statementkit's job (`meta.files[].format`); the
@@ -197,7 +197,7 @@ a fixed clock (`e.now`), spool under `t.TempDir()`.
 ## Build & test
 
 ```sh
-make native   # clone statementkit @ v0.6.0, cargo build the static lib, write env.sh
+make native   # clone statementkit @ v0.7.0, cargo build the static lib, write env.sh
 make test     # go vet + go test (sources native/env.sh first)
 make build    # web: npm run build  →  go build -o bin/tapehouse ./cmd/tapehouse
 ```

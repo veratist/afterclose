@@ -93,9 +93,9 @@ re-parse backfill.
 
 | id | account_id | created_at | targets | tickers | status | err | sk_version |
 |---|---|---|---|---|---|---|---|
-| 1 | U63921102 | 2026-12-08T05:00:00Z | ["nav-series","twr",…] | [] | done | | 0.6.0 |
-| 2 | all | 2026-12-09T09:30:00Z | ["nav-series","twr",…] | [] | done | | 0.6.0 |
-| 3 | all | 2026-12-10T06:02:11Z | ["nav-series","twr",…] | [] | done | | 0.6.0 |
+| 1 | U63921102 | 2026-12-08T05:00:00Z | ["nav-series","twr",…] | [] | done | | 0.7.0 |
+| 2 | all | 2026-12-09T09:30:00Z | ["nav-series","twr",…] | [] | done | | 0.7.0 |
+| 3 | all | 2026-12-10T06:02:11Z | ["nav-series","twr",…] | [] | done | | 0.7.0 |
 
 `meta` is the parse's `Meta` JSON verbatim — the only place format lives:
 
@@ -314,7 +314,7 @@ Importing the repo fixture `testdata/pa_full_m1.csv` through
 `POST /api/import` (synthetic values):
 
 - `jobs` +1: `account_id='all'` (no consolidated account set),
-  `status='done'`, `sk_version='0.6.0'`,
+  `status='done'`, `sk_version='0.7.0'`,
   `meta.files[0].format='ibkr-portfolio-csv'`.
 - `files` +1: the CSV bytes + sha256; periodless PA name gets the meta
   session window (`kind='range'`).
