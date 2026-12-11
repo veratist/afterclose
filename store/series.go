@@ -56,53 +56,63 @@ func snapshots(tx *sql.Tx, jobID int64, account string, targets map[string]json.
 	return nil
 }
 
-func snapshotArray(tx *sql.Tx, jobID int64, account string, cfg seriesCfg, raw []byte) error {
+// elems slices the raw bytes of every element of the top-level array
+// under key out of the report text — exact decimals survive, nothing
+// re-marshals (the InputOffset trick both series snapshots and the
+// overlay merge store) — plus the report-level "frequency" for the
+// "top" freq mode. A missing key or a non-array value yields no items.
+func elems(raw []byte, key string) (items [][]byte, topFreq string) {
 	dec := json.NewDecoder(bytes.NewReader(raw))
 	t, err := dec.Token()
 	if d, ok := t.(json.Delim); err != nil || !ok || d != '{' {
-		return nil // not an object report: nothing dated inside
+		return nil, ""
 	}
-	topFreq := "" // report-level frequency, for cfg.freq == "top"
 	for dec.More() {
-		key, err := dec.Token()
+		k, err := dec.Token()
 		if err != nil {
-			return err
+			return items, topFreq
 		}
-		if key == cfg.array {
+		if k == key {
 			a, err := dec.Token()
 			if d, ok := a.(json.Delim); err != nil || !ok || d != '[' {
-				return nil
+				return items, topFreq
 			}
-			return snapshotElems(tx, jobID, account, cfg, raw, dec, topFreq)
+			for dec.More() {
+				open, err := dec.Token()
+				if d, ok := open.(json.Delim); err != nil || !ok || d != '{' {
+					return items, topFreq // array of non-objects
+				}
+				start := dec.InputOffset() - 1
+				for dec.More() {
+					var v json.RawMessage
+					if dec.Decode(&v) != nil {
+						return items, topFreq
+					}
+				}
+				if _, err := dec.Token(); err != nil { // consume '}'
+					return items, topFreq
+				}
+				items = append(items, raw[start:dec.InputOffset()])
+			}
+			if _, err := dec.Token(); err != nil { // consume ']'
+				return items, topFreq
+			}
+			continue
 		}
 		var skip json.RawMessage
-		if err := dec.Decode(&skip); err != nil {
-			return err
+		if dec.Decode(&skip) != nil {
+			return items, topFreq
 		}
-		if key == "frequency" {
+		if k == "frequency" {
 			topFreq = keyStr(skip)
 		}
 	}
-	return nil
+	return items, topFreq
 }
 
-func snapshotElems(tx *sql.Tx, jobID int64, account string, cfg seriesCfg, raw []byte, dec *json.Decoder, topFreq string) error {
-	for dec.More() {
-		open, err := dec.Token()
-		if d, ok := open.(json.Delim); err != nil || !ok || d != '{' {
-			return nil // array of non-objects: no dated records
-		}
-		start := dec.InputOffset() - 1
-		for dec.More() {
-			var v json.RawMessage
-			if err := dec.Decode(&v); err != nil {
-				return err
-			}
-		}
-		if _, err := dec.Token(); err != nil { // consume '}'
-			return err
-		}
-		rec := raw[start:dec.InputOffset()]
+func snapshotArray(tx *sql.Tx, jobID int64, account string, cfg seriesCfg, raw []byte) error {
+	items, topFreq := elems(raw, cfg.array)
+	for _, rec := range items {
 		var fields map[string]json.RawMessage
 		if err := json.Unmarshal(rec, &fields); err != nil {
 			return err

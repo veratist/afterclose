@@ -56,6 +56,12 @@ func serve() error {
 		return err
 	}
 	defer st.Close()
+	// The per-account overlay (store/overlay.go) is a derived cache too:
+	// a law_version change or an unapplied job rebuilds it synchronously
+	// from the stored reports — text plus SQL, no parsing.
+	if err := st.BackfillOverlay(); err != nil {
+		fmt.Fprintln(os.Stderr, "overlay backfill:", err)
+	}
 	// A re-pin (jobs' sk_version <> linked lib) re-parses the whole
 	// library in the background; serve answers with the old reports until
 	// each job's swap commits. Status rides GET /api/backfill.

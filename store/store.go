@@ -68,6 +68,15 @@ ALTER TABLE series_new RENAME TO series;
 CREATE INDEX IF NOT EXISTS series_lookup ON series(account, target);`,
 `CREATE TABLE IF NOT EXISTS settings(
 key TEXT PRIMARY KEY, value TEXT NOT NULL DEFAULT '');`,
+	// overlay (store/overlay.go) is a derived cache of the per-job
+	// reports: law_version mismatch wipes and replays it, so the table
+	// itself never needs data migration.
+	`CREATE TABLE IF NOT EXISTS overlay(
+  account TEXT, target TEXT, mkey TEXT, pdate TEXT NOT NULL DEFAULT '',
+  rec TEXT NOT NULL, source_job INTEGER NOT NULL,
+  source TEXT NOT NULL DEFAULT '', applied_at TEXT NOT NULL DEFAULT '',
+  PRIMARY KEY (account, target, mkey));
+CREATE TABLE IF NOT EXISTS overlay_jobs(job_id INTEGER PRIMARY KEY);`,
 }
 
 type Store struct {
@@ -347,6 +356,12 @@ func (s *Store) Import(files []File, targets, tickers []string, account string) 
 	job.Status = "done"
 	if _, err := tx.Exec(`UPDATE jobs SET status='done', meta=?,
 	  sk_version=? WHERE id=?`, string(meta), parse.Version(), job.ID); err != nil {
+		return nil, err
+	}
+	// The import is the overlay's clock: merge this job into every account
+	// space it touches in the same commit (D6: new info overwrites old,
+	// absence never does).
+	if err := remergeJob(tx, job.ID); err != nil {
 		return nil, err
 	}
 	return job, tx.Commit()
@@ -630,6 +645,12 @@ func (s *Store) reparse(id int64) error {
 	  WHERE id=?`, string(meta), parse.Version(), id); err != nil {
 		return err
 	}
+	// The overlay merges from the new bytes in the same tx: a reader never
+	// sees an overlay from one library generation under the other's
+	// reports (v0.7.0's added merge-key stamps proved why).
+	if err := remergeJob(tx, id); err != nil {
+		return err
+	}
 	return tx.Commit()
 }
 
@@ -789,8 +810,18 @@ func (s *Store) View(jobID int64) (map[string]json.RawMessage, error) {
 }
 
 // DeleteJob drops a job's rows (and its stored statement bytes), plus
-// account ids no other done job's meta still proves.
+// account ids no other done job's meta still proves, then recomputes
+// every overlay space it touched: slots the deleted job overwrote revive
+// from the older contributing jobs (D6).
 func (s *Store) DeleteJob(jobID int64) error {
+	var spaces []string
+	var stamp, raw string
+	if s.db.QueryRow(`SELECT account_id, meta FROM jobs WHERE id=?`,
+		jobID).Scan(&stamp, &raw) == nil {
+		var m parse.Meta
+		json.Unmarshal([]byte(raw), &m)
+		spaces = accountSpaces(stamp, m)
+	}
 	for _, q := range []string{
 		`DELETE FROM reports WHERE job_id=?`,
 		`DELETE FROM series WHERE job_id=?`,
@@ -800,8 +831,18 @@ func (s *Store) DeleteJob(jobID int64) error {
 			return err
 		}
 	}
-	_, err := s.db.Exec(`DELETE FROM accounts WHERE NOT ` + metaProves)
-	return err
+	if _, err := s.db.Exec(`DELETE FROM overlay_jobs WHERE job_id=?`, jobID); err != nil {
+		return err
+	}
+	if _, err := s.db.Exec(`DELETE FROM accounts WHERE NOT ` + metaProves); err != nil {
+		return err
+	}
+	for _, a := range spaces {
+		if err := s.BuildOverlay(a); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // Periods counts stored files by period kind for the Coverage card.
