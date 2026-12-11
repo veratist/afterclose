@@ -15,7 +15,7 @@ import (
 var Targets = []string{
 	"nav-series", "attribution", "risk-series", "risk-ratios", "tail-risk",
 	"twr", "xirr", "interest", "basis-recon", "borrow-fees", "leverage",
-	"cash-coverage", "allocation", "weights", "trades", "quality",
+	"cash-books", "allocation", "weights", "trades", "quality",
 	"realized-stlt", "symbol-pnl", "dividends", "stock-loan", "idle-cash",
 	"fx-exposure", "wash-sales", "roll-yield", "flow-timing",
 	"family-stated", "family-detected", "subaccount-ledger", "capital-base",
@@ -29,6 +29,25 @@ var Targets = []string{
 
 // Version is the linked statementkit library version.
 func Version() string { return sk.Version() }
+
+// Retired maps target names statementkit has dropped to their successors,
+// so jobs whose stored target list predates a retirement still reparse.
+var Retired = map[string]string{"cash-coverage": "cash-books"}
+
+// resolve swaps retired names and de-dupes, preserving order.
+func resolve(targets []string) []string {
+	out, seen := make([]string, 0, len(targets)), map[string]bool{}
+	for _, t := range targets {
+		if s, ok := Retired[t]; ok {
+			t = s
+		}
+		if !seen[t] {
+			seen[t] = true
+			out = append(out, t)
+		}
+	}
+	return out
+}
 
 // Result is one session's report: the file count, each target's report
 // JSON (keys without knob suffixes), and the meta block.
@@ -59,7 +78,7 @@ type MetaUnit struct {
 // Run streams files (each ended as one statement) through a single
 // session. Numeric literals survive verbatim as raw JSON.
 func Run(files [][]byte, targets, tickers []string) (*Result, error) {
-	s, err := sk.NewSession(targets, tickers)
+	s, err := sk.NewSession(resolve(targets), tickers)
 	if err != nil {
 		return nil, err
 	}

@@ -103,7 +103,7 @@ var overlayLaw = map[string]law{
 	"fx-exposure":     {recordSet, "months", "", "", "month", nil, ""},
 	// snapshot sets (the plan's asOf class: same machinery, date key)
 	"weights":       {recordSet, "snapshots", "", "", "date", nil, ""},
-	"cash-coverage": {recordSet, "periods", "", "", "period_end", nil, ""},
+	"cash-books":    {recordSet, "books", "", "", "as_of", nil, ""},
 	"leverage":      {recordSet, "snapshots", "", "", "period_end", nil, ""},
 	"allocation":    {recordSet, "snapshots", "", "", "period_end", nil, ""},
 	// identity-keyed record sets

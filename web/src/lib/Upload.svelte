@@ -23,7 +23,7 @@
 		'nav-series', 'attribution', 'risk-series', `risk-ratios?rf=${rf}`,
 		`tail-risk?rf=${rf}&alpha=${alpha}&horizon=${horizon}`, 'twr',
 		`xirr?rf=${rf}`, 'interest', 'basis-recon', 'borrow-fees', 'leverage',
-		'cash-coverage', 'allocation', 'weights', 'trades', 'quality',
+		'cash-books', 'allocation', 'weights', 'trades', 'quality',
 		'realized-stlt', 'symbol-pnl', 'dividends', 'stock-loan', 'idle-cash',
 		'fx-exposure', 'wash-sales', 'roll-yield', 'flow-timing',
 		'family-stated', 'family-detected', 'subaccount-ledger',

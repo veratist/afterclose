@@ -31,6 +31,19 @@
 	// recs returns a target's period-window rows (all rows when unpicked).
 	const recs = (name, key = 'records') => per(t(name)[key] ?? [], w);
 
+	// cashRows prints the three ledgers as statementkit gives them;
+	// per-record notes flatten to one column.
+	function cashRows() {
+		return per(t('cash-books').books ?? [], w).map((b) => ({
+			as_of: b.as_of,
+			base_currency: b.base_currency,
+			cash_base_ccy: b.cash_base_ccy,
+			cash_all_ccy: b.cash_all_ccy,
+			forex_balances_usd: b.forex_balances_usd,
+			note: (b.notes ?? []).join('; ')
+		}));
+	}
+
 	// A window aggregate (law wholeFragment) cannot be period-filtered, so
 	// its card prints the window it covers instead (Q1: on the card, no chips).
 	const wsub = (name) => {
@@ -442,8 +455,8 @@
 			/>
 			{#if svgHold}<div bind:clientWidth={cwHold}>{@html svgHold}</div>{/if}
 		</Panel>
-		<Panel title="Cash coverage" notes={notes('cash-coverage')}>
-			<Table rows={per(t('cash-coverage').periods ?? [], w)} max={13} />
+		<Panel title="Cash books">
+			<Table rows={cashRows()} max={13} />
 		</Panel>
 		<Panel title="Leverage" notes={notes('leverage', [], ['no margin requirement'])}>
 			{@const lev = last(per(t('leverage').snapshots ?? [], w))}

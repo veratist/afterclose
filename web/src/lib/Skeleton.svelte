@@ -17,7 +17,7 @@
 		holdings: [
 			['Allocation', 'rows', 'span lead'],
 			['Position weights', 'rows'],
-			['Cash coverage', 'rows'],
+			['Cash books', 'rows'],
 			['Leverage', 'tiles'],
 			['FX exposure', 'rows'],
 			['Symbol P&L', 'rows', 'span']
