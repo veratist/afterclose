@@ -37,6 +37,18 @@ func New(st *store.Store) http.Handler {
 		jobs, err := st.Jobs(r.PathValue("id"))
 		writeJSON(w, map[string]any{"jobs": jobs}, err)
 	})
+	// The account's merged report (store/overlay.go): fragments in the
+	// same shapes as /api/jobs/{id}/view, plus per-target provenance.
+	m.HandleFunc("GET /api/accounts/{id}/report", func(w http.ResponseWriter, r *http.Request) {
+		acct := r.PathValue("id")
+		targets, sources, err := st.OverlayReport(acct)
+		if err != nil {
+			http.Error(w, err.Error(), 500)
+			return
+		}
+		writeJSON(w, map[string]any{"account": acct,
+			"targets": targets, "sources": sources}, nil)
+	})
 	m.HandleFunc("POST /api/import", func(w http.ResponseWriter, r *http.Request) {
 		importHandler(w, r, st)
 	})
