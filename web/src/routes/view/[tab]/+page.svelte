@@ -1,47 +1,90 @@
 <script>
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
-	import { jget } from '$lib/api.js';
+	import { areport, say } from '$lib/api.js';
 	import Panel from '$lib/Panel.svelte';
+	import ReportGrid from '$lib/ReportGrid.svelte';
 	import Skeleton from '$lib/Skeleton.svelte';
 	import Title from '$lib/Title.svelte';
+	import { account } from '$lib/account.svelte.js';
+	import { backfill } from '$lib/backfill.svelte.js';
+	import { monthsOf, hasDaily } from '$lib/period.js';
 	import { viewOf } from '$lib/views.js';
-	import { account, pickJob } from '$lib/account.svelte.js';
 
-	// Same-route param changes reuse this component: stay reactive to the tab.
+	// The account report: the rail-selected account's OVERLAY (merge of
+	// every import that names it), not one job's report. Same-route param
+	// changes reuse this component: stay reactive to the tab.
 	let cur = $derived(viewOf(page.params.tab));
+	let period = $derived(page.url.searchParams.get('period') ?? '');
 
-	// With an import for the selected account, hand off to its report page
-	// at this tab; otherwise show the upload help card. account.sel is read
-	// here, so changing the rail account re-resolves without a remount.
-	let empty = $state(false);
+	let rep = $state(null); // {account, targets, sources}
+	let err = $state('');
+
 	$effect(() => {
-		const want = page.params.tab;
+		backfill.gen; // a completed background re-parse swaps the overlay
 		const sel = account.sel;
-		empty = false;
-		(async () => {
-			let jobs = [];
-			try {
-				jobs = (await jget('/api/jobs')).jobs ?? [];
-			} catch {}
-			if (page.params.tab !== want || account.sel !== sel) return;
-			const job = pickJob(jobs);
-			// Forward the URL's params (?period=) onto the report page.
-			if (job) {
-				const q = new URLSearchParams(page.url.searchParams);
-				q.set('tab', want);
-				goto(`/jobs/${job.id}?${q}`, { replaceState: true });
-			} else empty = true;
-		})();
+		err = '';
+		rep = null;
+		areport(sel)
+			.then((r) => {
+				if (account.sel === sel) rep = r;
+			})
+			.catch((e) => {
+				console.error(e);
+				if (account.sel === sel) {
+					rep = { targets: {}, sources: {} }; // honest empty
+					err = say(e);
+				}
+			});
 	});
+
+	let targets = $derived(rep?.targets ?? {});
+	let empty = $derived(!!rep && !Object.keys(targets).length);
+	let months = $derived(monthsOf(targets));
+	let daily = $derived(hasDaily(targets));
+	let monthGroups = $derived(
+		[...new Set(months.map((m) => m.slice(0, 4)))].map((y) => [
+			y,
+			months.filter((m) => m.startsWith(y))
+		])
+	);
+	function setPeriod(p) {
+		const q = new URLSearchParams(page.url.searchParams);
+		if (p) q.set('period', p);
+		else q.delete('period');
+		goto(`/view/${cur.tab}?${q}`, { replaceState: true });
+	}
+	const monName = (m) => 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')[m.slice(5, 7) - 1];
 </script>
 
 <Title v={cur.v} label={cur.full}>
-	{#if !empty}
-	<span class="selw"><span class="skel selp" aria-hidden="true"></span></span>
-	{/if}
+	<span class="selw">
+		{#if rep && !empty}
+		<select aria-label="Report period" value={period} onchange={(e) => setPeriod(e.currentTarget.value)}>
+				<option value="">All periods</option>
+				<optgroup label="Reports">
+					<option value="ytd">YTD</option>
+					<option value="mtd">MTD</option>
+					{#if daily}<option value="day">Day</option>{/if}
+				</optgroup>
+				{#each monthGroups as [yr, ms] (yr)}
+					<optgroup label={'Months · ' + yr}>
+						{#each ms as m (m)}<option value={m}>{monName(m)}</option>{/each}
+					</optgroup>
+				{/each}
+				{#if monthGroups.length}
+					<optgroup label="Years">
+						{#each monthGroups as [yr] (yr)}<option value={yr}>{yr}</option>{/each}
+					</optgroup>
+				{/if}
+			</select>
+		{:else if !empty && !err}
+		<span class="skel selp" aria-hidden="true"></span>
+		{/if}
+	</span>
 </Title>
-{#if empty}
+{#if err}<p class="err">{err}</p>{/if}
+{#if empty && !err}
 	<Panel title="No statements yet">
 		<a class="slab" data-v={cur.v} href="/data">
 			<span class="t">Open Your First Statement
@@ -53,6 +96,8 @@
 			</span>
 		</a>
 	</Panel>
+{:else if rep}
+	<ReportGrid tab={cur.tab} {period} frag={targets} sources={rep.sources} seriesAccount={account.sel} strict={false}/>
 {:else}
 	<p class="sub" aria-hidden="true"><span class="skel subln"></span></p>
 	<Skeleton tab={cur.tab}/>

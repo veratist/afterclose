@@ -102,6 +102,7 @@ type Job struct {
 	Format    string   `json:"format,omitempty"` // portfolio | xml | csv
 	Accounts  []string `json:"accounts"`         // ids parsed from report meta
 	Source    string   `json:"source,omitempty"` // upload | flex (flex_pulls provenance)
+	SkVersion string   `json:"sk_version,omitempty"`
 }
 
 // Open prepares the database (WAL) at path, creating parent dirs, and
@@ -709,7 +710,8 @@ func (s *Store) Jobs(account string) ([]Job, error) {
 	q := `SELECT id, account_id, created_at, targets, tickers, status, err,
 	        (SELECT COUNT(*) FROM files f WHERE f.job_id = jobs.id),
 	        meta,
-	        EXISTS(SELECT 1 FROM flex_pulls fp WHERE fp.job_id = jobs.id)
+	        EXISTS(SELECT 1 FROM flex_pulls fp WHERE fp.job_id = jobs.id),
+	        sk_version
 	      FROM jobs`
 	args := []any{}
 	if account != "" {
@@ -728,7 +730,7 @@ func (s *Store) Jobs(account string) ([]Job, error) {
 		var tj, tk, meta string
 		var isFlex bool
 		if err := rows.Scan(&j.ID, &j.AccountID, &j.CreatedAt, &tj, &tk,
-			&j.Status, &j.Err, &j.FileCount, &meta, &isFlex); err != nil {
+			&j.Status, &j.Err, &j.FileCount, &meta, &isFlex, &j.SkVersion); err != nil {
 			return nil, err
 		}
 		json.Unmarshal([]byte(tj), &j.Targets)

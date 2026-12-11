@@ -1,5 +1,5 @@
 <script>
-	import { importFiles, say } from '$lib/api.js';
+	import { importFiles, say, dropReportAll } from '$lib/api.js';
 	import { goto } from '$app/navigation';
 	import { settings } from '$lib/settings.svelte.js';
 
@@ -56,6 +56,7 @@
 				signal: ctrl.signal
 			});
 			files = [];
+			dropReportAll(); // this import changed every account's overlay
 			goto(`/jobs/${res.jobs[0].id}`);
 		} catch (e) {
 			if (e?.name === 'AbortError') {

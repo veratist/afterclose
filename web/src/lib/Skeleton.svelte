@@ -6,7 +6,7 @@
 	import Skel from './Skel.svelte';
 
 	// [title, body, panel klass]; body: 'big' | 'tiles' | 'rows'.
-	// Titles/kinds mirror the tab trees in routes/jobs/[id]/+page.svelte.
+	// Titles/kinds mirror the tab trees in $lib/ReportGrid.svelte.
 	const SKEL = {
 		summary: [
 			['Net assets', 'big', 'lead'],

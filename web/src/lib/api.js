@@ -21,6 +21,27 @@ export async function jview(id) {
 
 export function dropReport(id) {
 	reports.delete(id);
+	// Any import/delete changes every account's overlay merge.
+	areports.clear();
+}
+
+// Account overlay cache: one /api/accounts/{id}/report per account,
+// module-globally like jview, so rail nav paints from cache.
+const areports = new Map();
+
+export async function areport(acct) {
+	if (!areports.has(acct))
+		areports.set(acct, jget(`/api/accounts/${encodeURIComponent(acct)}/report`));
+	try {
+		return await areports.get(acct);
+	} catch (e) {
+		areports.delete(acct);
+		throw e;
+	}
+}
+
+export function dropReportAll() {
+	areports.clear();
 }
 
 // A background re-parse swaps a job's stored reports, so the "immutable"
@@ -28,6 +49,7 @@ export function dropReport(id) {
 // after each successful swap.
 export function clearReports() {
 	reports.clear();
+	areports.clear();
 }
 
 export async function jsend(url, method) {

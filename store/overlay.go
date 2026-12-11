@@ -496,6 +496,9 @@ type OverlaySource struct {
 	Job    int64    `json:"job"`
 	Kind   string   `json:"kind"`
 	Window []string `json:"window"`
+	// Whole marks a window aggregate (law wholeFragment): its card
+	// cannot be period-filtered, so it prints the window instead.
+	Whole bool `json:"whole,omitempty"`
 }
 
 // OverlayReport assembles the account's overlay into per-target
@@ -556,7 +559,9 @@ func (s *Store) OverlayReport(account string) (map[string]json.RawMessage,
 	sources := map[string]OverlaySource{}
 	for _, target := range order {
 		m := byTarget[target]
-		src := OverlaySource{Job: m.job, Kind: m.kind}
+		l, known := overlayLaw[target]
+		whole := !known || l.kind == wholeFragment
+		src := OverlaySource{Job: m.job, Kind: m.kind, Whole: whole}
 		switch {
 		case m.pmin != "":
 			src.Window = []string{m.pmin, m.pmax}
@@ -566,11 +571,10 @@ func (s *Store) OverlayReport(account string) (map[string]json.RawMessage,
 			  FROM files WHERE job_id=?`, m.job).Scan(&a, &b)
 			src.Window = []string{a, b}
 		}
-		l, known := overlayLaw[target]
 		if len(m.recs) == 0 {
 			continue // scalars only (rows deleted under us): no fragment
 		}
-		if !known || l.kind == wholeFragment {
+		if whole {
 			targets[target] = json.RawMessage(m.recs[0])
 		} else {
 			frag := `{"` + l.list + `":[` + strings.Join(m.recs, ",") + "]}"
