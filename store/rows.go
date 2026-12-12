@@ -38,10 +38,10 @@ var rowsLaw = map[string]rowsSpec{
 	"symbol-pnl":         {list: "symbols", whole: true},
 }
 
-// rowsQuery is one page request. From/To are the month-prefix bounds
+// RowsQuery is one page request. From/To are the month-prefix bounds
 // period.js windowOf produces; "" bounds stay open. The day pick never
 // reaches the server (the client renders the empty state itself).
-type rowsQuery struct {
+type RowsQuery struct {
 	Q, QCol       string // substring match, column-scoped
 	Sort, Dir     string // Dir ""|"asc"|"desc"
 	From, To      string
@@ -53,7 +53,7 @@ type rowsQuery struct {
 // reply body is fragment-shaped — {"<list>":[raw…],"total":N,"matched":M}
 // — assembled by byte splice; total counts windowed rows, matched
 // counts filtered rows.
-func (s *Store) Rows(account string, jobID int64, target string, q rowsQuery) ([]byte, error) {
+func (s *Store) Rows(account string, jobID int64, target string, q RowsQuery) ([]byte, error) {
 	spec, ok := rowsLaw[target]
 	if !ok {
 		return nil, ErrNoRowsTarget

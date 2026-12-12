@@ -50,17 +50,17 @@ func mustReport(t *testing.T, s *Store, jobID int64, target string) []byte {
 
 func TestRowsUnknownTarget(t *testing.T) {
 	s, jobID := imported(t)
-	if _, err := s.Rows("U88611452", 0, "twr", rowsQuery{Limit: 10}); err != ErrNoRowsTarget {
+	if _, err := s.Rows("U88611452", 0, "twr", RowsQuery{Limit: 10}); err != ErrNoRowsTarget {
 		t.Errorf("account surface: %v", err)
 	}
-	if _, err := s.Rows("", jobID, "twr", rowsQuery{Limit: 10}); err != ErrNoRowsTarget {
+	if _, err := s.Rows("", jobID, "twr", RowsQuery{Limit: 10}); err != ErrNoRowsTarget {
 		t.Errorf("job surface: %v", err)
 	}
 }
 
 func TestRowsPagingAndRawBytes(t *testing.T) {
 	s, jobID := imported(t)
-	full, err := s.Rows("U88611452", 0, "symbol-pnl", rowsQuery{Limit: 250})
+	full, err := s.Rows("U88611452", 0, "symbol-pnl", RowsQuery{Limit: 250})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -77,11 +77,11 @@ func TestRowsPagingAndRawBytes(t *testing.T) {
 	}
 	// paging: two pages join to the full list in order.
 	half := total/2 + 1
-	p1, err := s.Rows("U88611452", 0, "symbol-pnl", rowsQuery{Limit: half})
+	p1, err := s.Rows("U88611452", 0, "symbol-pnl", RowsQuery{Limit: half})
 	if err != nil {
 		t.Fatal(err)
 	}
-	p2, err := s.Rows("U88611452", 0, "symbol-pnl", rowsQuery{Offset: half, Limit: half})
+	p2, err := s.Rows("U88611452", 0, "symbol-pnl", RowsQuery{Offset: half, Limit: half})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -96,7 +96,7 @@ func TestRowsPagingAndRawBytes(t *testing.T) {
 		}
 	}
 	// limit clamp (Q3: 250 max).
-	clamped, err := s.Rows("U88611452", 0, "symbol-pnl", rowsQuery{Limit: 500})
+	clamped, err := s.Rows("U88611452", 0, "symbol-pnl", RowsQuery{Limit: 500})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -107,11 +107,11 @@ func TestRowsPagingAndRawBytes(t *testing.T) {
 
 func TestRowsJobSurfaceEqualsOverlay(t *testing.T) {
 	s, jobID := imported(t)
-	a, err := s.Rows("U88611452", 0, "symbol-pnl", rowsQuery{Limit: 250})
+	a, err := s.Rows("U88611452", 0, "symbol-pnl", RowsQuery{Limit: 250})
 	if err != nil {
 		t.Fatal(err)
 	}
-	b, err := s.Rows("", jobID, "symbol-pnl", rowsQuery{Limit: 250})
+	b, err := s.Rows("", jobID, "symbol-pnl", RowsQuery{Limit: 250})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -122,7 +122,7 @@ func TestRowsJobSurfaceEqualsOverlay(t *testing.T) {
 
 func TestRowsFilterSort(t *testing.T) {
 	s, _ := imported(t)
-	full, err := s.Rows("U88611452", 0, "symbol-pnl", rowsQuery{Limit: 250})
+	full, err := s.Rows("U88611452", 0, "symbol-pnl", RowsQuery{Limit: 250})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -136,7 +136,7 @@ func TestRowsFilterSort(t *testing.T) {
 	}
 	// text filter, case-folded substring
 	body, err := s.Rows("U88611452", 0, "symbol-pnl",
-		rowsQuery{Q: strings.ToUpper(first.Symbol[:4]), QCol: "symbol", Limit: 250})
+		RowsQuery{Q: strings.ToUpper(first.Symbol[:4]), QCol: "symbol", Limit: 250})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -153,7 +153,7 @@ func TestRowsFilterSort(t *testing.T) {
 		t.Errorf("matched %d want %d (total %d)", matched, want, total)
 	}
 	// numeric sort desc: the head is the max realized.
-	desc, err := s.Rows("U88611452", 0, "symbol-pnl", rowsQuery{Sort: "realized", Dir: "desc"})
+	desc, err := s.Rows("U88611452", 0, "symbol-pnl", RowsQuery{Sort: "realized", Dir: "desc"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -207,7 +207,7 @@ func TestRowsRecordSetLaw(t *testing.T) {
 	injectRows(t, s, acct, "trade-summary", "s|ccc2", "2024-07-01", rec("ccc2", "2024-07-01", 7))
 
 	// window: 2024 only (windowOf year bounds as the client sends them).
-	w, err := s.Rows(acct, 0, "trade-summary", rowsQuery{From: "2024-01", To: "2024-12", Limit: 250})
+	w, err := s.Rows(acct, 0, "trade-summary", RowsQuery{From: "2024-01", To: "2024-12", Limit: 250})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -216,7 +216,7 @@ func TestRowsRecordSetLaw(t *testing.T) {
 		t.Fatalf("window total %d matched %d len %d", total, matched, len(rows))
 	}
 	// fold filter: comma-insensitive on numbers ("2.50" needle via commas).
-	f, err := s.Rows(acct, 0, "trade-summary", rowsQuery{Q: "bb", QCol: "SYMBOL", Limit: 250})
+	f, err := s.Rows(acct, 0, "trade-summary", RowsQuery{Q: "bb", QCol: "SYMBOL", Limit: 250})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -224,7 +224,7 @@ func TestRowsRecordSetLaw(t *testing.T) {
 	if m != 0 { // QCol is exact-keyed (rows.go law): SYMBOL matches nothing.
 		t.Errorf("exact-key law broken: matched %d", m)
 	}
-	f2, err := s.Rows(acct, 0, "trade-summary", rowsQuery{Q: "CC", QCol: "symbol", Limit: 250})
+	f2, err := s.Rows(acct, 0, "trade-summary", RowsQuery{Q: "CC", QCol: "symbol", Limit: 250})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -233,7 +233,7 @@ func TestRowsRecordSetLaw(t *testing.T) {
 	}
 	// sort asc with null px last in BOTH directions.
 	for _, dir := range []string{"asc", "desc"} {
-		b, err := s.Rows(acct, 0, "trade-summary", rowsQuery{Sort: "px", Dir: dir, Limit: 250})
+		b, err := s.Rows(acct, 0, "trade-summary", RowsQuery{Sort: "px", Dir: dir, Limit: 250})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -254,7 +254,7 @@ func TestRowsRecordSetLaw(t *testing.T) {
 		}
 	}
 	// ties keep pdate/mkey document order (ruled Q2): sort by as_of.
-	b, err := s.Rows(acct, 0, "trade-summary", rowsQuery{Sort: "as_of", Dir: "asc", Limit: 250})
+	b, err := s.Rows(acct, 0, "trade-summary", RowsQuery{Sort: "as_of", Dir: "asc", Limit: 250})
 	if err != nil {
 		t.Fatal(err)
 	}

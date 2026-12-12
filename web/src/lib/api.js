@@ -26,18 +26,35 @@ export function dropReport(id) {
 }
 
 // Account overlay cache: one /api/accounts/{id}/report per account,
-// module-globally like jview, so rail nav paints from cache.
+// module-globally like jview, so rail nav paints from cache. The light
+// variant (heavy lists stripped, rows_count instead) rides the default
+// key; ?full=1 (Instruments tab) is cached under `${acct}|1`.
 const areports = new Map();
 
-export async function areport(acct) {
-	if (!areports.has(acct))
-		areports.set(acct, jget(`/api/accounts/${encodeURIComponent(acct)}/report`));
-	try {
-		return await areports.get(acct);
-	} catch (e) {
-		areports.delete(acct);
-		throw e;
+export function areport(acct, opts = {}) {
+	const key = `${acct}|${opts.full ? 1 : 0}`;
+	if (!areports.has(key)) {
+		const url = `/api/accounts/${encodeURIComponent(acct)}/report${opts.full ? '?full=1' : ''}`;
+		areports.set(
+			key,
+			jget(url).catch((e) => {
+				areports.delete(key);
+				throw e;
+			})
+		);
 	}
+	return areports.get(key);
+}
+
+// One page of a heavy table list: window/filter/sort server-side
+// (store/rows.go law); replies are fragment-shaped {list, total, matched}.
+export function rows(acct, target, p = {}) {
+	const q = new URLSearchParams();
+	for (const k of ['q', 'qcol', 'sort', 'dir', 'from', 'to'])
+		if (p[k]) q.set(k, p[k]);
+	q.set('offset', String(p.offset ?? 0));
+	q.set('limit', String(p.limit ?? 250));
+	return jget(`/api/accounts/${encodeURIComponent(acct)}/rows/${encodeURIComponent(target)}?${q}`);
 }
 
 export function dropReportAll() {
