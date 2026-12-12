@@ -92,11 +92,12 @@ func TestSeriesEndpoint(t *testing.T) {
 	if len(pts2) != 1 {
 		t.Errorf("reimport doubled points: %d", len(pts2))
 	}
-	// Flex pull adds its dated income year.
+	// Flex pull adds its dated income year (the csv fixture carries two
+	// years — 2017 and 2018 — since the v0.7.x dev-train adoption).
 	postAcct(t, srv, "all", xml)
 	_, _, inc := getSeries(t, srv, "/api/series/income")
-	if len(inc) != 2 {
-		t.Errorf("income points %d, want 2018+flex year", len(inc))
+	if len(inc) != 3 {
+		t.Errorf("income points %d, want 2017+2018+flex year", len(inc))
 	}
 	// The account's own space wins for its charts: job 4's auto-detected
 	// U88611452 rows are used, never the consolidated 'all'.
