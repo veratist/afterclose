@@ -38,7 +38,7 @@ function span(r) {
 		return [(r.period_from ?? '').slice(0, 7), (r.period_to ?? r.period_from ?? '').slice(0, 7)];
 	if (typeof r.from === 'string' && /^\d{4}-\d{2}/.test(r.from))
 		return [r.from.slice(0, 7), (r.to ?? r.from).slice(0, 7)];
-	for (const k of ['month', 'pay_month', 'date', 'period_end', 'as_of'])
+	for (const k of ['month', 'pay_month', 'date', 'period_end', 'as_of', 'start'])
 		if (typeof r[k] === 'string' && /^\d{4}-\d{2}/.test(r[k]))
 			return [r[k].slice(0, 7), r[k].slice(0, 7)];
 	if (/^\d{4}$/.test(String(r.year ?? ''))) return [r.year + '-01', r.year + '-12'];
