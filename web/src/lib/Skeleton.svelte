@@ -22,6 +22,11 @@
 			['FX exposure', 'rows'],
 			['Symbol P&L', 'rows', 'span']
 		],
+		instruments: [
+			['Instruments in this book', 'big', 'lead span'],
+			['Instrument ledger', 'rows'],
+			['Period P&L', 'rows', 'span']
+		],
 		perf: [
 			['Chain', 'tiles', 'lead'],
 			['Money-weighted', 'tiles'],

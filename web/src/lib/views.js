@@ -3,6 +3,7 @@
 export const views = [
 	{ v: 'home', tab: 'summary', href: '/view/summary', full: 'Summary', short: '' },
 	{ v: 'positions', tab: 'holdings', href: '/view/holdings', full: 'Holdings', short: '' },
+	{ v: 'instruments', tab: 'instruments', href: '/view/instruments', full: 'Instruments', short: '' },
 	{ v: 'perf', tab: 'perf', href: '/view/perf', full: 'Performance', short: 'Perf' },
 	{ v: 'income', tab: 'income', href: '/view/income', full: 'Income & cash', short: 'Income' },
 	{ v: 'cost', tab: 'costs', href: '/view/costs', full: 'Costs & financing', short: 'Costs' },

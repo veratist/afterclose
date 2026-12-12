@@ -128,6 +128,7 @@ a{ color:var(--accent); }
    slab text, where the raw hues would be too light. */
 [data-v="home"]{ --hue:#5289F4; }
 [data-v="positions"]{ --hue:#52F4C3; }
+[data-v="instruments"]{ --hue:#A852F4; }
 [data-v="perf"]{ --hue:#52D9F4; }
 [data-v="income"]{ --hue:#B0F452; }
 [data-v="cost"]{ --hue:#52F452; }
@@ -136,6 +137,7 @@ a{ color:var(--accent); }
 [data-v="data"]{ --hue:#F452C3; }
 html[data-theme="light"] [data-v="home"]{ --ink:#2D426B; }
 html[data-theme="light"] [data-v="positions"]{ --ink:#2D6C58; }
+html[data-theme="light"] [data-v="instruments"]{ --ink:#4F2C6B; }
 html[data-theme="light"] [data-v="perf"]{ --ink:#2D626B; }
 html[data-theme="light"] [data-v="income"]{ --ink:#526C2A; }
 html[data-theme="light"] [data-v="cost"]{ --ink:#2D6C2A; }
