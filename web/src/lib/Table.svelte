@@ -52,11 +52,73 @@
 		sort.k ? [...all].sort((p, q) => cmp(p?.[sort.k], q?.[sort.k], sort.dir)) : all
 	);
 
+	// Filter row (D6/D7): one input per column — never for account/members
+	// (masked keys must not probe id existence). q paints the input at once;
+	// qApplied runs the predicate 200ms later. Predicate law: AND across
+	// columns; needle case-folded + comma-stripped, matched against the
+	// cell() text OR the raw value text.
+	let q = $state({});
+	let qApplied = $state({});
+	let showF = $state(false);
+	let timer = 0;
+	function setq(k, v) {
+		q[k] = v;
+		clearTimeout(timer);
+		timer = setTimeout(() => (qApplied = { ...q }), 200);
+	}
+	const fold = (s) => String(s).toLowerCase().replaceAll(',', '');
+	let qMark = $derived(Object.fromEntries(Object.entries(qApplied).filter(([, v]) => v).map(([k, v]) => [k, fold(v)])));
+	let hasQ = $derived(Object.keys(qMark).length > 0);
+	const NOMASK = new Set(['account', 'members']);
+	let filtered = $derived.by(() => {
+		if (!hasQ) return sorted;
+		return sorted.filter((r) =>
+			Object.entries(qMark).every(([k, needle]) => {
+				const raw = r?.[k];
+				if (fold(cell(raw, k)).includes(needle)) return true;
+				const t = raw == null ? '' : Array.isArray(raw) ? raw.join(', ') : String(raw);
+				return fold(t).includes(needle);
+			})
+		);
+	});
+	// A changed filter walks the list back to the top.
+	$effect(() => {
+		void Object.keys(qMark).join();
+		top = 0;
+		if (box) box.scrollTop = 0;
+	});
+
+	// Highlight: mark case-folded, comma-stripped needle spans inside the
+	// DISPLAYED text; escaped first, marked second.
+	const esc = (s) => s.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
+	function hlText(t, needle) {
+		const idx = [];
+		for (let j = 0; j < t.length; j++) if (t[j] !== ',') idx.push(j);
+		const fs = idx.map((j) => t[j].toLowerCase()).join('');
+		const mark = new Array(t.length).fill(false);
+		for (let at = needle ? fs.indexOf(needle) : -1; at >= 0; at = fs.indexOf(needle, at + needle.length))
+			for (let u = at; u < at + needle.length; u++) mark[idx[u]] = true;
+		let html = '', prev = 0, open = -1;
+		for (let j = 0; j < t.length; j++) {
+			if (!mark[j]) continue;
+			if (open < 0) {
+				html += esc(t.slice(prev, j));
+				open = j;
+			}
+			while (j + 1 < t.length && mark[j + 1]) j++;
+			html += '<mark class="hl">' + esc(t.slice(open, j + 1)) + '</mark>';
+			prev = j + 1;
+			open = -1;
+		}
+		return html + esc(t.slice(prev));
+	}
+	const cellHtml = (c, v) => (qMark[c.k] ? hlText(cell(v, c.k), qMark[c.k]) : esc(cell(v, c.k)));
+
 	let start = $derived(rowH ? Math.max(0, Math.floor(top / rowH) - OVERSCAN) : 0);
 	let count = $derived((rowH ? Math.ceil(boxH / rowH) : 40) + 2 * OVERSCAN);
-	let shown = $derived(sorted.slice(start, start + count));
+	let shown = $derived(filtered.slice(start, start + count));
 	let padTop = $derived(start * rowH);
-	let padBottom = $derived(Math.max(0, all.length - start - shown.length) * rowH);
+	let padBottom = $derived(Math.max(0, filtered.length - start - shown.length) * rowH);
 
 	// The bar scale is the WHOLE table's max, not the window's, so bars
 	// keep their honest share while the body scrolls.
@@ -82,6 +144,9 @@
 			hscroll = box.scrollWidth > box.clientWidth + 1;
 			boxH = box.clientHeight;
 			rowH = measure() || rowH;
+			// the filter row is sticky under the title row — it needs that row's height
+			const hr = box.querySelector('thead tr:not(.frow)');
+			if (hr) box.style.setProperty('--thead-h', hr.getBoundingClientRect().height + 'px');
 		};
 		check();
 		const ro = new ResizeObserver(check);
@@ -125,6 +190,22 @@
 						</th>
 					{/each}
 				</tr>
+				{#if showF || hasQ}
+					<tr class="frow">
+						{#each columns as c}
+							<th>
+								{#if !NOMASK.has(c.k)}
+									<input
+										type="text"
+										aria-label={`Filter by ${c.label ?? label(c.k)}`}
+										value={q[c.k] ?? ''}
+										oninput={(e) => setq(c.k, e.target.value)}
+									/>
+								{/if}
+							</th>
+						{/each}
+					</tr>
+				{/if}
 			</thead>
 			<tbody>
 				{#if padTop > 0}
@@ -146,7 +227,7 @@
 									><span
 											class="dvfill {v < 0 ? 'neg' : 'pos'}"
 											style="width:{maxes[c.k] ? (50 * Math.abs(v)) / maxes[c.k] : 0}%"></span></span
-									><span>{cell(v, c.k)}</span>
+									><span>{@html cellHtml(c, v)}</span>
 								{:else if c.sign}
 									{@const v = num(row[c.k])}
 									<!-- mark follows the DISPLAYED number: -0.001 prints 0.00 and gets no mark -->
@@ -155,9 +236,9 @@
 											class="sg {v < 0 ? 'bad' : 'ok'}"
 										>{v < 0 ? '▼' : '▲'}</span>
 									{/if}
-									{d}
+									{@html cellHtml(c, row[c.k])}
 								{:else}
-									{cell(row[c.k], c.k)}
+									{@html cellHtml(c, row[c.k])}
 								{/if}
 							</td>
 						{/each}
@@ -179,6 +260,11 @@
 		</table>
 	</div>
 	<div class="rowbar">
-		<span class="sub">{all.length} row{all.length === 1 ? '' : 's'}</span>
+		<button class="ctl" aria-pressed={showF} onclick={() => (showF = !showF)}>filter</button>
+		<span class="sub"
+			>{hasQ
+				? `${filtered.length} of ${all.length} row${all.length === 1 ? '' : 's'} matched`
+				: `${all.length} row${all.length === 1 ? '' : 's'}`}</span
+		>
 	</div>
 {/if}

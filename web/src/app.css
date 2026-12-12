@@ -334,6 +334,14 @@ tfoot td{ border-top:2px solid var(--carve); border-bottom:none; font-weight:600
 .sortbtn .car{ font-size:.75em; opacity:0; margin-left:3px; }
 .sortbtn:hover .car{ opacity:.45; }
 .sortbtn.on .car{ opacity:1; }
+/* Filter row (Table.svelte): the second sticky header row; --thead-h is the
+   measured title-row height (set by the component). Inputs ride the field
+   well, shrunk to row density. */
+.tbody thead tr.frow th{ position:sticky; top:var(--thead-h,24px); z-index:2;
+                background-color:var(--pane); box-shadow:inset 0 -1px 0 var(--carve); padding-bottom:0; }
+.frow input{ width:100%; min-width:0; height:27px; font-size:.8rem; padding:0 7px; }
+mark.hl{ background:color-mix(in srgb, var(--hue) 30%, transparent); color:inherit; border-radius:2px; padding:0 1px; }
+.ctl[aria-pressed='true']{ background-color:var(--inset); box-shadow:none; }
 .tbody thead th{ position:sticky; top:0; z-index:2; background-color:var(--pane);
                  box-shadow:inset 0 -1px 0 var(--carve); }
 .tbody th:first-child, .tbody td:first-child{ position:sticky; left:0; z-index:3;
