@@ -39,9 +39,18 @@ func New(st *store.Store) http.Handler {
 	})
 	// The account's merged report (store/overlay.go): fragments in the
 	// same shapes as /api/jobs/{id}/view, plus per-target provenance.
+	// Default is the LIGHT variant (rowsLaw lists stripped + rows_count);
+	// ?full=1 (Instruments tab) ships the complete lists.
 	m.HandleFunc("GET /api/accounts/{id}/report", func(w http.ResponseWriter, r *http.Request) {
 		acct := r.PathValue("id")
-		targets, sources, err := st.OverlayReport(acct)
+		var targets map[string]json.RawMessage
+		var sources map[string]store.OverlaySource
+		var err error
+		if r.URL.Query().Get("full") == "1" {
+			targets, sources, err = st.OverlayReport(acct)
+		} else {
+			targets, sources, err = st.LightOverlayReport(acct)
+		}
 		if err != nil {
 			http.Error(w, err.Error(), 500)
 			return

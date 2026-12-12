@@ -207,7 +207,8 @@
 		...riskNames.map((n) => ({ k: n, label: n }))
 	];
 	const holdingsRecs = $derived(t('holdings').records ?? []);
-	const holdingsAsOf = $derived(holdingsRecs[0]?.as_of ?? '');
+	// Light payload: records are stripped server-side, as_of rides along.
+	const holdingsAsOf = $derived(t('holdings').as_of ?? holdingsRecs[0]?.as_of ?? '');
 	const concByDim = $derived.by(() => {
 		const out = [];
 		for (const r of t('concentration').records ?? []) {
@@ -480,6 +481,7 @@
 			{#if wsub('symbol-pnl')}<div class="sub">{wsub('symbol-pnl')}</div>{/if}
 			<Table
 				cap
+				count={t('symbol-pnl').rows_count}
 				rows={t('symbol-pnl').symbols ?? []}
 				fetchRows={srv ? fetchFor('symbol-pnl', seriesAccount) : null}
 			/>
@@ -542,6 +544,7 @@
 			>
 				<Table
 					rows={holdingsRecs}
+					count={t('holdings').rows_count}
 					fetchRows={srv ? fetchFor('holdings', seriesAccount) : null}
 					cols={[
 						{ k: 'symbol', label: 'Symbol', right: false },
@@ -579,6 +582,7 @@
 			<Panel title="Windows" klass="span" notes={notes('window-performance')}>
 				<Table
 					rows={windowsRecs}
+					count={t('window-performance').rows_count}
 					fetchRows={srv ? fetchFor('window-performance', seriesAccount) : null}
 					cols={[
 						{ k: 'dimension', label: 'Dimension', right: false },
@@ -617,6 +621,7 @@
 			<Panel title="Contribution by symbol" klass="span" notes={notes('contribution')}>
 				<Table
 					rows={contribRecs}
+					count={t('contribution').rows_count}
 					fetchRows={srv ? fetchFor('contribution', seriesAccount, contribMap) : null}
 					cols={[
 						{ k: 'symbol', label: 'Symbol', right: false },
@@ -634,6 +639,7 @@
 			<Panel title="Trade summary" klass="span" notes={notes('trade-summary')}>
 				<Table
 					rows={tradeRows}
+					count={t('trade-summary').rows_count}
 					fetchRows={srv ? fetchFor('trade-summary', seriesAccount, tradeMap) : null}
 					cols={[
 						{ k: 'symbol', label: 'Symbol', right: false },

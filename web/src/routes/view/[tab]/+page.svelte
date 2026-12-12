@@ -25,15 +25,18 @@
 	$effect(() => {
 		backfill.gen; // a completed background re-parse swaps the overlay
 		const sel = account.sel;
+		const tab = cur.tab;
 		err = '';
+		// Only the Instruments tab needs the full lists (ledgers); every
+		// other tab drives heavy cards from /rows and takes the light one.
 		rep = null;
-		areport(sel)
+		areport(sel, { full: tab === 'instruments' })
 			.then((r) => {
-				if (account.sel === sel) rep = r;
+				if (account.sel === sel && cur.tab === tab) rep = r;
 			})
 			.catch((e) => {
 				console.error(e);
-				if (account.sel === sel) {
+				if (account.sel === sel && cur.tab === tab) {
 					rep = { targets: {}, sources: {} }; // honest empty
 					err = say(e);
 				}
