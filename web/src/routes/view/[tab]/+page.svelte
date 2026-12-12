@@ -9,7 +9,7 @@
 	import Title from '$lib/Title.svelte';
 	import { account } from '$lib/account.svelte.js';
 	import { backfill } from '$lib/backfill.svelte.js';
-	import { identityOf, symbolsOf } from '$lib/instruments.js';
+	import { vocabOf } from '$lib/instruments.js';
 	import { monthsOf, hasDaily, windowOf } from '$lib/period.js';
 	import { viewOf } from '$lib/views.js';
 
@@ -80,9 +80,7 @@
 		else q.delete('syms');
 		goto(`/view/${cur.tab}?${q}`, { replaceState: true, keepFocus: true, invalidateAll: false });
 	}
-	let pickItems = $derived(
-		symbolsOf(targets, w).map((s) => ({ sym: s, ...identityOf(targets, s) }))
-	);
+	let pickItems = $derived(vocabOf(targets, w));
 </script>
 
 <Title v={cur.v} label={cur.full}>

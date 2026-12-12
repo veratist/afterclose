@@ -5,13 +5,13 @@
 	// window/pick state.
 	import Panel from './Panel.svelte';
 	import Table from './Table.svelte';
-	import { symbolsOf, identityOf } from './instruments.js';
+	import { vocabOf } from './instruments.js';
 	import { per } from './period.js';
 
 	let { syms = '', frag = {}, w = null, setsyms = null } = $props();
 	const t = (n) => frag?.[n] ?? {};
 
-	const vocab = $derived(symbolsOf(frag, w));
+	const vocab = $derived(vocabOf(frag, w));
 	const picked = $derived(syms.split(',').filter(Boolean));
 
 	// Newest holdings record per symbol in the window: the vocab table's
@@ -25,18 +25,17 @@
 		return m;
 	});
 	const asOf = $derived(
-		vocab.map((s) => String(holdBy.get(s)?.as_of ?? '')).sort().pop() || ''
+		vocab.map((v) => String(holdBy.get(v.sym)?.as_of ?? '')).sort().pop() || ''
 	);
 	const rows = $derived(
-		vocab.map((s) => {
-			const id = identityOf(frag, s);
-			const h = holdBy.get(s) ?? {};
+		vocab.map((v) => {
+			const h = holdBy.get(v.sym) ?? {};
 			return {
-				symbol: s,
-				description: id.description,
-				instrument: id.instrument,
-				sector: id.sector,
-				currency: id.currency,
+				symbol: v.sym,
+				description: v.description,
+				instrument: v.instrument,
+				sector: v.sector,
+				currency: v.currency,
 				market_value: h.market_value ?? null,
 				unrealized_pnl: h.unrealized_pnl ?? null
 			};
