@@ -9,9 +9,12 @@
 	// sign:true prefixes ▲/▼ tinted ok/bad; the number's ink stays text-1.
 	// cap:true tightens the scroll box for tall ledger-class cards.
 	// foot: optional totals row (values aligned to cols), pinned to the box bottom.
-	// The row cap (max) and the box height cap are both opt-in liftable
-	// ("Show all") — the page never pans sideways without them.
-	let { rows = [], cols = null, max = 40, cap = false, foot = null } = $props();
+	// The body virtualizes: spacer rows carry the full scroll height and
+	// only the visible slice (+overscan) mounts, so a thousands-row book
+	// costs one page of DOM. Cells are nowrap with fixed padding, so one
+	// measured row height holds the list (re-measured on scroll and
+	// resize: webfont and data-scale changes self-correct).
+	let { rows = [], cols = null, cap = false, foot = null } = $props();
 
 	let columns = $derived(
 		cols ??
@@ -19,12 +22,24 @@
 				? Object.keys(rows[0]).map((k) => ({ k, label: label(k) }))
 				: [])
 	);
-	let showAll = $state(false);
-	let shown = $derived(Array.isArray(rows) ? (showAll ? rows : rows.slice(0, max)) : []);
+
+	const OVERSCAN = 10;
+	let rowH = $state(0);
+	let boxH = $state(0);
+	let top = $state(0);
+	let all = $derived(Array.isArray(rows) ? rows : []);
+	let start = $derived(rowH ? Math.max(0, Math.floor(top / rowH) - OVERSCAN) : 0);
+	let count = $derived((rowH ? Math.ceil(boxH / rowH) : 40) + 2 * OVERSCAN);
+	let shown = $derived(all.slice(start, start + count));
+	let padTop = $derived(start * rowH);
+	let padBottom = $derived(Math.max(0, all.length - start - shown.length) * rowH);
+
+	// The bar scale is the WHOLE table's max, not the window's, so bars
+	// keep their honest share while the body scrolls.
 	let maxes = $derived.by(() => {
 		const m = {};
 		for (const c of columns)
-			if (c.bar) m[c.k] = Math.max(0, ...shown.map((r) => Math.abs(Number(r[c.k]) || 0)));
+			if (c.bar) m[c.k] = Math.max(0, ...all.map((r) => Math.abs(Number(r[c.k]) || 0)));
 		return m;
 	});
 
@@ -32,23 +47,41 @@
 	// something scrolling under it.
 	let box = $state(null);
 	let hscroll = $state(false);
+	const measure = () => {
+		if (!box) return 0;
+		const r = box.querySelector('tr[data-r]');
+		return r ? r.getBoundingClientRect().height : 0;
+	};
 	$effect(() => {
 		if (!box) return;
-		const check = () => (hscroll = box.scrollWidth > box.clientWidth + 1);
+		const check = () => {
+			hscroll = box.scrollWidth > box.clientWidth + 1;
+			boxH = box.clientHeight;
+			rowH = measure() || rowH;
+		};
 		check();
 		const ro = new ResizeObserver(check);
 		ro.observe(box);
 		return () => ro.disconnect();
 	});
 
+	// Direct state writes: e.currentTarget is null inside a rAF callback,
+	// and Svelte already batches state updates.
+	function onscroll(e) {
+		const b = e.currentTarget;
+		top = b.scrollTop;
+		boxH = b.clientHeight;
+		rowH = measure() || rowH;
+	}
+
 	const cls = (c) => (c.right === false ? '' : 'r');
 	const num = (v) => Number(v) || 0;
 </script>
 
-{#if !shown.length}
+{#if !all.length}
 	<div class="sub">no data in this statement set</div>
 {:else}
-	<div class="tbody{cap ? ' cap' : ''}{showAll ? ' all' : ''}{hscroll ? ' x' : ''}" bind:this={box}>
+	<div class="tbody{cap ? ' cap' : ''}{hscroll ? ' x' : ''}" bind:this={box} onscroll={onscroll}>
 		<table>
 			<thead>
 				<tr>
@@ -58,8 +91,13 @@
 				</tr>
 			</thead>
 			<tbody>
-				{#each shown as row}
-					<tr>
+				{#if padTop > 0}
+					<tr class="vsp" aria-hidden="true" style="height:{padTop}px">
+						<td colspan={columns.length}></td>
+					</tr>
+				{/if}
+				{#each shown as row, i (start + i)}
+					<tr data-r>
 						{#each columns as c}
 							<td class={cls(c)}>
 								{#if c.bar}
@@ -89,6 +127,11 @@
 						{/each}
 					</tr>
 				{/each}
+				{#if padBottom > 0}
+					<tr class="vsp" aria-hidden="true" style="height:{padBottom}px">
+						<td colspan={columns.length}></td>
+					</tr>
+				{/if}
 			</tbody>
 			{#if foot}
 				<tfoot>
@@ -100,15 +143,6 @@
 		</table>
 	</div>
 	<div class="rowbar">
-		<span class="sub"
-			>{rows.length} row{rows.length === 1 ? '' : 's'}{!showAll && rows.length > max
-				? ` · first ${max}`
-				: ''}</span
-		>
-		{#if rows.length > max}
-			<button class="ctl" onclick={() => (showAll = !showAll)}>
-				{showAll ? `cap at ${max}` : 'show all'}
-			</button>
-		{/if}
+		<span class="sub">{all.length} row{all.length === 1 ? '' : 's'}</span>
 	</div>
 {/if}

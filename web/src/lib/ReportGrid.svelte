@@ -421,7 +421,6 @@
 				{ k: 'fallback', label: 'Fallback' },
 				{ k: 'source', label: 'Source', right: false }
 			]}
-			max={13}
 		/>
 	</Panel>
 {:else if tab === 'holdings'}
@@ -461,7 +460,7 @@
 			{#if svgHold}<div bind:clientWidth={cwHold}>{@html svgHold}</div>{/if}
 		</Panel>
 		<Panel title="Cash books">
-			<Table rows={cashRows()} max={13} />
+			<Table rows={cashRows()} />
 		</Panel>
 		<Panel title="Leverage" notes={notes('leverage', [], ['no margin requirement'])}>
 			{@const lev = last(per(t('leverage').snapshots ?? [], w))}
@@ -473,11 +472,11 @@
 		</Panel>
 		<Panel title="FX exposure" notes={notes('fx-exposure')}>
 			{#if svgCcy}<div bind:clientWidth={cwCcy}>{@html svgCcy}</div>{/if}
-			<Table rows={per(t('fx-exposure').months ?? [], w)} max={13} />
+			<Table rows={per(t('fx-exposure').months ?? [], w)} />
 		</Panel>
 		<Panel title="Symbol P&L" klass="span" notes={notes('symbol-pnl')}>
 			{#if wsub('symbol-pnl')}<div class="sub">{wsub('symbol-pnl')}</div>{/if}
-			<Table cap rows={t('symbol-pnl').symbols ?? []} max={25} />
+			<Table cap rows={t('symbol-pnl').symbols ?? []} />
 		</Panel>
 	</div>
 {:else if tab === 'perf'}
@@ -537,7 +536,6 @@
 			>
 				<Table
 					rows={holdingsRecs}
-					max={8}
 					cols={[
 						{ k: 'symbol', label: 'Symbol', right: false },
 						{ k: 'description', label: 'Description', right: false },
@@ -574,7 +572,6 @@
 			<Panel title="Windows" klass="span" notes={notes('window-performance')}>
 				<Table
 					rows={windowsRecs}
-					max={8}
 					cols={[
 						{ k: 'dimension', label: 'Dimension', right: false },
 						{ k: 'name', label: 'Name', right: false },
@@ -612,7 +609,6 @@
 			<Panel title="Contribution by symbol" klass="span" notes={notes('contribution')}>
 				<Table
 					rows={contribRecs}
-					max={8}
 					cols={[
 						{ k: 'symbol', label: 'Symbol', right: false },
 						{ k: 'description', label: 'Description', right: false },
@@ -629,7 +625,6 @@
 			<Panel title="Trade summary" klass="span" notes={notes('trade-summary')}>
 				<Table
 					rows={tradeRows}
-					max={8}
 					cols={[
 						{ k: 'symbol', label: 'Symbol', right: false },
 						{ k: 'description', label: 'Description', right: false },
@@ -707,7 +702,6 @@
 				{ k: 'peak_date' },
 				{ k: 'trough_date' }
 			]}
-			max={13}
 		/>
 	</Panel>
 	<Panel title="Tail risk" klass="span" notes={notes('tail-risk', [], ['files skipped', 'same-date points'])}>
@@ -731,7 +725,6 @@
 				{ k: 'var_amount' },
 				{ k: 'cvar_amount' }
 			]}
-			max={13}
 		/>
 	</Panel>
 	<Panel title="Economics" klass="span" notes={notes('economics')}>
@@ -765,7 +758,7 @@
 		<Panel title="Dividends" lead notes={notes('dividends', [], ['Gross Rate'])}>
 			<div class="big">{dv.trailing_12m?.net != null ? '$' + money(dv.trailing_12m.net) : 'n/a'}</div>
 			<div class="sub">trailing {dv.trailing_12m?.months ?? 0} months net</div>
-			<Table rows={per(dv.net_by_pay_month ?? [], w)} max={14} />
+			<Table rows={per(dv.net_by_pay_month ?? [], w)} />
 		</Panel>
 		<Panel title="Dividend symbols" notes={notes('dividends', ['Gross Rate'])}>
 			{#if wsub('dividends')}<div class="sub">{wsub('dividends')}</div>{/if}
@@ -820,8 +813,8 @@
 	<div class="grid g2">
 		<Panel title="Wash sales" lead notes={notes('wash-sales', [], ['duplicate fills dropped'])}>
 			{#if svgWash}<div bind:clientWidth={cwWash}>{@html svgWash}</div>{/if}
-			<!-- row cap tuned so the card matches its Basis-reconciliation row-mate (owner rule: no dead half-cards) -->
-			<Table rows={t('wash-sales').symbols ?? []} max={18} />
+			<!-- card height rides the shared box cap; the ledger scrolls virtually (owner rule: no dead half-cards) -->
+			<Table rows={t('wash-sales').symbols ?? []} />
 		</Panel>
 		<Panel title="Basis reconciliation" notes={notes('basis-recon')}>
 			{#if wsub('basis-recon')}<div class="sub">{wsub('basis-recon')}</div>{/if}
@@ -850,12 +843,12 @@
 			</div>
 		</Panel>
 		<Panel title="Flow timing" notes={notes('flow-timing')}>
-			<Table rows={per(t('flow-timing').events ?? [], w)} max={13} />
+			<Table rows={per(t('flow-timing').events ?? [], w)} />
 		</Panel>
 		<Panel title="Fills by hour" klass="span" notes={notes('trades', [], ['holds are FIFO', 'censored closes', 'left-censored', 'open rows', 'close rows', 'duplicate fills', 'rows with unparsable'])}>
 			{#if wsub('trades')}<div class="sub">{wsub('trades')}</div>{/if}
 			{#if svgHour}<div bind:clientWidth={cwHour}>{@html svgHour}</div>{/if}
-			<Table cap rows={tr.hours ?? []} max={30} />
+			<Table cap rows={tr.hours ?? []} />
 		</Panel>
 		<Panel title="Futures roll cost" klass="span" notes={notes('roll-yield')}>
 			<Table rows={t('roll-yield').rolls ?? []} />

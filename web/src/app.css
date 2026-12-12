@@ -322,8 +322,10 @@ tfoot td{ border-top:2px solid var(--carve); border-bottom:none; font-weight:600
    scroll under it (.x, measured in Table). */
 .tbody{ overflow:auto; max-height:calc(100dvh - 240px); }
 .tbody.cap{ max-height:52vh; }
-.tbody.all{ max-height:none; }
 .tbody td, .tbody th{ white-space:nowrap; }
+/* Virtual scroll spacers (Table.svelte): exact px height holders — zero
+   padding/border/line-height so the declared height is the real height. */
+.tbody tr.vsp td{ padding:0; border:0; height:0; line-height:0; }
 .tbody thead th{ position:sticky; top:0; z-index:2; background-color:var(--pane);
                  box-shadow:inset 0 -1px 0 var(--carve); }
 .tbody th:first-child, .tbody td:first-child{ position:sticky; left:0; z-index:3;
