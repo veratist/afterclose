@@ -14,8 +14,8 @@ Related docs: [dev-database.md](dev-database.md) (schema + mock rows),
 | Package | Files | Responsibility |
 |---|---|---|
 | `cmd/tapehouse` | `main.go` | CLI (`serve`, `version`); boot order; embedded static file server with SPA fallback |
-| `server/` | `server.go` `zip.go` `series.go` `flex.go` | HTTP routes, import handler, zip unpack, error bodies (always JSON `{"err":…}`) |
-| `store/` | `store.go` `series.go` `overlay.go` `flex.go` | SQLite migrations, the import transaction, all queries, series snapshots, the per-account overlay merge, Flex config/ledger rows |
+| `server/` | `server.go` `rows.go` `zip.go` `series.go` `flex.go` | HTTP routes, rows endpoints, import handler, zip unpack, error bodies (always JSON `{"err":…}`) |
+| `store/` | `store.go` `series.go` `rows.go` `overlay.go` `flex.go` | SQLite migrations, the import transaction, all queries, series snapshots, the rows page helper, the per-account overlay merge, Flex config/ledger rows |
 | `parse/` | `parse.go` | the ONLY statementkit caller: one session → per-target JSON + meta |
 | `pull/` | `flex.go` | IB Flex Web Service engine: fetch-only, spool, dedup, hand-off to `store.Import` |
 | `web/` | `web.go` | `//go:embed all:frontend_dist` |
@@ -153,6 +153,16 @@ contributing report (exact decimals intact); `OverlayReport` re-emits
 each list in period order, re-wraps the fragment's scalar companions, and
 names the contributing job/window per target (`sources`).
 
+The account report ships in two variants (`store/rows.go` `rowsLaw`
+names the heavy list targets): `LightOverlayReport` — the `/report`
+DEFAULT — answers each heavy list as `[]` plus a `"rows_count"` sibling
+(and, for `holdings`, the newest stripped record's `as_of` as a scalar,
+which the card title reads); `OverlayReport` (`?full=1`, the Instruments
+tab) ships the complete lists. The strip is READ-PATH only: the overlay
+table keeps every row, and the paged `…/rows/{target}` endpoints read
+the table, never the fragment. Non-heavy fragments are byte-identical
+between variants (`TestLightOverlayReport`).
+
 ### Rebuild paths
 
 `reports` and `series` are caches over `files.blob`:
@@ -205,7 +215,9 @@ All bodies JSON; errors are `{"err": msg}`. Routes registered in
 | `GET /api/backfill` | `Backfill()` | re-parse progress `{running,total,done,failed,version}` |
 | `GET /api/jobs` | `Jobs("")` | newest first; Format/Accounts/Source derived |
 | `GET /api/accounts/{id}/jobs` | `Jobs(id)` | |
-| `GET /api/accounts/{id}/report` | `OverlayReport` | merged fragments `{targets, sources}`; fragments share the `/api/jobs/{id}/view` shape |
+| `GET /api/accounts/{id}/report` | `LightOverlayReport` / `OverlayReport` | merged fragments `{targets, sources}`; fragments share the `/api/jobs/{id}/view` shape; default LIGHT (`rowsLaw` lists empty + `rows_count`), `?full=1` complete |
+| `GET /api/accounts/{id}/rows/{target}` | `Rows` | one paged window of a heavy list: collect → period window → text filter → sort → slice; reply `{<list>, total, matched}` with rows as raw stored bytes; params `q,qcol,sort,dir,from,to,offset,limit` (limit ≤250, sort/filter on one column, ties keep document order) |
+| `GET /api/jobs/{id}/rows/{target}` | `Rows` | same window over one job's stored report |
 | `POST /api/import` | `Import` per group | multipart `files[]` + `targets`/`tickers` (comma-joined) + `account` (`""`/`auto` = one job per detected account, `all` = one consolidated session); reply always `{"jobs":[…]}`; 422 if any job errored |
 | `GET /api/jobs/{id}` | `Jobs`+`Files`+`Periods` | `{job, files, periods}` |
 | `GET /api/jobs/{id}/report/{target}` | `Report` | stored bytes, verbatim |

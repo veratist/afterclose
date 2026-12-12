@@ -274,6 +274,9 @@ from `reports` with text plus SQL, never through the parser;
   that swaps its reports; `DeleteJob` recomputes every touched space
   (older contributors revive); serve start sweeps rows whose job
   vanished.
+- The light report's list strip (`LightOverlayReport`) is a READ-PATH
+  transform only — the overlay table itself is untouched by it, so the
+  `/rows` endpoint and the full variant both still see every record.
 
 | account | target | mkey (parts joined by 0x1f) | source_job | rec (truncated) |
 |---|---|---|---|---|

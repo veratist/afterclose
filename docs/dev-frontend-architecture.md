@@ -108,7 +108,7 @@ across N pages" reasoning.
 |---|---|
 | `Panel.svelte` | the card: `.panel` with title/src head and `notes` (statementkit's own provenance lines, rendered once per tab by `ReportGrid`'s pick/drop filter) |
 | `Title.svelte` | page caption (`.top h1`, icon in the section hue) + `.tools` slot + theme/scale `Controls` |
-| `Table.svelte` | report table: `label()` headers, diverging `bar` columns, `sign` marks, `foot` totals, `.tbody` scroll box, "show all" rowbar |
+| `Table.svelte` | the report table, two modes: LOCAL (`rows` prop — filter/sort/windowed render in the browser) and SERVER (`fetchRows` fn — the `/rows` endpoint filters, sorts and pages; skeleton `<tr>`s hold the window while pages land). Virtualization both modes: measured fixed row height + spacer `<tr>`s, so one `.tbody` box never mounts more than ~a page of DOM. Click-to-sort headers (money columns read desc first, same column toggles), a toggleable per-column filter row (`<mark>` highlight; account/members columns get no input under privacy), and a rowbar (filter toggle + `M of N rows matched` counts) |
 | `fmt.js` | `money/pct/cell/human/groupLit`, the `NAMES` human-header dict behind `label()` (every rendered field key needs a NAMES entry), `CHECKS`/`checkSentence` |
 | `views.js` | the nine rail destinations: hue key `v`, tab key, href |
 | `laws.js` | `packLeads()`: measures lead cards and figure grids, writes inline `grid-template-columns` (the packing law cannot live in CSS) |
@@ -118,6 +118,7 @@ across N pages" reasoning.
 | `Instruments.svelte` | the instruments tab: the symbol vocabulary (`vocabOf`) as chips + ledger; a pick re-slices the SAME fragments per symbol — sums only over additive rows, non-additive values print nothing; absent family prints the book rows; history lines from `/api/series/{holdings,weights}` per `dim` |
 | `SymbolPicker.svelte` | the checklist popover in `Title .tools` (instrument-type groups, click-away); lifts the pick to the page |
 | `instruments.js` | `vocabOf(frag, w)`: the picked-period symbol vocabulary from the dated/symbol lists (currency `Cash` identities excluded, D9); `identityIndex`: description/instrument/sector with holdings > contribution > trade-summary precedence |
+| `rows.js` | the client twin of `store/rows.go` `rowsLaw`: `ROWS_LAW` (list key + nested-path map, e.g. `bought_proceeds → bought.proceeds_base`) and `fetchFor(target, acct, map)`, which builds `Table`'s `fetchRows` prop over `api.rows()` |
 | `Settings.svelte` | analysis knobs (rf/alpha/horizon/tickers/account) persisted to localStorage, applied silently to every import |
 | `Consolidated.svelte` | the `consolidated` account ruling (`GET/POST /api/settings`) |
 | `FlexSettings.svelte` | Flex report setups CRUD + pull-now; self-refreshes only while a pull is in flight |
@@ -131,8 +132,11 @@ across N pages" reasoning.
   `r.text()` fallback so a non-JSON error body still surfaces), `say(e)`
   (one human sentence per known failure), `importFiles` (multipart
   `files[]`). Two report caches, both module-global: `jview(id)` holds
-  each job's `{job, view}` (immutable per import), `areport(acct)` holds
-  the account's overlay promise. Every mutation busts them:
+  each job's `{job, view}` (immutable per import), `areport(acct, {full})`
+  holds the account's overlay promise — LIGHT variant under `${acct}|0`
+  (default tabs), FULL under `${acct}|1` (Instruments tab). `rows(acct,
+  target, p)` fetches one page from the `/rows` endpoint (reply
+  `{list, total, matched}`). Every mutation busts them:
   `dropReport(id)` on delete, `dropReportAll()` after an import (any
   import can move any overlay), `clearReports()` when a backfill swaps
   report generations.
@@ -164,6 +168,13 @@ so the rail deep-links) from a fragment dict. Rules that shape them:
   underneath).
 - Tables read the fragment slices; `period.js` filters dated rows to the
   `?period=` window (`per()`); undated rows stay.
+- On `/view/` pages the five heavy lists (trade-summary, contribution,
+  window-performance, holdings, symbol-pnl) are SERVER tables: the light
+  report already stripped them (it carries `rows_count`, which seeds the
+  rowbar), and pages, filters and sorts go to `/rows` — one column per
+  request, pages keyed by `offset|pageSize`, a gen counter dropping
+  responses superseded by a newer sort/filter. `/jobs/[id]` (strict)
+  keeps every card local: a job's own view payload ships full lists.
 - The `instruments` tab is a RE-SLICE, never consumer math: the same
   fragments plus the `holdings`/`weights` series (per-`dim`). The pick
   rides `?syms=` (rewritten with `replaceState`) and persists to

@@ -1,6 +1,6 @@
 {
  "schemaVersion": 2,
- "generatedAt": "2026-12-12T17:02:39Z",
+ "generatedAt": "2026-12-12T12:56:31Z",
  "title": "Design System: Tapehouse",
  "extensions": {
   "colorMeta": {
@@ -480,6 +480,14 @@
    "description": "Checklist popover for the instruments pick; panel face with notch; pick lives in ?syms= + localStorage.",
    "html": "<div class=\"ds-pickwrap\"><button class=\"ds-pickbtn\">Symbols · 2</button><div class=\"ds-pop\"><div class=\"ds-poplist\"><div class=\"ds-pg\">Stocks</div><label class=\"ds-pi\"><input type=\"checkbox\" checked> ACME</label><label class=\"ds-pi\"><input type=\"checkbox\"> BETA</label></div><div class=\"ds-popfoot\"><span>2 picked</span><button class=\"ds-tiny\">clear</button></div></div></div>",
    "css": ".ds-pickwrap{position:relative;font-family:'IBM Plex Sans',sans-serif}.ds-pickbtn{border-radius:9px;background:var(--inset,#211D17);color:var(--text-1,#EDE6D7);border:1px solid var(--edge,#3F3A30);font-size:.78rem;padding:6px 10px}.ds-pop{position:absolute;right:0;top:calc(100% + 8px);width:230px;background:var(--panel,#2C2820);border:1px solid var(--edge,#3F3A30);border-radius:8px;box-shadow:0 14px 24px -12px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.07)}.ds-pop::before{content:\"\";position:absolute;top:-6px;right:16px;width:11px;height:11px;background:var(--panel,#2C2820);border-left:1px solid var(--edge,#3F3A30);border-top:1px solid var(--edge,#3F3A30);transform:rotate(45deg)}.ds-poplist{max-height:300px;overflow:auto;padding:8px}.ds-pg{font-family:'Barlow Semi Condensed',sans-serif;font-size:.78rem;font-weight:650;text-transform:uppercase;letter-spacing:.04em;color:var(--text-2,#A89E8B);padding:6px 8px}.ds-pi{display:flex;gap:8px;align-items:center;padding:5px 8px;border-radius:5px;color:var(--text-1,#EDE6D7);font-size:.86rem;cursor:pointer}.ds-pi:hover{background:var(--groove,#242019)}.ds-popfoot{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-top:1px solid rgba(0,0,0,.35);font-size:.84rem;color:var(--text-2,#A89E8B)}.ds-tiny{height:26px;font-size:.8rem;padding:0 10px;border-radius:6px;background:var(--raise,#332E25);color:var(--text-1,#EDE6D7);border:1px solid var(--edge,#3F3A30)}"
+  },
+  {
+   "name": "Sort/filter table chrome",
+   "kind": "custom",
+   "refersTo": "table-chrome",
+   "description": "Header labels are bare buttons; caret invisible at rest, ghosted on hover, lit on the sorted column. Filter row is a second sticky header under the measured title row; hits highlight with a 30% destination-hue wash, never off-palette yellow.",
+   "html": "<div class=\"ds-chrome\"><div class=\"ds-th\"><button class=\"ds-sortbtn on\">Symbol<span class=\"ds-car\">▲</span></button></div><div class=\"ds-frow\"><input placeholder=\"filter\"></div><td class=\"ds-td\">AAP<span class=\"ds-hl\">L</span></td></div>",
+   "css": ".ds-chrome{background:var(--pane,#221E16)}.ds-th{border-bottom:1px solid rgba(255,255,255,.08)}.ds-sortbtn{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}.ds-sortbtn .ds-car{font-size:.75em;opacity:0;margin-left:3px}.ds-sortbtn:hover .ds-car{opacity:.45}.ds-sortbtn.on .ds-car{opacity:1}.ds-frow{position:sticky;background:var(--pane,#221E16);padding:2px}.ds-frow input{height:27px;font-size:.8rem;padding:0 7px}.ds-hl{background:color-mix(in srgb, var(--hue,#3FC7B8) 30%, transparent);border-radius:2px;padding:0 1px}"
   }
  ],
  "narrative": {
