@@ -21,15 +21,11 @@ func rowsRoutes(m *http.ServeMux, st *store.Store) {
 	handle := func(w http.ResponseWriter, r *http.Request, account string, jobID int64) {
 		q := r.URL.Query()
 		var rq store.RowsQuery
-		rq.Q, rq.QCol = q.Get("q"), q.Get("qcol")
+		rq.Q = q.Get("q")
 		rq.Sort, rq.Dir = q.Get("sort"), q.Get("dir")
 		rq.From, rq.To = q.Get("from"), q.Get("to")
 		if rq.Dir != "" && rq.Dir != "asc" && rq.Dir != "desc" {
 			rowsErr(w, 400, "dir must be asc or desc")
-			return
-		}
-		if rq.Q != "" && rq.QCol == "" {
-			rowsErr(w, 400, "q requires qcol")
 			return
 		}
 		var err error

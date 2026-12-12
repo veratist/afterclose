@@ -43,7 +43,7 @@ var rowsLaw = map[string]rowsSpec{
 // period.js windowOf produces; "" bounds stay open. The day pick never
 // reaches the server (the client renders the empty state itself).
 type RowsQuery struct {
-	Q, QCol       string // substring match, column-scoped
+	Q             string // substring match across the row's non-masked fields
 	Sort, Dir     string // Dir ""|"asc"|"desc"
 	From, To      string
 	Offset, Limit int
@@ -79,7 +79,7 @@ func (s *Store) Rows(account string, jobID int64, target string, q RowsQuery) ([
 		needle := foldMatch(q.Q)
 		var hit []*rowItem
 		for _, it := range kept {
-			if strings.Contains(foldMatch(colText(fieldOf(it.f, q.QCol))), needle) {
+			if rowMatches(it.f, needle) {
 				hit = append(hit, it)
 			}
 		}
@@ -221,11 +221,50 @@ func jstrOf(raw json.RawMessage) (string, bool) {
 	return s, true
 }
 
-// colText is the column's searchable text: the unescaped string, or the
-// raw token for numbers/bools/null.
-func colText(raw json.RawMessage) string {
+// maskedKeys never take part in a search, at any depth: probing them
+// would reveal whether an id exists (the client law — these columns get
+// no input and print masked).
+var maskedKeys = map[string]bool{"account": true, "members": true}
+
+// rowMatches reports whether any non-masked value of the row folds to
+// text containing the needle. The web twin is Table.svelte's per-column
+// OR (cell() text or raw value text).
+func rowMatches(f map[string]json.RawMessage, needle string) bool {
+	for k, raw := range f {
+		if maskedKeys[k] {
+			continue
+		}
+		if strings.Contains(foldMatch(valueText(raw)), needle) {
+			return true
+		}
+	}
+	return false
+}
+
+// valueText flattens one JSON value to searchable text: strings
+// unescaped, arrays comma-joined, objects recursed, numbers/bools/null
+// verbatim.
+func valueText(raw json.RawMessage) string {
 	if s, ok := jstrOf(raw); ok {
 		return s
+	}
+	var arr []json.RawMessage
+	if json.Unmarshal(raw, &arr) == nil {
+		parts := make([]string, len(arr))
+		for i, e := range arr {
+			parts[i] = valueText(e)
+		}
+		return strings.Join(parts, ",")
+	}
+	var obj map[string]json.RawMessage
+	if json.Unmarshal(raw, &obj) == nil {
+		var parts []string
+		for k, v := range obj {
+			if !maskedKeys[k] {
+				parts = append(parts, valueText(v))
+			}
+		}
+		return strings.Join(parts, ",")
 	}
 	return string(raw)
 }

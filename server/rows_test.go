@@ -41,12 +41,12 @@ func TestRowsEndpoint(t *testing.T) {
 		t.Errorf("offset page %.120s", body2)
 	}
 
-	// filter on a symbol prefix
+	// filter on a symbol prefix (single q, cross-column)
 	sym := struct {
 		Symbol string `json:"symbol"`
 	}{}
 	json.Unmarshal(v.Symbols[0], &sym)
-	code3, body3 := getCode(t, base+"symbol-pnl?qcol=symbol&q="+
+	code3, body3 := getCode(t, base+"symbol-pnl?q="+
 		strings.Split(sym.Symbol, " ")[0])
 	if code3 != 200 {
 		t.Fatalf("filter code %d", code3)
@@ -63,7 +63,6 @@ func TestRowsEndpoint(t *testing.T) {
 	}{
 		{base + "twr", 404},
 		{base + "symbol-pnl?dir=sideways", 400},
-		{base + "symbol-pnl?q=abc", 400},
 		{base + "symbol-pnl?limit=x", 400},
 		{srv.URL + "/api/jobs/nope/rows/symbol-pnl", 400},
 	} {

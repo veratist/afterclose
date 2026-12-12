@@ -200,9 +200,9 @@ func TestRowsFilterSort(t *testing.T) {
 	if err := json.Unmarshal(rows[0], &first); err != nil {
 		t.Fatal(err)
 	}
-	// text filter, case-folded substring
+	// text filter, case-folded substring (cross-column, symbol hit)
 	body, err := s.Rows("U88611452", 0, "symbol-pnl",
-		RowsQuery{Q: strings.ToUpper(first.Symbol[:4]), QCol: "symbol", Limit: 250})
+		RowsQuery{Q: strings.ToUpper(first.Symbol[:4]), Limit: 250})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -246,8 +246,8 @@ func TestRowsFilterSort(t *testing.T) {
 	}
 }
 
-// Nested columns sort and filter by dot path (bought.quantity), the
-// flattened card columns' stored home.
+// Nested columns sort by dot path (bought.quantity), the flattened card
+// columns' stored home; a filter needle reaches into them too.
 func TestRowsNestedPaths(t *testing.T) {
 	s, _ := imported(t)
 	injectRows(t, s, "U88611452", "trade-summary", "n|AAA", "", `{"symbol":"AAA","bought":{"quantity":3,"proceeds_base":-1969755.49}}`)
@@ -266,13 +266,48 @@ func TestRowsNestedPaths(t *testing.T) {
 	if json.Unmarshal(rows[len(rows)-1], &tail) != nil || tail.Symbol != "CCC" {
 		t.Errorf("desc tail %s, want CCC (no bought field last)", rows[len(rows)-1])
 	}
-	body, err = s.Rows("U88611452", 0, "trade-summary", RowsQuery{Q: "1969", QCol: "bought.proceeds_base", Limit: 10})
+	body, err = s.Rows("U88611452", 0, "trade-summary", RowsQuery{Q: "1969755", Limit: 10})
 	if err != nil {
 		t.Fatal(err)
 	}
 	rows, _, matched := rowsAll(t, body, "records")
-	if matched != 1 || len(rows) != 1 {
-		t.Errorf("nested filter matched %d, want 1", matched)
+	var hitAAA bool
+	for _, r := range rows {
+		var f struct{ Symbol string }
+		json.Unmarshal(r, &f)
+		hitAAA = hitAAA || f.Symbol == "AAA"
+	}
+	if matched < 1 || !hitAAA {
+		t.Errorf("nested filter matched %d without AAA", matched)
+	}
+}
+
+// A single needle matches any non-masked field, nested or flat; masked
+// keys never take part, so an id probe returns nothing.
+func TestRowsFilterAcrossColumns(t *testing.T) {
+	s, _ := imported(t)
+	injectRows(t, s, "Xprobe", "holdings", "h|1", "",
+		`{"symbol":"ABC","account":"SECRET1","sector":"Technology","members":["SECRET2"]}`)
+	injectRows(t, s, "Xprobe", "holdings", "h|2", "",
+		`{"symbol":"DEF","sector":"Health","bought":{"quantity":3}}`)
+	for _, tc := range []struct {
+		q    string
+		want int
+	}{
+		{"tech", 1},    // sector, not the primary column
+		{"def", 1},     // symbol still works
+		{"3", 1},       // number inside a nested object
+		{"SECRET1", 0}, // masked top-level key
+		{"SECRET2", 0}, // masked key one level in an array
+	} {
+		body, err := s.Rows("Xprobe", 0, "holdings", RowsQuery{Q: tc.q, Limit: 10})
+		if err != nil {
+			t.Fatalf("q %s: %v", tc.q, err)
+		}
+		_, _, matched := rowsAll(t, body, "records")
+		if matched != tc.want {
+			t.Errorf("q %q matched %d, want %d", tc.q, matched, tc.want)
+		}
 	}
 }
 
@@ -311,16 +346,16 @@ func TestRowsRecordSetLaw(t *testing.T) {
 	if total != 3 || matched != 3 || len(rows) != 3 {
 		t.Fatalf("window total %d matched %d len %d", total, matched, len(rows))
 	}
-	// fold filter: comma-insensitive on numbers ("2.50" needle via commas).
-	f, err := s.Rows(acct, 0, "trade-summary", RowsQuery{Q: "bb", QCol: "SYMBOL", Limit: 250})
+	// single q spans columns: "bb" hits only symbol BBB (folded).
+	f, err := s.Rows(acct, 0, "trade-summary", RowsQuery{Q: "bb", Limit: 250})
 	if err != nil {
 		t.Fatal(err)
 	}
 	_, _, m := rowsAll(t, f, "records")
-	if m != 0 { // QCol is exact-keyed (rows.go law): SYMBOL matches nothing.
-		t.Errorf("exact-key law broken: matched %d", m)
+	if m != 1 {
+		t.Errorf("matched %d want 1", m)
 	}
-	f2, err := s.Rows(acct, 0, "trade-summary", RowsQuery{Q: "CC", QCol: "symbol", Limit: 250})
+	f2, err := s.Rows(acct, 0, "trade-summary", RowsQuery{Q: "CC", Limit: 250})
 	if err != nil {
 		t.Fatal(err)
 	}
