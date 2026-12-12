@@ -174,8 +174,9 @@ html[data-theme="light"] .nav a[aria-current="true"]{
 .cov b{ color:var(--text-1); font-weight:500; }
 
 main{ min-width:0; padding:0 30px 90px; max-width:1180px; }
+/* No border-bottom here: the page content already opens on its own top line. */
 .top{ display:flex; align-items:center; gap:10px; flex-wrap:wrap;
-      padding:22px 0 14px; border-bottom:1px solid var(--edge); margin-bottom:22px; }
+      padding:22px 0 14px; margin-bottom:22px; }
 .top h1{ display:inline-flex; align-items:center; gap:10px; margin:0 8px 0 0;
          font-size:1.34rem; font-weight:600; letter-spacing:-.01em;
          color:var(--hue); }
