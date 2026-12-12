@@ -18,7 +18,7 @@ export function togglePrivacy() {
 // mask asterisks every account number inside s. Known ids replace as
 // substrings (longest first, so a member id's tail never survives inside its
 // prefix, e.g. U123 under U123-P), which also catches file names and notes
-// that embed them; a bare letter-led id shape (U11900206, AAA0000001) masks
+// that embed them; a bare letter-led id shape (U63921102, AAA0000001) masks
 // too, so cells print masked before the account list has loaded. Plain
 // dates pass through. The privacy.on and account.known reads track the
 // render, so a toggle or a late-arriving account list repaints masked values.
