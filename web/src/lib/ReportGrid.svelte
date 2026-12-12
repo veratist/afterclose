@@ -7,6 +7,7 @@
 	import { money, cell, label, pct, pctVal, checkSentence, litFmt } from '$lib/fmt.js';
 	import { monthsOf, windowOf, per } from '$lib/period.js';
 	import { mask } from '$lib/privacy.svelte.js';
+	import { fetchFor } from '$lib/rows.js';
 	import { series, ownSeries, lit, num, weightsPct } from '$lib/series.js';
 	import { waterfall, hbars, hourHist, stackArea } from '$lib/charts.js';
 
@@ -23,6 +24,9 @@
 
 	let months = $derived(monthsOf(frag));
 	let w = $derived(windowOf(period, months));
+	// Account pages page the heavy cards from the rows endpoint; job audit
+	// pages keep the local lists their own view payload ships (strict).
+	const srv = $derived(!strict && !!seriesAccount);
 
 	const t = (name) => frag[name] ?? {};
 	// Notes explain the card that carries them and print once per tab: pick
@@ -215,25 +219,23 @@
 	});
 	const windowsRecs = $derived(t('window-performance').records ?? []);
 	const attrib = $derived(t('perf-attribution'));
-	const contribRecs = $derived(
-		(t('contribution').records ?? []).map((r) => ({
-			...r,
-			still_open: r.still_open == null ? '' : r.still_open ? 'open' : 'closed'
-		}))
-	);
-	const tradeRows = $derived(
-		(t('trade-summary').records ?? []).map((r) => ({
-			symbol: r.symbol,
-			description: r.description,
-			sector: r.sector,
-			bought_qty: r.bought?.quantity,
-			bought_avg_price: r.bought?.avg_price,
-			bought_proceeds: r.bought?.proceeds_base,
-			sold_qty: r.sold?.quantity,
-			sold_avg_price: r.sold?.avg_price,
-			sold_proceeds: r.sold?.proceeds_base
-		}))
-	);
+	const contribMap = (r) => ({
+		...r,
+		still_open: r.still_open == null ? '' : r.still_open ? 'open' : 'closed'
+	});
+	const tradeMap = (r) => ({
+		symbol: r.symbol,
+		description: r.description,
+		sector: r.sector,
+		bought_qty: r.bought?.quantity,
+		bought_avg_price: r.bought?.avg_price,
+		bought_proceeds: r.bought?.proceeds_base,
+		sold_qty: r.sold?.quantity,
+		sold_avg_price: r.sold?.avg_price,
+		sold_proceeds: r.sold?.proceeds_base
+	});
+	const contribRecs = $derived((t('contribution').records ?? []).map(contribMap));
+	const tradeRows = $derived((t('trade-summary').records ?? []).map(tradeMap));
 	const retHead = $derived.by(() => {
 		const r = retLast && lit(retLast.rec, 'return_pct');
 		return r == null ? 'n/a' : pctVal(parseFloat(r));
@@ -476,7 +478,11 @@
 		</Panel>
 		<Panel title="Symbol P&L" klass="span" notes={notes('symbol-pnl')}>
 			{#if wsub('symbol-pnl')}<div class="sub">{wsub('symbol-pnl')}</div>{/if}
-			<Table cap rows={t('symbol-pnl').symbols ?? []} />
+			<Table
+				cap
+				rows={t('symbol-pnl').symbols ?? []}
+				fetchRows={srv ? fetchFor('symbol-pnl', seriesAccount) : null}
+			/>
 		</Panel>
 	</div>
 {:else if tab === 'perf'}
@@ -536,6 +542,7 @@
 			>
 				<Table
 					rows={holdingsRecs}
+					fetchRows={srv ? fetchFor('holdings', seriesAccount) : null}
 					cols={[
 						{ k: 'symbol', label: 'Symbol', right: false },
 						{ k: 'description', label: 'Description', right: false },
@@ -572,6 +579,7 @@
 			<Panel title="Windows" klass="span" notes={notes('window-performance')}>
 				<Table
 					rows={windowsRecs}
+					fetchRows={srv ? fetchFor('window-performance', seriesAccount) : null}
 					cols={[
 						{ k: 'dimension', label: 'Dimension', right: false },
 						{ k: 'name', label: 'Name', right: false },
@@ -609,6 +617,7 @@
 			<Panel title="Contribution by symbol" klass="span" notes={notes('contribution')}>
 				<Table
 					rows={contribRecs}
+					fetchRows={srv ? fetchFor('contribution', seriesAccount, contribMap) : null}
 					cols={[
 						{ k: 'symbol', label: 'Symbol', right: false },
 						{ k: 'description', label: 'Description', right: false },
@@ -625,6 +634,7 @@
 			<Panel title="Trade summary" klass="span" notes={notes('trade-summary')}>
 				<Table
 					rows={tradeRows}
+					fetchRows={srv ? fetchFor('trade-summary', seriesAccount, tradeMap) : null}
 					cols={[
 						{ k: 'symbol', label: 'Symbol', right: false },
 						{ k: 'description', label: 'Description', right: false },

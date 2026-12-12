@@ -14,13 +14,16 @@
 	// costs one page of DOM. Cells are nowrap with fixed padding, so one
 	// measured row height holds the list (re-measured on scroll and
 	// resize: webfont and data-scale changes self-correct).
-	let { rows = [], cols = null, cap = false, foot = null } = $props();
+	let {
+		rows = [], cols = null, cap = false, foot = null,
+		fetchRows = null, count = null, win = undefined
+	} = $props();
 
 	let columns = $derived(
 		cols ??
 			(Array.isArray(rows) && rows.length && typeof rows[0] === 'object'
 				? Object.keys(rows[0]).map((k) => ({ k, label: label(k) }))
-				: [])
+				: srvKeys())
 	);
 
 	const OVERSCAN = 10;
@@ -115,10 +118,115 @@
 	const cellHtml = (c, v) => (qMark[c.k] ? hlText(cell(v, c.k), qMark[c.k]) : esc(cell(v, c.k)));
 
 	let start = $derived(rowH ? Math.max(0, Math.floor(top / rowH) - OVERSCAN) : 0);
-	let count = $derived((rowH ? Math.ceil(boxH / rowH) : 40) + 2 * OVERSCAN);
-	let shown = $derived(filtered.slice(start, start + count));
+	let psize = $derived((rowH ? Math.ceil(boxH / rowH) : 40) + 2 * OVERSCAN);
 	let padTop = $derived(start * rowH);
-	let padBottom = $derived(Math.max(0, filtered.length - start - shown.length) * rowH);
+	let padBottom = $derived(Math.max(0, effLen - start - shown.length) * rowH);
+
+	// --- server mode: fetchRows pages one heavy card from /api/…/rows ---
+	const isSrv = $derived(!!fetchRows);
+	// A day pick (windowOf → {from:null,to:null}) matches nothing
+	// server-side either: render empty, fetch nothing.
+	const dayEmpty = $derived(isSrv && !!win && win.from == null && win.to == null);
+	const wFrom = $derived(win?.from ?? ''), wTo = $derived(win?.to ?? '');
+	// The endpoint filters one column; the last column typed wins.
+	const qOne = $derived.by(() => {
+		const es = Object.entries(qApplied).filter(([, v]) => v);
+		return es.length ? { qcol: es[es.length - 1][0], q: es[es.length - 1][1] } : { qcol: '', q: '' };
+	});
+	const sig = $derived(`${sort.k}|${sort.dir}|${qOne.qcol}|${qOne.q}|${wFrom}|${wTo}`);
+	let total = $state(0);
+	let matched = $state(0);
+	let done = $state(false);
+	let failed = $state('');
+	let ver = $state(0); // bumped when a page lands (pages is a plain Map)
+	let pages = new Map();
+	let flying = new Set();
+	let sigNow = '', gen = 0;
+	let effLen = $derived(isSrv ? (hasQ ? matched : total) : filtered.length);
+	const isEmpty = $derived(isSrv ? dayEmpty || (done && effLen === 0) : !all.length);
+
+	const pageAt = (i) => {
+		for (const { o, rows } of pages.values()) if (i >= o && i < o + rows.length) return rows[i - o];
+		return null;
+	};
+
+	// A server card without explicit cols takes its header from the first
+	// loaded row (document key order, same law as the local rows[0] fallback).
+	function srvKeys() {
+		ver;
+		if (!fetchRows) return [];
+		const first = pageAt(0);
+		return first && typeof first === 'object' ? Object.keys(first).map((k) => ({ k, label: label(k) })) : [];
+	}
+
+	async function loadPage(off, ps, key) {
+		const g = gen;
+		flying.add(key);
+		try {
+			const r = await fetchRows({
+				sort: sort.k, dir: sort.dir, qcol: qOne.qcol, q: qOne.q,
+				from: wFrom, to: wTo, offset: off, limit: ps
+			});
+			if (g !== gen) return; // a newer sort/filter superseded this
+			pages.set(key, { o: off, rows: r.rows.slice(0, ps) });
+			// A short page means the list ended below the reply's count:
+			// trim the virtual height to what the server says exists.
+			let t = r.total,
+				mt = r.matched;
+			if (r.rows.length < ps) {
+				t = Math.min(t, off + r.rows.length);
+				mt = Math.min(mt, off + r.rows.length);
+			}
+			total = t;
+			matched = mt;
+		} catch (e) {
+			if (g === gen) failed = String(e?.message ?? e);
+		} finally {
+			flying.delete(key);
+			if (g === gen) {
+				done = true;
+				ver++;
+			}
+		}
+	}
+
+	// Every scroll/sort/filter/resize settles into ≤ two page-aligned
+	// fetches; sort/filter changes clear the cache and the gen guard.
+	$effect(() => {
+		if (!isSrv || dayEmpty) return;
+		if (sig !== sigNow) {
+			sigNow = sig;
+			gen++;
+			pages = new Map();
+			flying = new Set();
+			done = false;
+			failed = '';
+			total = count ?? 0;
+			matched = 0;
+			// Back to the top: the cache is gone and page 0 rediscovers
+			// the total (a mid-scroll refetch would starve on the empty one).
+			if (box) box.scrollTop = 0;
+			top = 0;
+		}
+		void ver;
+		const ps = psize;
+		const o0 = Math.floor(start / ps) * ps;
+		const need = start + psize > o0 + ps ? [o0, o0 + ps] : [o0];
+		for (const off of need) {
+			const key = off + '|' + ps;
+			// Page 0 always loads (it discovers the total); later pages
+			// only while the known length still covers their offset.
+			if ((off === 0 || off < effLen) && !pages.has(key) && !flying.has(key)) loadPage(off, ps, key);
+		}
+	});
+
+	let shown = $derived.by(() => {
+		if (!isSrv) return filtered.slice(start, start + psize);
+		ver; // pages is plain; this read wires the re-render
+		const out = [];
+		for (let i = start; i < Math.min(start + psize, effLen); i++) out.push(pageAt(i));
+		return out;
+	});
 
 	// The bar scale is the WHOLE table's max, not the window's, so bars
 	// keep their honest share while the body scrolls.
@@ -135,9 +243,16 @@
 	let hscroll = $state(false);
 	const measure = () => {
 		if (!box) return 0;
-		const r = box.querySelector('tr[data-r]');
+		const r = box.querySelector('tr[data-r]:not(.skl)');
 		return r ? r.getBoundingClientRect().height : 0;
 	};
+	// Server rows arrive after mount, too late for the mount-time measure.
+	$effect(() => {
+		if (isSrv) {
+			ver;
+			rowH = measure() || rowH;
+		}
+	});
 	$effect(() => {
 		if (!box) return;
 		const check = () => {
@@ -165,9 +280,16 @@
 
 	const cls = (c) => (c.right === false ? '' : 'r');
 	const num = (v) => Number(v) || 0;
+	const plural = (v) => `${v} row${v === 1 ? '' : 's'}`;
+	const barTxt = $derived.by(() => {
+		if (failed) return failed;
+		if (!isSrv) return hasQ ? `${filtered.length} of ${plural(all.length)} matched` : plural(all.length);
+		if (!done && total === 0) return count != null ? plural(count) : '…';
+		return hasQ ? `${matched} of ${plural(total)} matched` : plural(total);
+	});
 </script>
 
-{#if !all.length}
+{#if isEmpty}
 	<div class="sub">no data in this statement set</div>
 {:else}
 	<div class="tbody{cap ? ' cap' : ''}{hscroll ? ' x' : ''}" bind:this={box} onscroll={onscroll}>
@@ -214,35 +336,41 @@
 					</tr>
 				{/if}
 				{#each shown as row, i (start + i)}
-					<tr data-r>
-						{#each columns as c}
-							<td class={cls(c)}>
-								{#if c.bar}
-									{@const v = num(row[c.k])}
-									<span
-										class="dv"
-										title="share of NAV"
-										role="img"
-										aria-label="{v} of max {maxes[c.k]}"
-									><span
-											class="dvfill {v < 0 ? 'neg' : 'pos'}"
-											style="width:{maxes[c.k] ? (50 * Math.abs(v)) / maxes[c.k] : 0}%"></span></span
-									><span>{@html cellHtml(c, v)}</span>
-								{:else if c.sign}
-									{@const v = num(row[c.k])}
-									<!-- mark follows the DISPLAYED number: -0.001 prints 0.00 and gets no mark -->
-									{@const d = cell(row[c.k], c.k)}
-									{#if parseFloat(d.replace(/,/g, '').replace(/%$/, ''))}<span
-											class="sg {v < 0 ? 'bad' : 'ok'}"
-										>{v < 0 ? '▼' : '▲'}</span>
+					{#if row == null}
+						<tr data-r class="skl" style={rowH ? `height:${rowH}px` : undefined}>
+							<td colspan={columns.length}></td>
+						</tr>
+					{:else}
+						<tr data-r>
+							{#each columns as c}
+								<td class={cls(c)}>
+									{#if c.bar}
+										{@const v = num(row[c.k])}
+										<span
+											class="dv"
+											title="share of NAV"
+											role="img"
+											aria-label="{v} of max {maxes[c.k]}"
+										><span
+												class="dvfill {v < 0 ? 'neg' : 'pos'}"
+												style="width:{maxes[c.k] ? (50 * Math.abs(v)) / maxes[c.k] : 0}%"></span></span
+										><span>{@html cellHtml(c, v)}</span>
+									{:else if c.sign}
+										{@const v = num(row[c.k])}
+										<!-- mark follows the DISPLAYED number: -0.001 prints 0.00 and gets no mark -->
+										{@const d = cell(row[c.k], c.k)}
+										{#if parseFloat(d.replace(/,/g, '').replace(/%$/, ''))}<span
+												class="sg {v < 0 ? 'bad' : 'ok'}"
+											>{v < 0 ? '▼' : '▲'}</span>
+										{/if}
+										{@html cellHtml(c, row[c.k])}
+									{:else}
+										{@html cellHtml(c, row[c.k])}
 									{/if}
-									{@html cellHtml(c, row[c.k])}
-								{:else}
-									{@html cellHtml(c, row[c.k])}
-								{/if}
-							</td>
-						{/each}
-					</tr>
+								</td>
+							{/each}
+						</tr>
+					{/if}
 				{/each}
 				{#if padBottom > 0}
 					<tr class="vsp" aria-hidden="true" style="height:{padBottom}px">
@@ -261,10 +389,6 @@
 	</div>
 	<div class="rowbar">
 		<button class="ctl" aria-pressed={showF} onclick={() => (showF = !showF)}>filter</button>
-		<span class="sub"
-			>{hasQ
-				? `${filtered.length} of ${all.length} row${all.length === 1 ? '' : 's'} matched`
-				: `${all.length} row${all.length === 1 ? '' : 's'}`}</span
-		>
+		<span class="sub">{barTxt}</span>
 	</div>
 {/if}
