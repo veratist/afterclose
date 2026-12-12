@@ -50,7 +50,7 @@ export function areport(acct, opts = {}) {
 // (store/rows.go law); replies are fragment-shaped {list, total, matched}.
 export function rows(acct, target, p = {}) {
 	const q = new URLSearchParams();
-	for (const k of ['q', 'qcol', 'sort', 'dir', 'from', 'to'])
+	for (const k of ['q', 'sort', 'dir', 'from', 'to'])
 		if (p[k]) q.set(k, p[k]);
 	q.set('offset', String(p.offset ?? 0));
 	q.set('limit', String(p.limit ?? 250));

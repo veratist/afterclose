@@ -609,6 +609,7 @@
 				/>
 				<div class="sub" style="margin:14px 0 2px">Contributions</div>
 				<Table
+					search={false}
 					rows={attrib.contributions ?? []}
 					cols={[
 						{ k: 'sector', label: 'Sector', right: false },

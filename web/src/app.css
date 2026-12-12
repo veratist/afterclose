@@ -334,14 +334,29 @@ tfoot td{ border-top:2px solid var(--carve); border-bottom:none; font-weight:600
 .sortbtn .car{ font-size:.75em; opacity:0; margin-left:3px; }
 .sortbtn:hover .car{ opacity:.45; }
 .sortbtn.on .car{ opacity:1; }
-/* Filter row (Table.svelte): the second sticky header row; --thead-h is the
-   measured title-row height (set by the component). Inputs ride the field
-   well, shrunk to row density. */
-.tbody thead tr.frow th{ position:sticky; top:var(--thead-h,24px); z-index:2;
-                background-color:var(--pane); box-shadow:inset 0 -1px 0 var(--carve); padding-bottom:0; }
-.frow input{ width:100%; min-width:0; height:27px; font-size:.8rem; padding:0 7px; }
+/* Head search (Panel head, driven by Table via the panel-head context):
+   the field lives in the card's title row; activation is a tinted well
+   with a hue ring — never the pressed-tile treatment. The count prints
+   quiet at the head's tail. */
+.hfind{ margin-left:auto; display:inline-flex; align-items:center; gap:7px; height:29px;
+        padding:0 9px; border:1px solid transparent; border-radius:8px;
+        background:var(--inset); box-shadow:inset 0 1px 3px var(--cast); }
+.hfind .mag{ width:13px; height:13px; flex:none; fill:none; stroke:var(--text-2); stroke-width:1.7; }
+.hfind input{ width:16ch; min-width:0; height:100%; background:none; border:0; box-shadow:none;
+              padding:0; font:inherit; font-size:.84rem; color:var(--text-1); }
+.hfind input:focus{ outline:none; }
+.hfind input::-webkit-search-cancel-button{ -webkit-appearance:none; appearance:none; }
+.hfind.on{ background:color-mix(in srgb, var(--hue) 8%, var(--inset));
+           border-color:color-mix(in srgb, var(--hue) 45%, transparent);
+           box-shadow:inset 0 1px 3px var(--cast), 0 0 0 3px color-mix(in srgb, var(--hue) 16%, transparent); }
+.hfind.on .mag{ stroke:var(--hue); }
+.hclr{ border:0; background:none; padding:0 2px; cursor:pointer; color:var(--text-2);
+       font-size:1rem; line-height:1; }
+.hclr:hover{ color:var(--text-1); }
+.hcount{ color:var(--text-2); font-size:.82rem; white-space:nowrap; }
 mark.hl{ background:color-mix(in srgb, var(--hue) 30%, transparent); color:inherit; border-radius:2px; padding:0 1px; }
-.ctl[aria-pressed='true']{ background-color:var(--inset); box-shadow:none; }
+/* Sand's pale wash swallows a 30% hue mark — deepen it there. */
+html[data-theme="light"] mark.hl{ background:color-mix(in srgb, var(--hue) 42%, transparent); }
 .tbody thead th{ position:sticky; top:0; z-index:2; background-color:var(--pane);
                  box-shadow:inset 0 -1px 0 var(--carve); }
 .tbody th:first-child, .tbody td:first-child{ position:sticky; left:0; z-index:3;
@@ -352,7 +367,6 @@ mark.hl{ background:color-mix(in srgb, var(--hue) 30%, transparent); color:inher
 .tbody tfoot td{ position:sticky; bottom:0; z-index:2; background-color:var(--pane);
                  box-shadow:inset 0 2px 0 var(--carve); }
 .tbody tr:hover td:first-child{ background-color:var(--pane-hover); }
-.rowbar{ display:flex; gap:10px; align-items:center; margin-top:8px; }
 /* Diverging bar: centre rule marks zero; the fill grows right for
    positive, left for negative; the exact number prints beside it, so the
    reading survives CSS off and screen readers. */
@@ -462,7 +476,7 @@ h2 .i{ opacity:.5; margin-right:7px; }
          --fill-ok:transparent; --fill-warn:transparent; --fill-bad:transparent;
          --rule:transparent; --cast:transparent; --carve:#E3D9C6; }
   .rail,.tools{ display:none; }
-  .ctl{ display:none; }  /* row actions and toast buttons are screen chrome */
+  .ctl,.hfind,.hcount{ display:none; }  /* row actions, toast buttons and search are screen chrome */
   section{ display:block !important; page-break-inside:avoid; }
   .shell{ grid-template-columns:1fr; }
 }

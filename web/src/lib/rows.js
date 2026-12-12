@@ -28,11 +28,10 @@ export const ROWS_LAW = {
 export function fetchFor(target, account, map = (r) => r) {
 	const law = ROWS_LAW[target] ?? { list: 'records' };
 	const key = (k) => law.paths?.[k] ?? k;
-	return async ({ sort, dir, qcol, q, from, to, offset, limit }) => {
+	return async ({ sort, dir, q, from, to, offset, limit }) => {
 		const v = await rows(account, target, {
 			sort: key(sort),
 			dir,
-			qcol: key(qcol),
 			q,
 			from,
 			to,

@@ -1,4 +1,5 @@
 <script>
+	import { getContext } from 'svelte';
 	import { cell, kind, label } from '$lib/fmt.js';
 
 	// rows: array of plain objects (or scalars under `key`); cols:
@@ -16,7 +17,7 @@
 	// resize: webfont and data-scale changes self-correct).
 	let {
 		rows = [], cols = null, cap = false, foot = null,
-		fetchRows = null, count = null, win = undefined
+		fetchRows = null, count = null, win = undefined, search = true
 	} = $props();
 
 	let columns = $derived(
@@ -55,38 +56,47 @@
 		sort.k ? [...all].sort((p, q) => cmp(p?.[sort.k], q?.[sort.k], sort.dir)) : all
 	);
 
-	// Filter row (D6/D7): one input per column — never for account/members
-	// (masked keys must not probe id existence). q paints the input at once;
-	// qApplied runs the predicate 200ms later. Predicate law: AND across
-	// columns; needle case-folded + comma-stripped, matched against the
-	// cell() text OR the raw value text.
-	let q = $state({});
-	let qApplied = $state({});
-	let showF = $state(false);
+	// Head search (R1): the card head — Panel's 'panel-head' context —
+	// carries the single field and the count. One input for the whole
+	// table; setq paints at once and applies 200ms later. Predicate law:
+	// the needle (case-folded, comma-stripped) matches the cell() text OR
+	// the raw value text of ANY non-masked column; account/members never
+	// take part, so a needle cannot probe id existence (the server's
+	// rowMatches is the same law). search={false} opts a table out (a
+	// card with two visible tables keeps one field, one driver).
+	const head = getContext('panel-head', null);
+	const wired = head && search;
+	let qApplied = $state('');
 	let timer = 0;
-	function setq(k, v) {
-		q[k] = v;
+	function setq(v) {
+		if (head) head.q = v;
 		clearTimeout(timer);
-		timer = setTimeout(() => (qApplied = { ...q }), 200);
+		timer = setTimeout(() => (qApplied = v), 200);
 	}
+	$effect(() => {
+		if (!wired) return;
+		head.onq = setq;
+		return () => (head.onq = null);
+	});
 	const fold = (s) => String(s).toLowerCase().replaceAll(',', '');
-	let qMark = $derived(Object.fromEntries(Object.entries(qApplied).filter(([, v]) => v).map(([k, v]) => [k, fold(v)])));
-	let hasQ = $derived(Object.keys(qMark).length > 0);
+	let needle = $derived(qApplied ? fold(qApplied) : '');
+	let hasQ = $derived(!!needle);
 	const NOMASK = new Set(['account', 'members']);
 	let filtered = $derived.by(() => {
 		if (!hasQ) return sorted;
 		return sorted.filter((r) =>
-			Object.entries(qMark).every(([k, needle]) => {
-				const raw = r?.[k];
-				if (fold(cell(raw, k)).includes(needle)) return true;
+			columns.some((c) => {
+				if (NOMASK.has(c.k)) return false;
+				const raw = r?.[c.k];
+				if (fold(cell(raw, c.k)).includes(needle)) return true;
 				const t = raw == null ? '' : Array.isArray(raw) ? raw.join(', ') : String(raw);
 				return fold(t).includes(needle);
 			})
 		);
 	});
-	// A changed filter walks the list back to the top.
+	// A changed search walks the list back to the top.
 	$effect(() => {
-		void Object.keys(qMark).join();
+		void qApplied;
 		top = 0;
 		if (box) box.scrollTop = 0;
 	});
@@ -115,7 +125,8 @@
 		}
 		return html + esc(t.slice(prev));
 	}
-	const cellHtml = (c, v) => (qMark[c.k] ? hlText(cell(v, c.k), qMark[c.k]) : esc(cell(v, c.k)));
+	const cellHtml = (c, v) =>
+		hasQ && !NOMASK.has(c.k) ? hlText(cell(v, c.k), needle) : esc(cell(v, c.k));
 
 	let start = $derived(rowH ? Math.max(0, Math.floor(top / rowH) - OVERSCAN) : 0);
 	let psize = $derived((rowH ? Math.ceil(boxH / rowH) : 40) + 2 * OVERSCAN);
@@ -128,12 +139,7 @@
 	// server-side either: render empty, fetch nothing.
 	const dayEmpty = $derived(isSrv && !!win && win.from == null && win.to == null);
 	const wFrom = $derived(win?.from ?? ''), wTo = $derived(win?.to ?? '');
-	// The endpoint filters one column; the last column typed wins.
-	const qOne = $derived.by(() => {
-		const es = Object.entries(qApplied).filter(([, v]) => v);
-		return es.length ? { qcol: es[es.length - 1][0], q: es[es.length - 1][1] } : { qcol: '', q: '' };
-	});
-	const sig = $derived(`${sort.k}|${sort.dir}|${qOne.qcol}|${qOne.q}|${wFrom}|${wTo}`);
+	const sig = $derived(`${sort.k}|${sort.dir}|${qApplied}|${wFrom}|${wTo}`);
 	let total = $state(0);
 	let matched = $state(0);
 	let done = $state(false);
@@ -164,7 +170,7 @@
 		flying.add(key);
 		try {
 			const r = await fetchRows({
-				sort: sort.k, dir: sort.dir, qcol: qOne.qcol, q: qOne.q,
+				sort: sort.k, dir: sort.dir, q: qApplied,
 				from: wFrom, to: wTo, offset: off, limit: ps
 			});
 			if (g !== gen) return; // a newer sort/filter superseded this
@@ -259,9 +265,6 @@
 			hscroll = box.scrollWidth > box.clientWidth + 1;
 			boxH = box.clientHeight;
 			rowH = measure() || rowH;
-			// the filter row is sticky under the title row — it needs that row's height
-			const hr = box.querySelector('thead tr:not(.frow)');
-			if (hr) box.style.setProperty('--thead-h', hr.getBoundingClientRect().height + 'px');
 		};
 		check();
 		const ro = new ResizeObserver(check);
@@ -286,6 +289,10 @@
 		if (!isSrv) return hasQ ? `${filtered.length} of ${plural(all.length)} matched` : plural(all.length);
 		if (!done && total === 0) return count != null ? plural(count) : '…';
 		return hasQ ? `${matched} of ${plural(total)} matched` : plural(total);
+	});
+	// The head prints the count (and any fetch failure) for this table.
+	$effect(() => {
+		if (wired) head.count = isEmpty ? '' : barTxt;
 	});
 </script>
 
@@ -312,22 +319,6 @@
 						</th>
 					{/each}
 				</tr>
-				{#if showF || hasQ}
-					<tr class="frow">
-						{#each columns as c}
-							<th>
-								{#if !NOMASK.has(c.k)}
-									<input
-										type="text"
-										aria-label={`Filter by ${c.label ?? label(c.k)}`}
-										value={q[c.k] ?? ''}
-										oninput={(e) => setq(c.k, e.target.value)}
-									/>
-								{/if}
-							</th>
-						{/each}
-					</tr>
-				{/if}
 			</thead>
 			<tbody>
 				{#if padTop > 0}
@@ -386,9 +377,5 @@
 				</tfoot>
 			{/if}
 		</table>
-	</div>
-	<div class="rowbar">
-		<button class="ctl" aria-pressed={showF} onclick={() => (showF = !showF)}>filter</button>
-		<span class="sub">{barTxt}</span>
 	</div>
 {/if}
