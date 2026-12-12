@@ -30,6 +30,9 @@ type BackfillStatus struct {
 // of the database, so the next start resumes where this one stopped.
 // The status counters drive the rail's progress hint.
 func (s *Store) StartBackfill() error {
+	if err := s.syncSeriesLaw(); err != nil {
+		return err
+	}
 	ids, err := s.staleJobIDs()
 	if err != nil {
 		return err

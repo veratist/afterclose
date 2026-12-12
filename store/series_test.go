@@ -167,7 +167,7 @@ func TestSeriesFromFlexImport(t *testing.T) {
 }
 
 // Two allocation-series records share one period and must coexist (PK
-// carries dim); single-series legacy targets keep dim='' and stay a
+// carries dim); single-series legacy targets keep dim=” and stay a
 // straight upsert.
 func TestSeriesDimCoexistence(t *testing.T) {
 	s := open(t)
@@ -390,3 +390,49 @@ func TestSeriesWeightsNestedSymbols(t *testing.T) {
 	}
 }
 
+// D5: a series-law mismatch wipes the snapshot cache and every job is
+// re-listed once (staleSQL's no-rows clause); the refill converges and a
+// second listing is empty.
+func TestSeriesLawWipeAndRefill(t *testing.T) {
+	s := open(t)
+	files := fixture(t, "pa_full_m1.csv")
+	if _, err := s.Import(files, parse.Targets, nil, ""); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Import(fixture(t, "U88611452_20220101_20221016.csv"),
+		parse.Targets, nil, ""); err != nil {
+		t.Fatal(err)
+	}
+	var n int
+	if err := s.db.QueryRow(`SELECT COUNT(*) FROM series`).Scan(&n); err != nil || n == 0 {
+		t.Fatalf("premise: series rows %d err %v", n, err)
+	}
+	if _, err := s.db.Exec(`UPDATE settings SET value='bogus' WHERE key='series_law'`); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.syncSeriesLaw(); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.db.QueryRow(`SELECT COUNT(*) FROM series`).Scan(&n); err != nil || n != 0 {
+		t.Fatalf("wipe left %d rows err %v", n, err)
+	}
+	ids, err := s.staleJobIDs()
+	if err != nil || len(ids) != 2 {
+		t.Fatalf("wiped jobs listed %v err %v", ids, err)
+	}
+	if err := s.BackfillLibrary(); err != nil {
+		t.Fatal(err)
+	}
+	var n2 int
+	if err := s.db.QueryRow(`SELECT COUNT(*) FROM series`).Scan(&n2); err != nil || n2 == 0 {
+		t.Fatalf("refill rows %d err %v", n2, err)
+	}
+	var v string
+	s.db.QueryRow(`SELECT value FROM settings WHERE key='series_law'`).Scan(&v)
+	if v != seriesLawVersion {
+		t.Errorf("law hash not restamped: %s", v)
+	}
+	if ids, err := s.staleJobIDs(); err != nil || len(ids) != 0 {
+		t.Fatalf("second listing %v err %v", ids, err)
+	}
+}

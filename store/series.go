@@ -2,8 +2,11 @@ package store
 
 import (
 	"bytes"
+	"crypto/sha256"
 	"database/sql"
+	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"strings"
 )
 
@@ -199,6 +202,55 @@ func snapshotWeights(tx *sql.Tx, jobID int64, account string, raw []byte) error 
 		}
 	}
 	return nil
+}
+
+// seriesLawKey/seriesLawVersion identify the snapshot law BY CONTENT
+// (overlay's lawHash lesson): any edit to seriesTargets or the weights
+// nested pass changes the hash, so already-materialized DBs get their
+// series wiped and refilled at the next boot instead of sitting half-
+// shaped under a hand-written constant that air hot-swaps past.
+const seriesLawKey = "series_law"
+
+var seriesLawVersion = seriesLawHash()
+
+func seriesLawHash() string {
+	h := sha256.New()
+	for _, c := range seriesTargets {
+		fmt.Fprintf(h, "%s\x1e%s\x1e%s\x1e%s\x1e%s\x1e%s\n",
+			c.target, c.array, c.from, c.to, c.freq, c.dim)
+	}
+	fmt.Fprint(h, "weights-nested-v1\n")
+	return hex.EncodeToString(h.Sum(nil))
+}
+
+// syncSeriesLaw wipes the snapshot cache when the law changed. Wiped jobs
+// match staleSQL's no-rows clause, so the backfill pass re-lists and
+// re-parses every done job through the existing one-tx-per-job path; a
+// crash mid-run resumes because wiped jobs stay stale.
+func (s *Store) syncSeriesLaw() error {
+	var v string
+	err := s.db.QueryRow(`SELECT value FROM settings WHERE key=?`,
+		seriesLawKey).Scan(&v)
+	if err != nil && err != sql.ErrNoRows {
+		return err
+	}
+	if v == seriesLawVersion {
+		return nil
+	}
+	tx, err := s.db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if _, err := tx.Exec(`DELETE FROM series`); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(`INSERT INTO settings(key, value) VALUES(?,?)
+	  ON CONFLICT(key) DO UPDATE SET value=excluded.value`,
+		seriesLawKey, seriesLawVersion); err != nil {
+		return err
+	}
+	return tx.Commit()
 }
 
 type SeriesPoint struct {
