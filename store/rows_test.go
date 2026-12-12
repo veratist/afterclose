@@ -180,6 +180,36 @@ func TestRowsFilterSort(t *testing.T) {
 	}
 }
 
+// Nested columns sort and filter by dot path (bought.quantity), the
+// flattened card columns' stored home.
+func TestRowsNestedPaths(t *testing.T) {
+	s, _ := imported(t)
+	injectRows(t, s, "U88611452", "trade-summary", "n|AAA", "", `{"symbol":"AAA","bought":{"quantity":3,"proceeds_base":-1969755.49}}`)
+	injectRows(t, s, "U88611452", "trade-summary", "n|BBB", "", `{"symbol":"BBB","bought":{"quantity":12,"proceeds_base":-5.01}}`)
+	injectRows(t, s, "U88611452", "trade-summary", "n|CCC", "", `{"symbol":"CCC"}`)
+	body, err := s.Rows("U88611452", 0, "trade-summary", RowsQuery{Sort: "bought.quantity", Dir: "desc", Limit: 10})
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows, _, _ := rowsAll(t, body, "records")
+	var head struct{ Symbol string }
+	if json.Unmarshal(rows[0], &head) != nil || head.Symbol != "BBB" {
+		t.Errorf("desc head %s, want BBB", rows[0])
+	}
+	var tail struct{ Symbol string }
+	if json.Unmarshal(rows[len(rows)-1], &tail) != nil || tail.Symbol != "CCC" {
+		t.Errorf("desc tail %s, want CCC (no bought field last)", rows[len(rows)-1])
+	}
+	body, err = s.Rows("U88611452", 0, "trade-summary", RowsQuery{Q: "1969", QCol: "bought.proceeds_base", Limit: 10})
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows, _, matched := rowsAll(t, body, "records")
+	if matched != 1 || len(rows) != 1 {
+		t.Errorf("nested filter matched %d, want 1", matched)
+	}
+}
+
 // injectRows seeds an overlay space directly: recordSet paths of the law
 // (window, stable ties, missing-last) run on synthetic dated rows.
 func injectRows(t *testing.T, s *Store, acct, target, mkey, pdate, rec string) {

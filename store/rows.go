@@ -78,7 +78,7 @@ func (s *Store) Rows(account string, jobID int64, target string, q RowsQuery) ([
 		needle := foldMatch(q.Q)
 		var hit []*rowItem
 		for _, it := range kept {
-			if strings.Contains(foldMatch(colText(it.f[q.QCol])), needle) {
+			if strings.Contains(foldMatch(colText(fieldOf(it.f, q.QCol))), needle) {
 				hit = append(hit, it)
 			}
 		}
@@ -245,14 +245,37 @@ func foldMatch(s string) string {
 // source order (document order, ruled Q2).
 func sortRows(items []*rowItem, col string, desc bool) {
 	sort.SliceStable(items, func(i, j int) bool {
-		ma := missingCol(items[i].f[col])
-		mb := missingCol(items[j].f[col])
+		a, b := fieldOf(items[i].f, col), fieldOf(items[j].f, col)
+		ma, mb := missingCol(a), missingCol(b)
 		if ma || mb {
 			return !ma && mb // missing sinks to the tail either way
 		}
-		less, tie := cmpCol(items[i].f[col], items[j].f[col])
+		less, tie := cmpCol(a, b)
 		return !tie && less != desc
 	})
+}
+
+// fieldOf resolves a column key, dotted for nested records
+// (bought.proceeds_base); the web twin maps flattened card columns
+// back to stored paths (web/src/lib/rows.js).
+func fieldOf(f map[string]json.RawMessage, col string) json.RawMessage {
+	if raw, ok := f[col]; ok || !strings.Contains(col, ".") {
+		return raw
+	}
+	cur := f
+	segs := strings.Split(col, ".")
+	for _, seg := range segs[:len(segs)-1] {
+		raw, ok := cur[seg]
+		if !ok {
+			return nil
+		}
+		var next map[string]json.RawMessage
+		if json.Unmarshal(raw, &next) != nil {
+			return nil
+		}
+		cur = next
+	}
+	return cur[segs[len(segs)-1]]
 }
 
 func missingCol(raw json.RawMessage) bool {
