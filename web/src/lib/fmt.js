@@ -3,6 +3,8 @@
 // Tables right-align with class "r". Money prints 2dp; integers (counts) 0;
 // percentages 2dp, or integer-only once |value| >= 100%; Sharpe-class ratios
 // print 3dp. Missing values print a single muted 'n/a'; a real 0 prints as 0.
+import { mask } from './privacy.svelte.js';
+
 export function money(v, dp = 2) {
 	if (v == null || v === '') return 'n/a';
 	const s = Number(v).toLocaleString('en-US', {
@@ -78,6 +80,7 @@ function kind(k) {
 // cell formats a table/tile value; k is the statementkit field key.
 export function cell(v, k) {
 	if (v == null) return 'n/a';
+	if (k === 'account' || k === 'members') return mask(String(v));
 	if (Array.isArray(v)) return v.map((x) => (typeof x === 'number' ? cell(x, k) : String(x))).join(', ');
 	if (typeof v !== 'number') return String(v);
 	switch (k ? kind(k) : null) {

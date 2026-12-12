@@ -5,6 +5,7 @@
 	import Term from '$lib/Term.svelte';
 	import { money, cell, label, pct, pctVal, checkSentence, litFmt } from '$lib/fmt.js';
 	import { monthsOf, windowOf, per } from '$lib/period.js';
+	import { mask } from '$lib/privacy.svelte.js';
 	import { series, ownSeries, lit, num, weightsPct } from '$lib/series.js';
 	import { waterfall, hbars, hourHist, stackArea } from '$lib/charts.js';
 
@@ -26,7 +27,7 @@
 	const notes = (name, pick = [], drop = []) =>
 		(t(name).notes ?? []).filter(
 			(n) => (!pick.length || pick.some((p) => n.startsWith(p))) && !drop.some((d) => n.startsWith(d))
-		);
+		).map(mask);
 	const last = (arr) => (Array.isArray(arr) && arr.length ? arr[arr.length - 1] : null);
 	// recs returns a target's period-window rows (all rows when unpicked).
 	const recs = (name, key = 'records') => per(t(name)[key] ?? [], w);
@@ -502,7 +503,7 @@
 				<div class="grid g4" style="margin:10px 0 16px">
 					{#each rollupRecs as r}
 						<div>
-							<span class="sub">{r.account}</span>
+							<span class="sub">{mask(r.account)}</span>
 							<div class="big">${money(r.closing_nav)}</div>
 						</div>
 					{/each}

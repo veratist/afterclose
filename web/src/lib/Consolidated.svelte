@@ -1,5 +1,6 @@
 <script>
 	import { jget, jbody } from '$lib/api.js';
+import { mask } from '$lib/privacy.svelte.js';
 
 	// Server-side ruling: entity PortfolioAnalyst reports name the entity,
 	// never an account id, so the owner picks which account carries them.
@@ -34,7 +35,7 @@
 			<select value={value} onchange={commit}>
 				<option value="">all (default)</option>
 				{#each accounts as a (a)}
-					<option value={a}>{a}</option>
+					<option value={a}>{mask(a)}</option>
 				{/each}
 			</select>
 		</span>

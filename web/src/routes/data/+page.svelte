@@ -2,6 +2,7 @@
 	import { jget, jsend, say, dropReport } from '$lib/api.js';
 	import { human } from '$lib/fmt.js';
 	import { selectAccount } from '$lib/account.svelte.js';
+import { mask } from '$lib/privacy.svelte.js';
 	import { backfill } from '$lib/backfill.svelte.js';
 	import Upload from '$lib/Upload.svelte';
 	import Panel from '$lib/Panel.svelte';
@@ -96,7 +97,7 @@
 				<thead><tr><th>Account</th><th class="r">Jobs</th></tr></thead>
 				<tbody>
 					{#each accounts as a}
-						<tr><td><a href="/view/summary" onclick={() => selectAccount(a.id)}>{a.id}</a></td><td class="r">{a.count}</td></tr>
+						<tr><td><a href="/view/summary" onclick={() => selectAccount(a.id)}>{mask(a.id)}</a></td><td class="r">{a.count}</td></tr>
 					{/each}
 				</tbody>
 			</table>
@@ -117,13 +118,13 @@
 							<td><a href="/jobs/{j.id}">{j.id}</a></td>
 							<td>{j.source === 'flex' ? 'Flex pull' : 'Upload'}</td>
 							<td>{{ portfolio: 'Portfolio', xml: 'Flex XML', csv: 'CSV' }[j.format] ?? '—'}</td>
-							<td>{(j.accounts ?? []).join(', ') || '—'}</td>
+							<td>{(j.accounts ?? []).map(mask).join(', ') || '—'}</td>
 							<td class="r">{j.file_count}</td>
 							<td>{human(j.created_at)}</td>
 							<td>
 								<button
 									class="ctl danger"
-									aria-label="Delete job {j.id} — {(j.accounts ?? []).join(', ') || 'unparsed'}, {j.file_count} files"
+									aria-label="Delete job {j.id} — {(j.accounts ?? []).map(mask).join(', ') || 'unparsed'}, {j.file_count} files"
 									onclick={() => del(j)}><svg class="i" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"></path><path d="M19 6v14c0 1 1 2 2 2H7c-1 0-2-1-2-2V6"></path><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path><line x1="10" x2="10" y1="11" y2="17"></line><line x1="14" x2="14" y1="11" y2="17"></line></svg>Delete</button>
 							</td>
 						</tr>

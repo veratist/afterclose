@@ -7,6 +7,7 @@
 	import { packLeads } from '$lib/laws.js';
 	import { views, viewOf } from '$lib/views.js';
 	import { account, selectAccount, refreshAccount } from '$lib/account.svelte.js';
+	import { mask } from '$lib/privacy.svelte.js';
 	import { backfill, watchBackfill } from '$lib/backfill.svelte.js';
 
 	// Rail shell mirrors the mockup's rainbow rail: every destination owns a
@@ -128,7 +129,7 @@
 					onchange={(e) => pick(e.currentTarget.value)}>
 					<option value="all">All (consolidated)</option>
 					{#each account.known as a (a)}
-						<option value={a}>{a}</option>
+						<option value={a}>{mask(a)}</option>
 					{/each}
 				</select>
 			</div>

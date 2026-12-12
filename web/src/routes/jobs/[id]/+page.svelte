@@ -9,6 +9,7 @@
 	import Title from '$lib/Title.svelte';
 	import { viewOf } from '$lib/views.js';
 	import { human } from '$lib/fmt.js';
+import { mask } from '$lib/privacy.svelte.js';
 	import { monthsOf, hasDaily } from '$lib/period.js';
 	import { backfill } from '$lib/backfill.svelte.js';
 
@@ -60,7 +61,7 @@
 	const notes = (name, pick = [], drop = []) =>
 		(t(name).notes ?? []).filter(
 			(n) => (!pick.length || pick.some((p) => n.startsWith(p))) && !drop.some((d) => n.startsWith(d))
-		);
+		).map(mask);
 </script>
 
 <Title v={cur.v} label={cur.full}>
@@ -104,7 +105,7 @@
 						<thead><tr><th>Name</th><th>Kind</th><th>Period</th><th class="r">Bytes</th></tr></thead>
 						<tbody>
 							{#each job.files as f}
-								<tr><td>{f.name}</td><td>{f.kind}</td><td>{f.period_start}…{f.period_end}</td><td class="r">{f.bytes.toLocaleString()}</td></tr>
+								<tr><td>{mask(f.name)}</td><td>{f.kind}</td><td>{f.period_start}…{f.period_end}</td><td class="r">{f.bytes.toLocaleString()}</td></tr>
 							{/each}
 						</tbody>
 					</table>
