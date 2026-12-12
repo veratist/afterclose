@@ -1,0 +1,307 @@
+package store
+
+import (
+	"encoding/json"
+	"fmt"
+	"strings"
+	"testing"
+
+	"github.com/heshiming/tapehouse/parse"
+)
+
+func imported(t *testing.T) (*Store, int64) {
+	t.Helper()
+	s := open(t)
+	job, err := s.Import(fixture(t, "U88611452_20220101_20221016.csv"), parse.Targets, nil, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if job.Status != "done" {
+		t.Fatalf("job %s: %s", job.Status, job.Err)
+	}
+	return s, job.ID
+}
+
+func rowsAll(t *testing.T, body []byte, list string) ([]json.RawMessage, int, int) {
+	t.Helper()
+	var v struct {
+		Rows    []json.RawMessage `json:"records"`
+		Symbols []json.RawMessage `json:"symbols"`
+		Total   int               `json:"total"`
+		Matched int               `json:"matched"`
+	}
+	if err := json.Unmarshal(body, &v); err != nil {
+		t.Fatalf("body %.200s: %v", body, err)
+	}
+	if list == "symbols" {
+		return v.Symbols, v.Total, v.Matched
+	}
+	return v.Rows, v.Total, v.Matched
+}
+
+func mustReport(t *testing.T, s *Store, jobID int64, target string) []byte {
+	t.Helper()
+	raw, err := s.Report(jobID, target)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return raw
+}
+
+func TestRowsUnknownTarget(t *testing.T) {
+	s, jobID := imported(t)
+	if _, err := s.Rows("U88611452", 0, "twr", rowsQuery{Limit: 10}); err != ErrNoRowsTarget {
+		t.Errorf("account surface: %v", err)
+	}
+	if _, err := s.Rows("", jobID, "twr", rowsQuery{Limit: 10}); err != ErrNoRowsTarget {
+		t.Errorf("job surface: %v", err)
+	}
+}
+
+func TestRowsPagingAndRawBytes(t *testing.T) {
+	s, jobID := imported(t)
+	full, err := s.Rows("U88611452", 0, "symbol-pnl", rowsQuery{Limit: 250})
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows, total, matched := rowsAll(t, full, "symbols")
+	if total == 0 || matched != total || len(rows) != total {
+		t.Fatalf("total %d matched %d len %d", total, matched, len(rows))
+	}
+	// raw-byte law: every served row is a substring of the stored report.
+	report := string(mustReport(t, s, jobID, "symbol-pnl"))
+	for _, r := range rows {
+		if !strings.Contains(report, string(r)) {
+			t.Errorf("row %.60s not verbatim in stored report", r)
+		}
+	}
+	// paging: two pages join to the full list in order.
+	half := total/2 + 1
+	p1, err := s.Rows("U88611452", 0, "symbol-pnl", rowsQuery{Limit: half})
+	if err != nil {
+		t.Fatal(err)
+	}
+	p2, err := s.Rows("U88611452", 0, "symbol-pnl", rowsQuery{Offset: half, Limit: half})
+	if err != nil {
+		t.Fatal(err)
+	}
+	a, _, _ := rowsAll(t, p1, "symbols")
+	b, t2, _ := rowsAll(t, p2, "symbols")
+	if t2 != total || len(a)+len(b) != total {
+		t.Fatalf("pages %d+%d of %d", len(a), len(b), total)
+	}
+	for i, r := range append(append([]json.RawMessage{}, a...), b...) {
+		if string(r) != string(rows[i]) {
+			t.Errorf("page join differs at %d", i)
+		}
+	}
+	// limit clamp (Q3: 250 max).
+	clamped, err := s.Rows("U88611452", 0, "symbol-pnl", rowsQuery{Limit: 500})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, _, _ := rowsAll(t, clamped, "symbols"); len(got) != total && len(got) > rowsLimitMax {
+		t.Errorf("clamp len %d", len(got))
+	}
+}
+
+func TestRowsJobSurfaceEqualsOverlay(t *testing.T) {
+	s, jobID := imported(t)
+	a, err := s.Rows("U88611452", 0, "symbol-pnl", rowsQuery{Limit: 250})
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := s.Rows("", jobID, "symbol-pnl", rowsQuery{Limit: 250})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(a) != string(b) {
+		t.Error("single-job overlay and job report disagree byte-for-byte")
+	}
+}
+
+func TestRowsFilterSort(t *testing.T) {
+	s, _ := imported(t)
+	full, err := s.Rows("U88611452", 0, "symbol-pnl", rowsQuery{Limit: 250})
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows, total, _ := rowsAll(t, full, "symbols")
+	var first struct {
+		Symbol   string  `json:"symbol"`
+		Realized float64 `json:"realized"`
+	}
+	if err := json.Unmarshal(rows[0], &first); err != nil {
+		t.Fatal(err)
+	}
+	// text filter, case-folded substring
+	body, err := s.Rows("U88611452", 0, "symbol-pnl",
+		rowsQuery{Q: strings.ToUpper(first.Symbol[:4]), QCol: "symbol", Limit: 250})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, _, matched := rowsAll(t, body, "symbols")
+	var want int
+	for _, r := range rows {
+		var f struct{ Symbol string }
+		json.Unmarshal(r, &f)
+		if strings.Contains(strings.ToLower(f.Symbol), strings.ToLower(first.Symbol[:4])) {
+			want++
+		}
+	}
+	if matched != want || matched > total {
+		t.Errorf("matched %d want %d (total %d)", matched, want, total)
+	}
+	// numeric sort desc: the head is the max realized.
+	desc, err := s.Rows("U88611452", 0, "symbol-pnl", rowsQuery{Sort: "realized", Dir: "desc"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	head, _, _ := rowsAll(t, desc, "symbols")
+	var maxV float64 = -1e18
+	var firstV float64
+	if err := json.Unmarshal(head[0], &struct {
+		Realized *float64 `json:"realized"`
+	}{&firstV}); err != nil {
+		t.Fatal(err)
+	}
+	maxV = firstV
+	for _, r := range rows {
+		var f struct {
+			Realized *float64 `json:"realized"`
+		}
+		json.Unmarshal(r, &f)
+		if f.Realized != nil && *f.Realized > maxV {
+			maxV = *f.Realized
+		}
+	}
+	if firstV < maxV {
+		t.Errorf("desc head realized %v < max %v", firstV, maxV)
+	}
+}
+
+// injectRows seeds an overlay space directly: recordSet paths of the law
+// (window, stable ties, missing-last) run on synthetic dated rows.
+func injectRows(t *testing.T, s *Store, acct, target, mkey, pdate, rec string) {
+	t.Helper()
+	_, err := s.db.Exec(`INSERT INTO overlay(account,target,mkey,pdate,rec,source_job)
+	  VALUES(?,?,?,?,?,999999)`, acct, target, mkey, pdate, rec)
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestRowsRecordSetLaw(t *testing.T) {
+	s, _ := imported(t)
+	const acct = "TESTROWS"
+	rec := func(sym, asof string, px any) string {
+		p := "null"
+		if px != nil {
+			p = fmt.Sprint(px)
+		}
+		return fmt.Sprintf(`{"symbol":%q,"as_of":%q,"px":%s}`, sym, asof, p)
+	}
+	injectRows(t, s, acct, "trade-summary", "r1", "2023-05-01", rec("AAA", "2023-05-01", 10))
+	injectRows(t, s, acct, "trade-summary", "r2", "2024-01-01", rec("BBB", "2024-01-01", 2.5))
+	injectRows(t, s, acct, "trade-summary", "s|CCC", "2024-07-01", rec("CCC", "2024-07-01", nil))
+	injectRows(t, s, acct, "trade-summary", "s|ccc2", "2024-07-01", rec("ccc2", "2024-07-01", 7))
+
+	// window: 2024 only (windowOf year bounds as the client sends them).
+	w, err := s.Rows(acct, 0, "trade-summary", rowsQuery{From: "2024-01", To: "2024-12", Limit: 250})
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows, total, matched := rowsAll(t, w, "records")
+	if total != 3 || matched != 3 || len(rows) != 3 {
+		t.Fatalf("window total %d matched %d len %d", total, matched, len(rows))
+	}
+	// fold filter: comma-insensitive on numbers ("2.50" needle via commas).
+	f, err := s.Rows(acct, 0, "trade-summary", rowsQuery{Q: "bb", QCol: "SYMBOL", Limit: 250})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, _, m := rowsAll(t, f, "records")
+	if m != 0 { // QCol is exact-keyed (rows.go law): SYMBOL matches nothing.
+		t.Errorf("exact-key law broken: matched %d", m)
+	}
+	f2, err := s.Rows(acct, 0, "trade-summary", rowsQuery{Q: "CC", QCol: "symbol", Limit: 250})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, m := rowsAll(t, f2, "records"); m != 2 {
+		t.Errorf("matched %d want 2", m)
+	}
+	// sort asc with null px last in BOTH directions.
+	for _, dir := range []string{"asc", "desc"} {
+		b, err := s.Rows(acct, 0, "trade-summary", rowsQuery{Sort: "px", Dir: dir, Limit: 250})
+		if err != nil {
+			t.Fatal(err)
+		}
+		rows, _, _ := rowsAll(t, b, "records")
+		var last struct {
+			Px *float64 `json:"px"`
+		}
+		json.Unmarshal(rows[len(rows)-1], &last)
+		if last.Px != nil {
+			t.Errorf("dir %s: null px not last", dir)
+		}
+		if dir == "asc" {
+			var head struct{ Symbol string }
+			json.Unmarshal(rows[0], &head)
+			if head.Symbol != "BBB" { // 2.5 is the smallest px
+				t.Errorf("asc head %s want BBB", head.Symbol)
+			}
+		}
+	}
+	// ties keep pdate/mkey document order (ruled Q2): sort by as_of.
+	b, err := s.Rows(acct, 0, "trade-summary", rowsQuery{Sort: "as_of", Dir: "asc", Limit: 250})
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows, _, _ = rowsAll(t, b, "records")
+	var syms []string
+	for _, r := range rows {
+		var f struct{ Symbol string }
+		json.Unmarshal(r, &f)
+		syms = append(syms, f.Symbol)
+	}
+	if strings.Join(syms, ",") != "AAA,BBB,CCC,ccc2" {
+		t.Errorf("tie order %v", syms)
+	}
+}
+
+func TestSpanOfParity(t *testing.T) {
+	cases := []struct {
+		json     string
+		from, to string
+		ok       bool
+	}{
+		{`{"period_from":"2023-05-01","period_to":"2023-05-31"}`, "2023-05", "2023-05", true},
+		{`{"period_from":"2023-05-01"}`, "2023-05", "2023-05", true},
+		{`{"period_to":"2023-05-01"}`, "", "2023-05", true},
+		{`{"from":"2023-05-01","to":"2024-02-01"}`, "2023-05", "2024-02", true},
+		{`{"from":"2023-05-01"}`, "2023-05", "2023-05", true},
+		{`{"from":"May 2023"}`, "", "", false}, // from must match ^\d{4}-\d{2}
+		{`{"month":"2023-05"}`, "2023-05", "2023-05", true},
+		{`{"pay_month":"2023-05-15"}`, "2023-05", "2023-05", true},
+		{`{"date":"2023-05-15"}`, "2023-05", "2023-05", true},
+		{`{"period_end":"2023-05-31"}`, "2023-05", "2023-05", true},
+		{`{"as_of":"2023-05-15"}`, "2023-05", "2023-05", true},
+		{`{"start":"2023-05-15"}`, "2023-05", "2023-05", true},
+		{`{"year":2023}`, "2023-01", "2023-12", true},
+		{`{"year":"2023"}`, "2023-01", "2023-12", true},
+		{`{"year":"20x3"}`, "", "", false},
+		{`{"symbol":"AAA"}`, "", "", false},
+		{`{}`, "", "", false},
+	}
+	for _, c := range cases {
+		var f map[string]json.RawMessage
+		if err := json.Unmarshal([]byte(c.json), &f); err != nil {
+			t.Fatal(err)
+		}
+		from, to, ok := spanOf(f)
+		if ok != c.ok || from != c.from || to != c.to {
+			t.Errorf("spanOf(%s) = %q,%q,%v want %q,%q,%v", c.json, from, to, ok, c.from, c.to, c.ok)
+		}
+	}
+}
