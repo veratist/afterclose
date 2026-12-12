@@ -564,6 +564,7 @@
 					{#each concByDim as [dim, rows]}
 						<div class="sub" style="margin-top:12px">{label(dim)}</div>
 						<Table
+							search={false}
 							rows={rows}
 							cols={[
 								{ k: 'name', label: 'Name', right: false },
