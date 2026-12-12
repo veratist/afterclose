@@ -216,7 +216,7 @@ All bodies JSON; errors are `{"err": msg}`. Routes registered in
 | `GET /api/jobs` | `Jobs("")` | newest first; Format/Accounts/Source derived |
 | `GET /api/accounts/{id}/jobs` | `Jobs(id)` | |
 | `GET /api/accounts/{id}/report` | `LightOverlayReport` / `OverlayReport` | merged fragments `{targets, sources}`; fragments share the `/api/jobs/{id}/view` shape; default LIGHT (`rowsLaw` lists empty + `rows_count`), `?full=1` complete |
-| `GET /api/accounts/{id}/rows/{target}` | `Rows` | one paged window of a heavy list: collect → period window → text filter → sort → slice; reply `{<list>, total, matched}` with rows as raw stored bytes; params `q,qcol,sort,dir,from,to,offset,limit` (limit ≤250, sort/filter on one column, ties keep document order) |
+| `GET /api/accounts/{id}/rows/{target}` | `Rows` | one paged window of a heavy list: collect → period window → text filter → sort → slice; reply `{<list>, total, matched}` with rows as raw stored bytes; params `q,sort,dir,from,to,offset,limit` (limit ≤250; one `q` matches any non-masked field — masked account/members keys are skipped at any depth; sort on one column, ties keep document order) |
 | `GET /api/jobs/{id}/rows/{target}` | `Rows` | same window over one job's stored report |
 | `POST /api/import` | `Import` per group | multipart `files[]` + `targets`/`tickers` (comma-joined) + `account` (`""`/`auto` = one job per detected account, `all` = one consolidated session); reply always `{"jobs":[…]}`; 422 if any job errored |
 | `GET /api/jobs/{id}` | `Jobs`+`Files`+`Periods` | `{job, files, periods}` |

@@ -227,8 +227,8 @@ func jstrOf(raw json.RawMessage) (string, bool) {
 var maskedKeys = map[string]bool{"account": true, "members": true}
 
 // rowMatches reports whether any non-masked value of the row folds to
-// text containing the needle. The web twin is Table.svelte's per-column
-// OR (cell() text or raw value text).
+// text containing the needle. The web twin is Table.svelte's single-needle
+// OR across the card's non-masked columns (cell() text or raw value text).
 func rowMatches(f map[string]json.RawMessage, needle string) bool {
 	for k, raw := range f {
 		if maskedKeys[k] {

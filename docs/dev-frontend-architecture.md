@@ -106,9 +106,9 @@ across N pages" reasoning.
 
 | Module | Role |
 |---|---|
-| `Panel.svelte` | the card: `.panel` with title/src head and `notes` (statementkit's own provenance lines, rendered once per tab by `ReportGrid`'s pick/drop filter) |
+| `Panel.svelte` | the card: `.panel` with title/src head and `notes` (statementkit's own provenance lines, rendered once per tab by `ReportGrid`'s pick/drop filter); provides the `panel-head` context — the card's single head-search field + count, claimed by the card's Table |
 | `Title.svelte` | page caption (`.top h1`, icon in the section hue) + `.tools` slot + theme/scale `Controls` |
-| `Table.svelte` | the report table, two modes: LOCAL (`rows` prop — filter/sort/windowed render in the browser) and SERVER (`fetchRows` fn — the `/rows` endpoint filters, sorts and pages; skeleton `<tr>`s hold the window while pages land). Virtualization both modes: measured fixed row height + spacer `<tr>`s, so one `.tbody` box never mounts more than ~a page of DOM. Click-to-sort headers (money columns read desc first, same column toggles), a toggleable per-column filter row (`<mark>` highlight; account/members columns get no input under privacy), and a rowbar (filter toggle + `M of N rows matched` counts) |
+| `Table.svelte` | the report table, two modes: LOCAL (`rows` prop — filter/sort/windowed render in the browser) and SERVER (`fetchRows` fn — the `/rows` endpoint filters, sorts and pages; skeleton `<tr>`s hold the window while pages land). Virtualization both modes: measured fixed row height + spacer `<tr>`s, so one `.tbody` box never mounts more than ~a page of DOM. Click-to-sort headers (money columns read desc first, same column toggles); one search field per card, printed in the card head via `panel-head`: a single needle matches ANY non-masked column (display text or raw text, folded + comma-stripped) and marks hits with `<mark>` — account/members never take part, so a masked id cannot be probed; `search={false}` opts a table out (two visible tables in one card keep one field, one driver); the row count (`M of N rows matched`) prints in the head too |
 | `fmt.js` | `money/pct/cell/human/groupLit`, the `NAMES` human-header dict behind `label()` (every rendered field key needs a NAMES entry), `CHECKS`/`checkSentence` |
 | `views.js` | the nine rail destinations: hue key `v`, tab key, href |
 | `laws.js` | `packLeads()`: measures lead cards and figure grids, writes inline `grid-template-columns` (the packing law cannot live in CSS) |
@@ -171,9 +171,10 @@ so the rail deep-links) from a fragment dict. Rules that shape them:
 - On `/view/` pages the five heavy lists (trade-summary, contribution,
   window-performance, holdings, symbol-pnl) are SERVER tables: the light
   report already stripped them (it carries `rows_count`, which seeds the
-  rowbar), and pages, filters and sorts go to `/rows` — one column per
-  request, pages keyed by `offset|pageSize`, a gen counter dropping
-  responses superseded by a newer sort/filter. `/jobs/[id]` (strict)
+  head count), and pages, filters and sorts go to `/rows` — one `q`
+  matches across non-masked columns, pages keyed by `offset|pageSize`, a
+  gen counter dropping responses superseded by a newer sort/filter.
+  `/jobs/[id]` (strict)
   keeps every card local: a job's own view payload ships full lists.
 - The `instruments` tab is a RE-SLICE, never consumer math: the same
   fragments plus the `holdings`/`weights` series (per-`dim`). The pick

@@ -341,7 +341,7 @@ so an icon never adds a new ink to a line of text.
 ### Tables
 - **Character:** the ledger itself. Barlow uppercase headers over carved row seams (`--carve` — alpha, so the line rides any hue wash under the table); row hover paints the groove; totals stand under a 2px rule in the same carve.
 - **Measure bars:** 7px accent bars normalized to the column max, 2px well behind; a short bar goes coral.
-- **Sort + filter chrome:** header labels are bare `.sortbtn` buttons — the caret is invisible at rest, ghosted at hover, lit on the sorted column; the filter row is a second sticky header (`tr.frow`) under the measured title row, inputs shrunk to row density; hits highlight with `mark.hl`, a 30% destination-hue wash — never a foreign yellow.
+- **Sort + search chrome:** header labels are bare `.sortbtn` buttons — the caret is invisible at rest, ghosted at hover, lit on the sorted column; search is one field in the card head (`.hfind`), magnifier glyph in the well, activation a tinted well with a hue ring — never the pressed tile; hits highlight with `mark.hl`, a 30% destination-hue wash (42% on Sand, where pale wash swallows 30) — never a foreign yellow.
 
 ### Navigation — the rainbow rail
 - **Style:** cut column at groove depth; 0.94rem links, stroke glyphs at 72% opacity.
