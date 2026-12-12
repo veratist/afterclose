@@ -33,7 +33,7 @@ sanitized fixtures under `testdata/` — never real account content.
 | `overlay` | one merged record per (account, target, merge key) | cache (replay from `reports`, no parsing) |
 | `overlay_jobs` | which done jobs the overlay already holds | cache marker |
 | `accounts` | ids a successful parse proved | derived (pruned on delete) |
-| `settings` | single-value knobs (`consolidated`, `overlay_law`) | yes |
+| `settings` | single-value knobs (`consolidated`, `overlay_law`, `series_law`) | yes |
 | `flex_configs` | Flex Web Service report setups | yes |
 | `flex_pulls` | pull ledger + sha dedup | yes (ring of 500 per setup) |
 
@@ -50,7 +50,7 @@ jobs ──┬── files   (raw bytes, one row per artifact)
 reports ── overlay (per-account merge of the stored fragments;
                     overlay_jobs marks applied jobs)
 
-settings (consolidated account, overlay law version)
+settings (consolidated account, overlay and series law versions)
 flex_configs ── flex_pulls (pull ledger, sha256 dedup → job_id)
 ```
 
@@ -177,15 +177,22 @@ CREATE INDEX series_lookup ON series(account, target);
 The chart store: dated records lifted out of the chartable targets at
 import time, inside the same transaction. The mapping (target → array
 key, period keys, frequency source, dim key) is `seriesTargets` in
-`store/series.go`; ten targets are snapshotted — six legacy
+`store/series.go`; twelve targets are snapshotted — six legacy
 (`nav-series`, `twr`, `attribution`, `idle-cash`, `income`,
-`subset-calendar`) and four portfolio-analysis
-(`return-series`, `growth-series`, `allocation-series`, `perf-summary`).
+`subset-calendar`), four portfolio-analysis
+(`return-series`, `growth-series`, `allocation-series`, `perf-summary`),
+and two symbol-dim (`holdings`, plus `weights` from its nested
+`snapshots[].symbols`, lifted by `snapshotWeights` because the row lives
+one level deeper than the array walk). The two symbol feeds carry the
+fixed frequency `asof` (the literal, distinct from the empty `as_of`
+column below) and `dim` = the record's symbol.
 
 - `frequency` is the record's own `frequency` field (`rec` mode), the
   report-level one (`top` mode, what the portfolio targets use), or the
   fixed one the array implies (`monthly` for `idle-cash.months`, `annual`
-  for `income.account_years`, `weekly` for `subset-calendar.weeks`).
+  for `income.account_years`, `weekly` for `subset-calendar.weeks`,
+  `asof` for the symbol feeds, whose `period_from` is the record's own
+  `as_of`/`date`).
 - `dim` splits same-period siblings (`allocation-series` carries an
   `asset_class` and an `instrument` row per month).
 - `as_of` is reserved — migrations added it, the snapshotter never fills
@@ -205,6 +212,8 @@ key, period keys, frequency source, dim key) is `seriesTargets` in
 | 2 | all | allocation-series | monthly | asset_class | 2023-01-01 | 2023-01-31 | `{"class":"asset_class","stocks":58.3,…}` |
 | 2 | all | allocation-series | monthly | instrument | 2023-01-01 | 2023-01-31 | `{"class":"instrument","AAPL":9.4,…}` |
 | 2 | all | perf-summary | irregular | | 2023-01-30 | 2023-01-30 | `{"period_from":"2023-01-30",…}` |
+| 3 | U63921102 | holdings | asof | ACME | 2026-03-31 | 2026-03-31 | `{"as_of":"2026-03-31","symbol":"ACME",…,"market_value":25000,…}` |
+| 3 | U63921102 | weights | asof | EURX | 2024-01-03 | 2024-01-03 | `{"symbol":"EURX","category":"Stock","value_usd":5500,"weight":0.005581}` |
 
 ### Account space
 
@@ -280,20 +289,28 @@ CREATE TABLE settings(
 ```
 
 Key/value for owner rulings that cannot be hardcoded (real account ids
-never live in tracked files). Two keys exist: `consolidated`, the
+never live in tracked files). Three keys exist: `consolidated`, the
 account that carries entity-namespace PortfolioAnalyst jobs — `POST
 /api/settings` stores it and runs `store.ReconcileConsolidated`, which
 re-stamps and re-parses divergent entity PA jobs so their rows follow
-without a restart (the UI is the Consolidated card on `/data`) — and
+without a restart (the UI is the Consolidated card on `/data`) —
 `overlay_law`, a content hash of the merge-law table (`lawHash()` in
 `store/overlay.go`): any edit to `overlayLaw` changes the hash, so the
-next boot wipes and replays the overlay automatically. Only code ever
-writes it.
+next boot wipes and replays the overlay automatically; and
+`series_law`, the same trick for `store/series.go` (`seriesLawHash()`):
+a sha256 over the `seriesTargets` rows plus a marker for the nested
+weights walk. On mismatch (or absence — a pre-series DB has no stamp)
+the boot-time `syncSeriesLaw` empties `series` and stamps the current
+hash, and `staleSQL` then re-lists every done job (a job with no series
+rows is stale), so the backfill refills the table. Wipe-and-refill,
+never diff-and-migrate: `series` is a cache. Only code ever writes the
+law keys.
 
 | key | value |
 |---|---|
 | consolidated | `` (unset → entity PA jobs stamp `all`) |
 | overlay_law | `3a9f…` (sha256 of the law table) |
+| series_law | `71ed…` (sha256 of the snapshot law) |
 
 ## flex_configs / flex_pulls
 
@@ -362,6 +379,7 @@ own `account` key, but the series snapshotter writes records under the
 the series PK and `INSERT OR REPLACE` keeps one (last in array order).
 The surviving row is one account's number sitting in the `all` space, and
 the no-own-rows fallback can then draw it on any account's chart. The
+symbol-dim `holdings`/`weights` feeds inherit this unchanged. The
 report/overlay path already routes by the record's own key; routing the
 legacy snapshots the same way (and defining `all` as a real sum) is the
 open half.

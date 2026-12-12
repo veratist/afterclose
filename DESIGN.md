@@ -326,6 +326,12 @@ so an icon never adds a new ink to a line of text.
 - **Style:** 20px micro-caps, no border, 14%-alpha fill of the state ink over the surface.
 - **Fetch variant:** the only dashed border in the system; accent ink; names its source.
 
+### Picker popover (symbol pick)
+- **Face:** the panel token with the 1px seam, 8px corner, the panels' pool cast and top catch-lip; an 11px rotated-square notch points at its trigger. Anchored top-right, 8px below the trigger.
+- **Trigger:** the control family's well (`--inset`), micro-caps count badge.
+- **Internals:** instrument-type groups as flab micro-caps headers; rows hover to the groove; a carved popfoot carries the picked count and a `tiny` clear control (26px, the family's geometry at one step down).
+- **Selection law:** the pick lives in `?syms=` + `localStorage['tapehouse.syms']`, never component-private state.
+
 ### Panels (cards)
 - **Corner style:** 8px. **Background:** panel token. **Border:** 1px seam.
 - **Pool:** each card floats on a deep black cast (`0 14px 24px -12px`; Sand rides the warm brown cast), plus a catch-lip on the top edge.

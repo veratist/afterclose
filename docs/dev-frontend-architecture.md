@@ -47,12 +47,12 @@ Condensed + IBM Plex Sans, absolute `/fonts/…` `@font-face` srcs).
 | `/` | 307-redirects to `/data` (`+page.js`) |
 | `/data` | operator page: Upload, Analysis settings + Consolidated, Accounts, Jobs (undo-first delete), Flex reports |
 | `/jobs/[id]` | the AUDIT page: one job's stored reports through the shared `ReportGrid`, caption `audit · job #N · statementkit X` (`?tab=`, `?period=` ride the URL) |
-| `/view/[tab]` | the account page: the rail-selected account's overlay (`GET /api/accounts/{id}/report`) rendered by `ReportGrid`; no-statements slab CTA when the overlay is empty |
+| `/view/[tab]` | the account page: the rail-selected account's overlay (`GET /api/accounts/{id}/report`) rendered by `ReportGrid`; no-statements slab CTA when the overlay is empty; the `instruments` tab swaps in `Instruments.svelte` and carries the pick in `?syms=` |
 | `/spike` | dev-only scratch page that proved the lightweight-charts control set; reads the real `/api/series` |
 | `+error.svelte` | catches bad `/view/<tab>` params |
 
 The shell (`+layout.svelte`): resizable rail with the wordmark
-(`Logo.svelte` inlines `logo.svg?raw`), the account `<select>`, the eight
+(`Logo.svelte` inlines `logo.svg?raw`), the account `<select>`, the nine
 rainbow nav links from `views.js` (each `<a data-v>` carries a hue;
 `<main data-v>` inherits the section hue into every card), and the
 coverage line (`files read / accounts / through` from `/api/coverage`).
@@ -70,6 +70,8 @@ statements; nesting listed under "composition"):
 | `Table.svelte` | | ✓ | (via ReportGrid) | | | |
 | `Term.svelte` | | (via ReportGrid) | (via ReportGrid) | | | |
 | `ReportGrid.svelte` | | ✓ | ✓ | | | |
+| `Instruments.svelte` | | (via ReportGrid) | (via ReportGrid) | | | |
+| `SymbolPicker.svelte` | | | (via Title) | | | |
 | `Skeleton.svelte` | | ✓ | ✓ | | | |
 | `Skel.svelte` | ✓ | (via Skeleton) | (via Skeleton) | | | |
 | `Upload.svelte` | ✓ | | | | | |
@@ -85,6 +87,7 @@ statements; nesting listed under "composition"):
 | `backfill.svelte.js` | | ✓ | ✓ | ✓ | | |
 | `fmt.js` | ✓ | ✓ | (via ReportGrid) | | | |
 | `period.js` | | ✓ | ✓ | | | |
+| `instruments.js` | | ✓ | ✓ | | | |
 | `series.js` | | (via ReportGrid) | (via ReportGrid) | | | ✓ |
 | `charts.js` | | (via ReportGrid) | (via ReportGrid) | | | |
 | `laws.js` | | | | ✓ | | |
@@ -107,11 +110,14 @@ across N pages" reasoning.
 | `Title.svelte` | page caption (`.top h1`, icon in the section hue) + `.tools` slot + theme/scale `Controls` |
 | `Table.svelte` | report table: `label()` headers, diverging `bar` columns, `sign` marks, `foot` totals, `.tbody` scroll box, "show all" rowbar |
 | `fmt.js` | `money/pct/cell/human/groupLit`, the `NAMES` human-header dict behind `label()` (every rendered field key needs a NAMES entry), `CHECKS`/`checkSentence` |
-| `views.js` | the eight rail destinations: hue key `v`, tab key, href |
+| `views.js` | the nine rail destinations: hue key `v`, tab key, href |
 | `laws.js` | `packLeads()`: measures lead cards and figure grids, writes inline `grid-template-columns` (the packing law cannot live in CSS) |
 | `Skel.svelte` / `Skeleton.svelte` | shimmer placeholders sized to the real controls (no drop-in shift when data mounts) |
 | `Upload.svelte` | `label.slab` drop/pick zone; starts the import itself and routes to the new job |
-| `ReportGrid.svelte` | the seven report tabs as one component: renders a fragment dict (`{target: report}` — identical shape from the account overlay or a job view) as Panel cards; props `{tab, period, frag, sources, seriesAccount, strict}` |
+| `ReportGrid.svelte` | the seven report tabs as one component: renders a fragment dict (`{target: report}` — identical shape from the account overlay or a job view) as Panel cards; the eighth `instruments` tab-delegate renders `Instruments.svelte`; props `{tab, period, frag, sources, seriesAccount, strict}` |
+| `Instruments.svelte` | the instruments tab: the symbol vocabulary (`vocabOf`) as chips + ledger; a pick re-slices the SAME fragments per symbol — sums only over additive rows, non-additive values print nothing; absent family prints the book rows; history lines from `/api/series/{holdings,weights}` per `dim` |
+| `SymbolPicker.svelte` | the checklist popover in `Title .tools` (instrument-type groups, click-away); lifts the pick to the page |
+| `instruments.js` | `vocabOf(frag, w)`: the picked-period symbol vocabulary from the dated/symbol lists (currency `Cash` identities excluded, D9); `identityIndex`: description/instrument/sector with holdings > contribution > trade-summary precedence |
 | `Settings.svelte` | analysis knobs (rf/alpha/horizon/tickers/account) persisted to localStorage, applied silently to every import |
 | `Consolidated.svelte` | the `consolidated` account ruling (`GET/POST /api/settings`) |
 | `FlexSettings.svelte` | Flex report setups CRUD + pull-now; self-refreshes only while a pull is in flight |
@@ -158,6 +164,15 @@ so the rail deep-links) from a fragment dict. Rules that shape them:
   underneath).
 - Tables read the fragment slices; `period.js` filters dated rows to the
   `?period=` window (`per()`); undated rows stay.
+- The `instruments` tab is a RE-SLICE, never consumer math: the same
+  fragments plus the `holdings`/`weights` series (per-`dim`). The pick
+  rides `?syms=` (rewritten with `replaceState`) and persists to
+  `localStorage['tapehouse.syms']`, restored on load; `SymbolPicker`
+  lives in `Title .tools`. Sums run over additive rows only —
+  non-additive values (weights, ratios, returns) are group-summed only
+  when the fragment's own rows add up, otherwise nothing prints; a
+  picked symbol missing from a family prints the book rows under an
+  honest `.sub` instead of invented numbers.
 - Analysis time-series use `AnalysisCharts.svelte` (lightweight-charts,
   canvas): modes `bars / lines / navgrowth / nav` plus a generic
   `mode='value'`; points sorted chronologically page-side; null-bearing

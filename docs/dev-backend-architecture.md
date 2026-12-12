@@ -160,7 +160,15 @@ names the contributing job/window per target (`sources`).
 - `BackfillLibrary` re-parses done jobs when `sk_version` differs from
   the linked lib, OR the job has no series rows (a rebuild migration
   emptied the table), OR a portfolio job's series rows sit outside its
-  stamp (the consolidated ruling moved spaces). A failed re-parse logs
+  stamp (the consolidated ruling moved spaces). At the top of
+  `StartBackfill`, `syncSeriesLaw` compares the `series_law` settings
+  stamp to a content hash of the snapshot law (`seriesLawHash()` in
+  `store/series.go`) and on mismatch empties `series` and re-stamps —
+  the wiped jobs then match the no-rows staleness clause, so the very
+  same walk refills the cache (the overlay's `lawHash` lesson applied
+  to series; the symbol-dim `holdings`/`weights` feeds inherit the
+  open per-record session-space gap, see dev-database.md "Open
+  issues"). A failed re-parse logs
   and retries next start. `serve` runs the same list through
   `StartBackfill`: a goroutine walks the stale jobs after boot, counters
   ride `GET /api/backfill` (`{running,total,done,failed,version}`), and

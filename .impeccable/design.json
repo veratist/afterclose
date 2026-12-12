@@ -1,6 +1,6 @@
 {
  "schemaVersion": 2,
- "generatedAt": "2026-12-08T13:00:39Z",
+ "generatedAt": "2026-12-12T17:02:39Z",
  "title": "Design System: Tapehouse",
  "extensions": {
   "colorMeta": {
@@ -472,6 +472,14 @@
    "description": "The one funnel band: hue→gold gradient, ~30fps light pass, dashed landing ring on drag-over.",
    "html": "<a class=\"ds-slab\"><span class=\"ds-slab-t\">Drop IBKR Activity Statement CSVs<span class=\"ds-slab-s\">One import = one account family, parsed in a single local session.</span></span><span class=\"ds-slab-go\">Choose CSVs</span></a>",
    "css": ".ds-slab{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:18px;border-radius:14px;padding:20px 24px;position:relative;overflow:hidden;background:linear-gradient(100deg, var(--hue,#F452C3), color-mix(in srgb, var(--hue,#F452C3) 55%, #F4C352));box-shadow:0 0 0 1px color-mix(in srgb, var(--hue,#F452C3) 55%, black),0 12px 30px -10px color-mix(in srgb, var(--hue,#F452C3) 65%, transparent);color:#181410;cursor:pointer;text-decoration:none;font-family:'IBM Plex Sans',sans-serif}.ds-slab::after{content:\"\";position:absolute;top:0;bottom:0;width:42%;left:-60%;background:linear-gradient(105deg, transparent, rgba(255,255,255,.25), transparent);animation:ds-slab-sweep 3.4s steps(56, end) infinite}@keyframes ds-slab-sweep{0%{transform:translateX(0)}55%,100%{transform:translateX(452.4%)}}@media (prefers-reduced-motion: reduce){.ds-slab::after{display:none}}.ds-slab-t{font-family:'Barlow Semi Condensed',sans-serif;font-weight:700;font-size:1.3rem;letter-spacing:.015em}.ds-slab-s{display:block;font-family:'IBM Plex Sans',sans-serif;font-weight:400;font-size:.84rem;opacity:.75;margin-top:2px}.ds-slab-go{flex:none;display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border-radius:9px;background:rgba(24,20,16,.16);font-weight:650;font-size:.92rem}"
+  },
+  {
+   "name": "Picker popover",
+   "kind": "popover",
+   "refersTo": "picker-popover",
+   "description": "Checklist popover for the instruments pick; panel face with notch; pick lives in ?syms= + localStorage.",
+   "html": "<div class=\"ds-pickwrap\"><button class=\"ds-pickbtn\">Symbols · 2</button><div class=\"ds-pop\"><div class=\"ds-poplist\"><div class=\"ds-pg\">Stocks</div><label class=\"ds-pi\"><input type=\"checkbox\" checked> ACME</label><label class=\"ds-pi\"><input type=\"checkbox\"> BETA</label></div><div class=\"ds-popfoot\"><span>2 picked</span><button class=\"ds-tiny\">clear</button></div></div></div>",
+   "css": ".ds-pickwrap{position:relative;font-family:'IBM Plex Sans',sans-serif}.ds-pickbtn{border-radius:9px;background:var(--inset,#211D17);color:var(--text-1,#EDE6D7);border:1px solid var(--edge,#3F3A30);font-size:.78rem;padding:6px 10px}.ds-pop{position:absolute;right:0;top:calc(100% + 8px);width:230px;background:var(--panel,#2C2820);border:1px solid var(--edge,#3F3A30);border-radius:8px;box-shadow:0 14px 24px -12px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.07)}.ds-pop::before{content:\"\";position:absolute;top:-6px;right:16px;width:11px;height:11px;background:var(--panel,#2C2820);border-left:1px solid var(--edge,#3F3A30);border-top:1px solid var(--edge,#3F3A30);transform:rotate(45deg)}.ds-poplist{max-height:300px;overflow:auto;padding:8px}.ds-pg{font-family:'Barlow Semi Condensed',sans-serif;font-size:.78rem;font-weight:650;text-transform:uppercase;letter-spacing:.04em;color:var(--text-2,#A89E8B);padding:6px 8px}.ds-pi{display:flex;gap:8px;align-items:center;padding:5px 8px;border-radius:5px;color:var(--text-1,#EDE6D7);font-size:.86rem;cursor:pointer}.ds-pi:hover{background:var(--groove,#242019)}.ds-popfoot{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-top:1px solid rgba(0,0,0,.35);font-size:.84rem;color:var(--text-2,#A89E8B)}.ds-tiny{height:26px;font-size:.8rem;padding:0 10px;border-radius:6px;background:var(--raise,#332E25);color:var(--text-1,#EDE6D7);border:1px solid var(--edge,#3F3A30)}"
   }
  ],
  "narrative": {
