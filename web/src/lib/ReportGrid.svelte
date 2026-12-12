@@ -1,5 +1,6 @@
 <script>
 	import AnalysisCharts from '$lib/AnalysisCharts.svelte';
+	import Instruments from '$lib/Instruments.svelte';
 	import Panel from '$lib/Panel.svelte';
 	import Table from '$lib/Table.svelte';
 	import Term from '$lib/Term.svelte';
@@ -15,7 +16,10 @@
 	// /api/jobs/{id}/view); sources is the overlay's per-target
 	// provenance (null on a job's own report). strict keeps a job page
 	// inside its own series space.
-	let { tab, period = '', frag = {}, sources = null, seriesAccount = '', strict = true } = $props();
+	let {
+		tab, period = '', frag = {}, sources = null, seriesAccount = '', strict = true,
+		syms = '', setsyms = null
+	} = $props();
 
 	let months = $derived(monthsOf(frag));
 	let w = $derived(windowOf(period, months));
@@ -857,6 +861,8 @@
 			<Table rows={t('roll-yield').rolls ?? []} />
 		</Panel>
 	</div>
+{:else if tab === 'instruments'}
+	<Instruments {syms} {frag} {w} {setsyms}/>
 {/if}
 
 <style>
