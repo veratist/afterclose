@@ -862,7 +862,7 @@
 		</Panel>
 	</div>
 {:else if tab === 'instruments'}
-	<Instruments {syms} {frag} {w} {setsyms} {seriesAccount} {strict}/>
+	<Instruments {syms} {frag} {sources} {w} {setsyms} {seriesAccount} {strict}/>
 {/if}
 
 <style>
