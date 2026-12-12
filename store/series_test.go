@@ -62,6 +62,11 @@ func datedCount(t *testing.T, report []byte, cfg seriesCfg) int {
 		if cfg.freq == "top" && topFreq == "" {
 			continue
 		}
+		if cfg.dim != "" {
+			if d, _ := o[cfg.dim].(string); d == "" {
+				continue // unkeyable row: matches the walker's skip policy
+			}
+		}
 		n++
 	}
 	return n
@@ -96,18 +101,24 @@ func snapMirror(t *testing.T, s *Store, jobID int64, view map[string]json.RawMes
 	t.Helper()
 	total := 0
 	for _, cfg := range seriesTargets {
-		recs := seriesRows(t, s, jobID, cfg.target)
-		if want := datedCount(t, view[cfg.target], cfg); len(recs) != want {
-			t.Errorf("%s: %d rows, mirror walk %d", cfg.target, len(recs), want)
-		}
-		total += len(recs)
-		for _, r := range recs {
-			if !strings.Contains(string(view[cfg.target]), r) {
-				t.Errorf("%s record not verbatim: %s", cfg.target, r[:min(len(r), 80)])
-			}
-		}
+		total += snapMirrorTarget(t, s, jobID, view, cfg)
 	}
 	return total
+}
+
+func snapMirrorTarget(t *testing.T, s *Store, jobID int64,
+	view map[string]json.RawMessage, cfg seriesCfg) int {
+	t.Helper()
+	recs := seriesRows(t, s, jobID, cfg.target)
+	if want := datedCount(t, view[cfg.target], cfg); len(recs) != want {
+		t.Errorf("%s: %d rows, mirror walk %d", cfg.target, len(recs), want)
+	}
+	for _, r := range recs {
+		if !strings.Contains(string(view[cfg.target]), r) {
+			t.Errorf("%s record not verbatim: %s", cfg.target, r[:min(len(r), 80)])
+		}
+	}
+	return len(recs)
 }
 
 func TestSeriesReimportAndDelete(t *testing.T) {
@@ -275,5 +286,55 @@ func TestSeriesPortfolioDailyPoints(t *testing.T) {
 		if strings.Contains(r, `"nav"`) {
 			t.Errorf("allocation-series rec still carries nav: %s", r[:min(len(r), 80)])
 		}
+	}
+}
+
+// Instruments history feed (D4): a PA book's holdings records snapshot as
+// one dim row per symbol with the literal 'asof' frequency, rec verbatim.
+func TestSeriesHoldingsSymbolDim(t *testing.T) {
+	s := open(t)
+	job, err := s.Import(fixture(t, "pa_full_m1.csv"), parse.Targets, nil, "")
+	if err != nil || job.Status != "done" {
+		t.Fatalf("import %v %+v", err, job)
+	}
+	view, err := s.View(job.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// holdings only: pa_full is a spanning PA book, so income's account-
+	// stamped same-year rows collapse on the PK — the known open P2 gap,
+	// not this target's shape.
+	var hcfg seriesCfg
+	for _, c := range seriesTargets {
+		if c.target == "holdings" {
+			hcfg = c
+		}
+	}
+	if snapMirrorTarget(t, s, job.ID, view, hcfg) == 0 {
+		t.Fatal("fixture produced no holdings symbol rows")
+	}
+	rows, err := s.db.Query(`SELECT dim, frequency, period_from, rec FROM
+	  series WHERE job_id=? AND target='holdings' ORDER BY dim, period_from`,
+		job.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	n := 0
+	for rows.Next() {
+		var dim, freq, from, rec string
+		if err := rows.Scan(&dim, &freq, &from, &rec); err != nil {
+			t.Fatal(err)
+		}
+		if dim == "" || freq != "asof" || from == "" {
+			t.Errorf("holdings row %s %s %s", dim, freq, from)
+		}
+		if !strings.Contains(string(view["holdings"]), rec) {
+			t.Errorf("holdings rec not verbatim: %s", rec[:min(len(rec), 80)])
+		}
+		n++
+	}
+	if n == 0 {
+		t.Fatal("fixture produced no holdings symbol rows")
 	}
 }

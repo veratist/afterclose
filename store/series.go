@@ -34,6 +34,10 @@ var seriesTargets = []seriesCfg{
 	{"growth-series", "records", "period_from", "period_to", "top", ""},
 	{"allocation-series", "records", "period_from", "period_to", "top", "class"},
 	{"perf-summary", "records", "period_from", "period_to", "top", ""},
+	// Per-symbol history for the Instruments page (D4): one dim row per
+	// position record; freq is the literal 'asof' — holdings are
+	// point-in-time, not periods.
+	{"holdings", "records", "as_of", "as_of", "asof", "symbol"},
 }
 
 // snapshots stores every dated record of the chartable targets inside the
@@ -137,6 +141,9 @@ func snapshotArray(tx *sql.Tx, jobID int64, account string, cfg seriesCfg, raw [
 		dim := ""
 		if cfg.dim != "" {
 			dim = keyStr(fields[cfg.dim])
+			if dim == "" {
+				continue // dim-keyed rows without an identity are unkeyable
+			}
 		}
 		if _, err := tx.Exec(`INSERT OR REPLACE INTO series(job_id, account,
 		  target, frequency, dim, period_from, period_to, rec)
