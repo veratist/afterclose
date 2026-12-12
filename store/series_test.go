@@ -338,3 +338,55 @@ func TestSeriesHoldingsSymbolDim(t *testing.T) {
 		t.Fatal("fixture produced no holdings symbol rows")
 	}
 }
+
+// The weights nested pass: per-symbol rows carry the parent snapshot's
+// date as the period and keep the symbol element's decimals verbatim
+// (weights vector shape: symbol/category/value_usd/weight).
+func TestSeriesWeightsNestedSymbols(t *testing.T) {
+	s := open(t)
+	raw := []byte(`{"snapshots":[
+	 {"date":"2026-09-08","nav":985500,"classes":[],"symbols":[
+	  {"symbol":"EURX","category":"Stock","value_usd":5500,"weight":0.005581},
+	  {"symbol":"SHORT1","category":"Stock","value_usd":-1200.345,"weight":-0.001218}]},
+	 {"date":"2026-09-09","nav":986000,"symbols":[
+	  {"symbol":"EURX","category":"Stock","value_usd":5501,"weight":0.005582}]}],"notes":[]}`)
+	tx, err := s.db.Begin()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := snapshotWeights(tx, 1, "all", raw); err != nil {
+		t.Fatal(err)
+	}
+	if err := tx.Commit(); err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	rows, err := s.db.Query(`SELECT dim, frequency, period_from, rec FROM
+	  series WHERE target='weights' ORDER BY period_from, dim`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var dim, freq, from, rec string
+		if err := rows.Scan(&dim, &freq, &from, &rec); err != nil {
+			t.Fatal(err)
+		}
+		if freq != "asof" {
+			t.Errorf("freq %q", freq)
+		}
+		got = append(got, dim+"@"+from)
+		if !strings.Contains(string(raw), rec) {
+			t.Errorf("symbol rec not verbatim: %s", rec)
+		}
+	}
+	want := []string{"EURX@2026-09-08", "SHORT1@2026-09-08", "EURX@2026-09-09"}
+	if strings.Join(got, ",") != strings.Join(want, ",") {
+		t.Fatalf("rows %v want %v", got, want)
+	}
+	used, pts, err := s.Series("all", "weights")
+	if err != nil || used != "all" || len(pts) != 3 || pts[0].Dim != "EURX" {
+		t.Errorf("Series %s %+v %v", used, pts, err)
+	}
+}
+

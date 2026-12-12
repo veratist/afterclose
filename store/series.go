@@ -57,6 +57,11 @@ func snapshots(tx *sql.Tx, jobID int64, account string, targets map[string]json.
 			return err
 		}
 	}
+	if raw, ok := targets["weights"]; ok {
+		if err := snapshotWeights(tx, jobID, account, raw); err != nil {
+			return err
+		}
+	}
 	return nil
 }
 
@@ -158,6 +163,42 @@ func snapshotArray(tx *sql.Tx, jobID int64, account string, cfg seriesCfg, raw [
 func keyStr(v json.RawMessage) string {
 	s := string(v)
 	return strings.Trim(s, `"`)
+}
+
+// snapshotWeights lifts the per-symbol rows out of weights' nested
+// snapshots: rec = the symbol element's raw bytes, dim = its symbol,
+// period = the parent snapshot's date. Same raw-bytes law as
+// snapshotArray — nothing re-marshals.
+func snapshotWeights(tx *sql.Tx, jobID int64, account string, raw []byte) error {
+	snaps, _ := elems(raw, "snapshots")
+	for _, snap := range snaps {
+		var top map[string]json.RawMessage
+		if err := json.Unmarshal(snap, &top); err != nil {
+			return err
+		}
+		date := keyStr(top["date"])
+		if date == "" || date == "????" {
+			continue
+		}
+		syms, _ := elems(snap, "symbols")
+		for _, rec := range syms {
+			var f map[string]json.RawMessage
+			if err := json.Unmarshal(rec, &f); err != nil {
+				return err
+			}
+			sym := keyStr(f["symbol"])
+			if sym == "" {
+				continue
+			}
+			if _, err := tx.Exec(`INSERT OR REPLACE INTO series(job_id, account,
+			  target, frequency, dim, period_from, period_to, rec)
+			  VALUES(?,?,?,?,?,?,?,?)`,
+				jobID, account, "weights", "asof", sym, date, date, string(rec)); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 type SeriesPoint struct {
