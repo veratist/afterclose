@@ -1,8 +1,10 @@
 package store
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -71,6 +73,54 @@ func TestRowsMissingSpaceIsEmpty(t *testing.T) {
 	rows, total, _ := rowsAll(t, body, "symbols")
 	if len(rows) != 0 || total != 0 {
 		t.Errorf("want empty window, got %d rows total %d", len(rows), total)
+	}
+}
+
+// Light and full agree byte-for-byte on every non-heavy target; the
+// stripped lists carry an honest rows_count.
+func TestLightOverlayReport(t *testing.T) {
+	s, _ := imported(t)
+	full, fsrc, err := s.OverlayReport("U88611452")
+	if err != nil {
+		t.Fatal(err)
+	}
+	light, lsrc, err := s.LightOverlayReport("U88611452")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(full) == 0 {
+		t.Fatal("fixture produced no fragments")
+	}
+	for target, raw := range full {
+		spec, heavy := rowsLaw[target]
+		if !heavy {
+			if !bytes.Equal(raw, light[target]) {
+				t.Errorf("%s: light differs from full", target)
+			}
+			continue
+		}
+		items, _ := elems(raw, spec.list)
+		var m map[string]json.RawMessage
+		if err := json.Unmarshal(light[target], &m); err != nil {
+			t.Fatalf("%s light: %v", target, err)
+		}
+		if got := string(m["rows_count"]); got != strconv.Itoa(len(items)) {
+			t.Errorf("%s rows_count %s, want %d", target, got, len(items))
+		}
+		var list []json.RawMessage
+		if err := json.Unmarshal(m[spec.list], &list); err != nil || len(list) != 0 {
+			t.Errorf("%s list not emptied: %.40s", target, m[spec.list])
+		}
+	}
+	if len(fsrc) != len(lsrc) {
+		t.Errorf("sources %d vs %d", len(fsrc), len(lsrc))
+	}
+	for target, src := range fsrc {
+		body, _ := json.Marshal(src)
+		lb, _ := json.Marshal(lsrc[target])
+		if string(body) != string(lb) {
+			t.Errorf("%s provenance differs", target)
+		}
 	}
 }
 

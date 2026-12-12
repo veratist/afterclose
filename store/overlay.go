@@ -13,6 +13,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -654,4 +655,61 @@ func (s *Store) OverlayReport(account string) (map[string]json.RawMessage,
 		sources[target] = src
 	}
 	return targets, sources, nil
+}
+
+// LightOverlayReport is OverlayReport with the rowsLaw lists stripped:
+// each heavy list key stays as [] and gains a "rows_count" sibling, so
+// consumers never see undefined and the payload loses the MB-scale
+// arrays. Read-path only — the overlay table keeps every row for the
+// /rows endpoint. Raw bytes: only the stripped fragment is re-marshaled,
+// and every surviving value keeps its stored bytes (map[string]
+// json.RawMessage law).
+func (s *Store) LightOverlayReport(account string) (map[string]json.RawMessage,
+	map[string]OverlaySource, error) {
+	targets, sources, err := s.OverlayReport(account)
+	if err != nil {
+		return nil, nil, err
+	}
+	for target, spec := range rowsLaw {
+		if frag, ok := targets[target]; ok {
+			targets[target] = stripHeavyList(frag, spec.list)
+		}
+	}
+	return targets, sources, nil
+}
+
+func stripHeavyList(frag json.RawMessage, list string) json.RawMessage {
+	var m map[string]json.RawMessage
+	if err := json.Unmarshal(frag, &m); err != nil {
+		return frag
+	}
+	items, _ := elems(frag, list)
+	m[list] = json.RawMessage("[]")
+	m["rows_count"] = json.RawMessage(strconv.Itoa(len(items)))
+	// The holdings card title reads as_of; the newest stripped record's
+	// value carries over as a scalar (other targets simply have none).
+	if as := maxAsOf(items); len(as) > 0 {
+		m["as_of"] = as
+	}
+	out, err := json.Marshal(m)
+	if err != nil {
+		return frag
+	}
+	return out
+}
+
+// maxAsOf returns the newest "as_of" string literal among raw record
+// slices, or nil. Values keep their stored bytes.
+func maxAsOf(items [][]byte) json.RawMessage {
+	var best json.RawMessage
+	for _, it := range items {
+		var m map[string]json.RawMessage
+		if json.Unmarshal(it, &m) != nil {
+			continue
+		}
+		if a := m["as_of"]; len(a) > 0 && (best == nil || string(a) > string(best)) {
+			best = a
+		}
+	}
+	return best
 }
