@@ -58,6 +58,22 @@ func TestRowsUnknownTarget(t *testing.T) {
 	}
 }
 
+// A space that never produced the target answers empty, not 500.
+func TestRowsMissingSpaceIsEmpty(t *testing.T) {
+	s, _ := imported(t)
+	if _, err := s.db.Exec(`DELETE FROM overlay WHERE target='symbol-pnl'`); err != nil {
+		t.Fatal(err)
+	}
+	body, err := s.Rows("U88611452", 0, "symbol-pnl", RowsQuery{Limit: 10})
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows, total, _ := rowsAll(t, body, "symbols")
+	if len(rows) != 0 || total != 0 {
+		t.Errorf("want empty window, got %d rows total %d", len(rows), total)
+	}
+}
+
 func TestRowsPagingAndRawBytes(t *testing.T) {
 	s, jobID := imported(t)
 	full, err := s.Rows("U88611452", 0, "symbol-pnl", RowsQuery{Limit: 250})

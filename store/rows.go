@@ -8,6 +8,7 @@ package store
 
 import (
 	"bytes"
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"regexp"
@@ -127,6 +128,11 @@ func (s *Store) rowsSource(account string, jobID int64, target string, spec rows
 				account, target).Scan(&raw)
 		}
 		if err != nil {
+			// A space without this target is an empty list, not an error
+			// (matches the local law: the key simply is not in the fragment).
+			if errors.Is(err, sql.ErrNoRows) {
+				return nil, nil
+			}
 			return nil, err
 		}
 		items, _ := elems(raw, spec.list)
