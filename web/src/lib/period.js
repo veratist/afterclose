@@ -38,7 +38,7 @@ function span(r) {
 		return [(r.period_from ?? '').slice(0, 7), (r.period_to ?? r.period_from ?? '').slice(0, 7)];
 	if (typeof r.from === 'string' && /^\d{4}-\d{2}/.test(r.from))
 		return [r.from.slice(0, 7), (r.to ?? r.from).slice(0, 7)];
-	for (const k of ['month', 'pay_month', 'date', 'period_end'])
+	for (const k of ['month', 'pay_month', 'date', 'period_end', 'as_of'])
 		if (typeof r[k] === 'string' && /^\d{4}-\d{2}/.test(r[k]))
 			return [r[k].slice(0, 7), r[k].slice(0, 7)];
 	if (/^\d{4}$/.test(String(r.year ?? ''))) return [r.year + '-01', r.year + '-12'];
@@ -51,8 +51,10 @@ function span(r) {
 export function per(arr, w) {
 	if (!Array.isArray(arr)) return [];
 	if (!w) return arr;
+	if (w.from == null && w.to == null) return [];
 	return arr.filter((r) => {
 		const s = span(r ?? {});
-		return s && s[1] != null && s[0] <= w.to && s[1] >= w.from;
+		if (!s) return true;
+		return s[1] != null && s[0] <= w.to && s[1] >= w.from;
 	});
 }
