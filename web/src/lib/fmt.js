@@ -68,7 +68,7 @@ const RATIO = new Set([
 // Count and money key patterns (substring level; report keys are snake_case).
 const COUNT = /rows|files|fills|blocks|legs|sections|points|months|periods|days|hour|index|snapshots|symbols|transfers|multiplier|ties|checked|passed|failed|compared|flagged|scanned|units|roots|banks|dates|members|ticker|closes|shares|with_ticker/;
 const MONEY = /usd|(^|_)nav|nav_(min|max|avg)|avg_nav|proceeds|amount|price|value|(^|_)fee|commissions?|interest|dividend|(^|_)tax|flows|deposit|withdraw|pnl|cost|collateral|loan|balance|accrued|loss|profit|expectancy|realized|residual|lending|current|securities|(^|_)cash|(^|_)mtm|(^|_)net$|(^|_)total$|(^|_)long$|(^|_)short$|(^|_)income$|(^|_)hours?$|insured_deposit/;
-function kind(k) {
+export function kind(k) {
 	if (/(_|^)pct$/.test(k) || PCTV.has(k)) return 'pct';
 	if (RATIO.has(k) || /over_nav/.test(k)) return 'ratio';
 	if (FRAC.has(k)) return 'frac';

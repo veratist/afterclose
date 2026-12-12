@@ -1,5 +1,5 @@
 <script>
-	import { cell, label } from '$lib/fmt.js';
+	import { cell, kind, label } from '$lib/fmt.js';
 
 	// rows: array of plain objects (or scalars under `key`); cols:
 	// optional [{k, label, right?, bar?, sign?}] — default = keys of first row.
@@ -28,9 +28,33 @@
 	let boxH = $state(0);
 	let top = $state(0);
 	let all = $derived(Array.isArray(rows) ? rows : []);
+
+	// Sort state is per card, never persisted. First click on a money column
+	// reads top-down (desc), anything else asc; same column toggles (D10).
+	let sort = $state({ k: '', dir: 'asc' });
+	function clickSort(c) {
+		if (sort.k === c.k) sort.dir = sort.dir === 'asc' ? 'desc' : 'asc';
+		else sort = { k: c.k, dir: kind(c.k) === 'money' ? 'desc' : 'asc' };
+	}
+
+	// Comparator law (D5): both-sides numeric on the raw value, else
+	// case-folded string; missing values sit last in BOTH directions;
+	// ties keep fragment order (V8 sort is stable).
+	const missing = (v) => v === '' || v == null;
+	function cmp(x, y, dir) {
+		if (missing(x) || missing(y)) return missing(x) && missing(y) ? 0 : missing(x) ? 1 : -1;
+		const s = dir === 'asc' ? 1 : -1;
+		if (!Number.isNaN(Number(x)) && !Number.isNaN(Number(y))) return s * (Number(x) - Number(y));
+		const a = String(x).toLowerCase(), b = String(y).toLowerCase();
+		return s * (a < b ? -1 : a > b ? 1 : 0);
+	}
+	let sorted = $derived.by(() =>
+		sort.k ? [...all].sort((p, q) => cmp(p?.[sort.k], q?.[sort.k], sort.dir)) : all
+	);
+
 	let start = $derived(rowH ? Math.max(0, Math.floor(top / rowH) - OVERSCAN) : 0);
 	let count = $derived((rowH ? Math.ceil(boxH / rowH) : 40) + 2 * OVERSCAN);
-	let shown = $derived(all.slice(start, start + count));
+	let shown = $derived(sorted.slice(start, start + count));
 	let padTop = $derived(start * rowH);
 	let padBottom = $derived(Math.max(0, all.length - start - shown.length) * rowH);
 
@@ -86,7 +110,19 @@
 			<thead>
 				<tr>
 					{#each columns as c}
-						<th class={cls(c)}>{c.label ?? label(c.k)}</th>
+						<th
+							class={cls(c)}
+							aria-sort={sort.k === c.k ? (sort.dir === 'asc' ? 'ascending' : 'descending') : undefined}
+						>
+							<button
+								class="sortbtn{sort.k === c.k ? ' on' : ''}"
+								onclick={() => clickSort(c)}
+							>
+								{c.label ?? label(c.k)}<span class="car" aria-hidden="true"
+									>{sort.k === c.k ? (sort.dir === 'asc' ? '▲' : '▼') : '↕'}</span
+								>
+							</button>
+						</th>
 					{/each}
 				</tr>
 			</thead>
