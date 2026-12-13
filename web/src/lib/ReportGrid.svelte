@@ -5,7 +5,7 @@
 	import Table from '$lib/Table.svelte';
 	import Term from '$lib/Term.svelte';
 	import { money, cell, label, pct, pctVal, litFmt } from '$lib/fmt.js';
-	import { monthsOf, windowOf, per } from '$lib/period.js';
+	import { monthsOf, windowOf, per, windowSub } from '$lib/period.js';
 	import { mask } from '$lib/privacy.svelte.js';
 	import { fetchFor } from '$lib/rows.js';
 	import { series, ownSeries, lit, num, weightsPct } from '$lib/series.js';
@@ -54,11 +54,9 @@
 	}
 
 	// A window aggregate (law wholeFragment) cannot be period-filtered, so
-	// its card prints the window it covers instead (Q1: on the card, no chips).
-	const wsub = (name) => {
-		const s = sources?.[name];
-		return s?.whole && s.window?.[0] ? s.window[0] + ' → ' + s.window[1] : null;
-	};
+	// its card prints the window it covers instead (Q1: on the card, no
+	// chips). wide=true also covers undated recordSet aggregates (D1).
+	const wsub = (name, wide = false) => windowSub(sources, name, wide);
 
 	// stats renders label/value pairs as raised tiles; nulls drop, values
 	// format by field key through cell().
@@ -233,19 +231,23 @@
 		{ k: 'p', label: 'Portfolio' },
 		...riskNames.map((n) => ({ k: n, label: n }))
 	];
-	const holdingsRecs = $derived(t('holdings').records ?? []);
+	const holdingsRecs = $derived(per(t('holdings').records ?? [], w));
 	// Light payload: records are stripped server-side, as_of rides along.
 	const holdingsAsOf = $derived(t('holdings').as_of ?? holdingsRecs[0]?.as_of ?? '');
+	// Position weights: the window's newest snapshot drives table AND
+	// chart (the old code paired a windowed table with the globally-last
+	// snapshot's chart).
+	const wsnap = $derived(last(per(t('weights').snapshots ?? [], w)));
 	const concByDim = $derived.by(() => {
 		const out = [];
-		for (const r of t('concentration').records ?? []) {
+		for (const r of per(t('concentration').records ?? [], w)) {
 			const g = out.find(([d]) => d === r.dimension);
 			if (g) g[1].push(r);
 			else out.push([r.dimension, [r]]);
 		}
 		return out;
 	});
-	const windowsRecs = $derived(t('window-performance').records ?? []);
+	const windowsRecs = $derived(per(t('window-performance').records ?? [], w));
 	const attrib = $derived(t('perf-attribution'));
 	const contribMap = (r) => ({
 		...r,
@@ -262,8 +264,8 @@
 		sold_avg_price: r.sold?.avg_price,
 		sold_proceeds: r.sold?.proceeds_base
 	});
-	const contribRecs = $derived((t('contribution').records ?? []).map(contribMap));
-	const tradeRows = $derived((t('trade-summary').records ?? []).map(tradeMap));
+	const contribRecs = $derived(per(t('contribution').records ?? [], w).map(contribMap));
+	const tradeRows = $derived(per(t('trade-summary').records ?? [], w).map(tradeMap));
 	const retHead = $derived.by(() => {
 		const r = retLast && lit(retLast.rec, 'return_pct');
 		return r == null ? 'n/a' : pctVal(parseFloat(r));
@@ -314,20 +316,20 @@
 	// as-of charts read the report fragments like every other card.
 	const HOUR_CLS = ['cx-dot', 'cx-flow', 'cx-up', 'cx-anchor'];
 	const hourRows = $derived.by(() => {
-		const hs = t('trades').hours ?? [];
+		const hs = per(t('trades').hours ?? [], w);
 		const cls = {};
 		for (const h of hs) if (!(h.class in cls)) cls[h.class] = HOUR_CLS[Object.keys(cls).length % HOUR_CLS.length];
 		return hs.map((h) => ({ hour: h.hour, num: h.fills, raw: String(h.fills), kind: h.class, cls: cls[h.class] }));
 	});
 	const washRows = $derived(
-		(t('wash-sales').symbols ?? [])
+		per(t('wash-sales').symbols ?? [], w)
 			.slice()
 			.sort((a, b) => Math.abs(b.loss ?? 0) - Math.abs(a.loss ?? 0))
 			.slice(0, 8)
 			.map((s) => ({ k: s.symbol, num: Math.abs(s.loss ?? 0), raw: money(s.loss), lab: money(Math.abs(s.loss ?? 0)), cls: 'cx-down' }))
 	);
 	const holdRows = $derived(
-		((t('weights').snapshots ?? []).at(-1)?.symbols ?? [])
+		(wsnap?.symbols ?? [])
 			.slice()
 			.sort((a, b) => (b.weight ?? 0) - (a.weight ?? 0))
 			.slice(0, 8)
@@ -470,7 +472,6 @@
 		/>
 	</Panel>
 {:else if tab === 'holdings'}
-	{@const wsnap = last(per(t('weights').snapshots ?? [], w))}
 	<div class="grid g2">
 		<Panel title="Allocation" lead klass="span" notes={notes('allocation')}>
 			{#if svgAlloc}
@@ -525,8 +526,9 @@
 			<Table
 				cap
 				count={t('symbol-pnl').rows_count}
-				rows={t('symbol-pnl').symbols ?? []}
+				rows={per(t('symbol-pnl').symbols ?? [], w)}
 				fetchRows={srv ? fetchFor('symbol-pnl', seriesAccount) : null}
+				win={w}
 			/>
 		</Panel>
 	</div>
@@ -536,6 +538,7 @@
 	<div class="grid g2">
 		{#if isPA}
 			<Panel title="Analysis summary" klass="span" lead notes={notes('perf-summary')}>
+				{#if wsub('perf-summary')}<div class="sub" style="margin:0 0 10px">{wsub('perf-summary')}</div>{/if}
 				<div class="big">{pctVal(psRec?.return_cumulative_pct)}</div>
 				<div class="grid g4" style="margin:14px 0">
 					<div><span class="sub">Opening NAV</span><div class="big">${money(psRec?.opening_nav)}</div></div>
@@ -578,10 +581,11 @@
 				/>
 			</Panel>
 			<Panel title="Risk measures" klass="span" notes={notes('risk-measures')}>
+				{#if wsub('risk-measures', true)}<div class="sub" style="margin:0 0 10px">{wsub('risk-measures', true)}</div>{/if}
 				<Table rows={riskRows} cols={riskCols} />
 			</Panel>
 			<Panel
-				title={holdingsAsOf ? `Holdings as of ${holdingsAsOf}` : 'Holdings'}
+				title={period || !holdingsAsOf ? 'Holdings' : `Holdings as of ${holdingsAsOf}`}
 				klass="span"
 				notes={notes('holdings')}
 			>
@@ -589,6 +593,7 @@
 					rows={holdingsRecs}
 					count={t('holdings').rows_count}
 					fetchRows={srv ? fetchFor('holdings', seriesAccount) : null}
+					win={w}
 					cols={[
 						{ k: 'symbol', label: 'Symbol', right: false },
 						{ k: 'description', label: 'Description', right: false },
@@ -624,10 +629,12 @@
 				{/if}
 			</Panel>
 			<Panel title="Windows" klass="span" notes={notes('window-performance')}>
+				{#if wsub('window-performance', true)}<div class="sub" style="margin:0 0 10px">{wsub('window-performance', true)}</div>{/if}
 				<Table
 					rows={windowsRecs}
 					count={t('window-performance').rows_count}
 					fetchRows={srv ? fetchFor('window-performance', seriesAccount) : null}
+					win={w}
 					cols={[
 						{ k: 'dimension', label: 'Dimension', right: false },
 						{ k: 'name', label: 'Name', right: false },
@@ -642,9 +649,10 @@
 				klass="span"
 				notes={notes('perf-attribution')}
 			>
-				<Table
-					rows={attrib.effects ?? []}
-					cols={[
+			{#if wsub('perf-attribution')}<div class="sub">{wsub('perf-attribution')}</div>{/if}
+			<Table
+				rows={attrib.effects ?? []}
+				cols={[
 						{ k: 'sector', label: 'Sector', right: false },
 						{ k: 'allocation_effect_pct', label: 'Allocation %' },
 						{ k: 'selection_effect_pct', label: 'Selection %' },
@@ -664,10 +672,12 @@
 				/>
 			</Panel>
 			<Panel title="Contribution by symbol" klass="span" notes={notes('contribution')}>
+				{#if wsub('contribution', true)}<div class="sub" style="margin:0 0 10px">{wsub('contribution', true)}</div>{/if}
 				<Table
 					rows={contribRecs}
 					count={t('contribution').rows_count}
 					fetchRows={srv ? fetchFor('contribution', seriesAccount, contribMap) : null}
+					win={w}
 					cols={[
 						{ k: 'symbol', label: 'Symbol', right: false },
 						{ k: 'description', label: 'Description', right: false },
@@ -682,10 +692,12 @@
 				/>
 			</Panel>
 			<Panel title="Trade summary" klass="span" notes={notes('trade-summary')}>
+				{#if wsub('trade-summary', true)}<div class="sub" style="margin:0 0 10px">{wsub('trade-summary', true)}</div>{/if}
 				<Table
 					rows={tradeRows}
 					count={t('trade-summary').rows_count}
 					fetchRows={srv ? fetchFor('trade-summary', seriesAccount, tradeMap) : null}
+					win={w}
 					cols={[
 						{ k: 'symbol', label: 'Symbol', right: false },
 						{ k: 'description', label: 'Description', right: false },
@@ -817,13 +829,19 @@
 	{@const ic = t('idle-cash')}
 	<div class="grid g2">
 		<Panel title="Dividends" lead notes={notes('dividends', [], ['Gross Rate'])}>
-			<div class="big">{dv.trailing_12m?.net != null ? '$' + money(dv.trailing_12m.net) : 'n/a'}</div>
-			<div class="sub">trailing {dv.trailing_12m?.months ?? 0} months net</div>
+			{#if w}
+				{@const pms = per(dv.net_by_pay_month ?? [], w).slice().sort((a, b) => (String(a.month) < String(b.month) ? -1 : 1))}
+				<div class="big">{pms.some((r) => r.net != null) ? '$' + money(pms.reduce((s, r) => s + (r.net ?? 0), 0)) : 'n/a'}</div>
+				<div class="sub">{pms.length ? 'net in window · ' + pms[0].month + ' → ' + pms.at(-1).month : 'no pay-month rows in this window'}</div>
+			{:else}
+				<div class="big">{dv.trailing_12m?.net != null ? '$' + money(dv.trailing_12m.net) : 'n/a'}</div>
+				<div class="sub">trailing {dv.trailing_12m?.months ?? 0} months net</div>
+			{/if}
 			<Table rows={per(dv.net_by_pay_month ?? [], w)} />
 		</Panel>
 		<Panel title="Dividend symbols" notes={notes('dividends', ['Gross Rate'])}>
 			{#if wsub('dividends')}<div class="sub">{wsub('dividends')}</div>{/if}
-			<Table cap rows={dv.symbols ?? []} />
+			<Table cap rows={per(dv.symbols ?? [], w)} />
 		</Panel>
 		<Panel title="Interest" notes={notes('interest')}>
 			{#if wsub('interest')}<div class="sub">{wsub('interest')}</div>{/if}
@@ -851,17 +869,19 @@
 	{@const bf = t('borrow-fees')}
 	<div class="grid g2">
 		<Panel title="Borrow fees" notes={notes('borrow-fees')}>
+			{#if wsub('borrow-fees')}<div class="sub">{wsub('borrow-fees')}</div>{/if}
 			<div class="grid g4">
 				{#each stats([['Fee', 'fee', bf.total?.fee], ['Symbol-days', 'symbol_days', bf.total?.symbol_days], ['Symbols', 'symbols', bf.total?.symbols], ['Blocks', 'blocks', bf.blocks]]) as [lab, k, v]}
 					<div><span class="sub">{lab}</span><div class="big">{cell(v, k)}</div></div>
 				{/each}
 			</div>
-			<Table cap rows={bf.symbols ?? []} />
+			<Table cap rows={per(bf.symbols ?? [], w)} />
 		</Panel>
 		<Panel title="Financing legs" notes={notes('financing-legs')}>
+			{#if wsub('financing-legs', true)}<div class="sub">{wsub('financing-legs', true)}</div>{/if}
 			<Table
 				cap
-				rows={(t('financing-legs').legs ?? []).flatMap((l) =>
+				rows={per(t('financing-legs').legs ?? [], w).flatMap((l) =>
 					(l.buckets ?? []).map((b) => ({ account: l.account, ...b }))
 				)}
 			/>
@@ -873,13 +893,14 @@
 {:else if tab === 'tax'}
 	<div class="grid g2">
 		<Panel title="Wash sales" lead notes={notes('wash-sales', [], ['duplicate fills dropped'])}>
+			{#if wsub('wash-sales')}<div class="sub">{wsub('wash-sales')}</div>{/if}
 			{#if svgWash}<div bind:clientWidth={cwWash}>{@html svgWash}</div>{/if}
 			<!-- card height rides the shared box cap; the ledger scrolls virtually (owner rule: no dead half-cards) -->
-			<Table rows={t('wash-sales').symbols ?? []} />
+			<Table rows={per(t('wash-sales').symbols ?? [], w)} />
 		</Panel>
 		<Panel title="Basis reconciliation" notes={notes('basis-recon')}>
 			{#if wsub('basis-recon')}<div class="sub">{wsub('basis-recon')}</div>{/if}
-			<Table rows={t('basis-recon').symbols ?? []} />
+			<Table rows={per(t('basis-recon').symbols ?? [], w)} />
 		</Panel>
 	</div>
 	<Panel title="Realized short/long term" klass="span" notes={notes('realized-stlt')}>
@@ -909,10 +930,10 @@
 		<Panel title="Fills by hour" klass="span" notes={notes('trades', [], ['holds are FIFO', 'censored closes', 'left-censored', 'open rows', 'close rows', 'duplicate fills', 'rows with unparsable'])}>
 			{#if wsub('trades')}<div class="sub">{wsub('trades')}</div>{/if}
 			{#if svgHour}<div bind:clientWidth={cwHour}>{@html svgHour}</div>{/if}
-			<Table cap rows={tr.hours ?? []} />
+			<Table cap rows={per(tr.hours ?? [], w)} />
 		</Panel>
 		<Panel title="Futures roll cost" klass="span" notes={notes('roll-yield')}>
-			<Table rows={t('roll-yield').rolls ?? []} />
+			<Table rows={per(t('roll-yield').rolls ?? [], w)} />
 		</Panel>
 	</div>
 {:else if tab === 'instruments'}

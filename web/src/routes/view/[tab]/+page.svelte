@@ -129,6 +129,7 @@
 		</a>
 	</Panel>
 {:else if rep}
+	{#if period === 'day'}<p class="note">monthly files only — no daily breakdown.</p>{/if}
 	<ReportGrid tab={cur.tab} {period} frag={targets} sources={rep.sources} seriesAccount={account.sel} strict={false}
 		syms={syms.join(',')} setsyms={setSyms}/>
 {:else}

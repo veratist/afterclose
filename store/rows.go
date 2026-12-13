@@ -190,7 +190,7 @@ func spanOf(f map[string]json.RawMessage) (from, to string, ok bool) {
 		}
 		return pref7(fr), pref7(t), true
 	}
-	for _, k := range []string{"month", "pay_month", "date", "period_end", "as_of", "start"} {
+	for _, k := range []string{"month", "pay_month", "date", "period_end", "as_of", "start", "flat_date"} {
 		if v, isStr := jstrOf(f[k]); isStr && spanYMD.MatchString(v) {
 			return pref7(v), pref7(v), true
 		}
