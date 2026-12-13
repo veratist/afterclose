@@ -127,11 +127,7 @@ export const CHECKS = {
 
 export function checkSentence(c) {
 	const phrase = CHECKS[c.check] ?? label(c.check);
-	const passed = c.passed ?? 0;
-	const failed = c.failed ?? 0;
-	if (!passed && !failed) return `${phrase} — no rows to test`;
-	if (!failed) return `${phrase} — all ${passed} passed`;
-	return `${phrase} — ${failed} mismatch${failed === 1 ? '' : 'es'} of ${passed + failed}`;
+	return `${phrase} — ${c.failed} mismatch${c.failed === 1 ? '' : 'es'} of ${c.passed + c.failed}`;
 }
 
 // Table headers for report field keys; no card shows a raw statementkit

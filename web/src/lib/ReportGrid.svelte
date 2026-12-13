@@ -4,7 +4,7 @@
 	import Panel from '$lib/Panel.svelte';
 	import Table from '$lib/Table.svelte';
 	import Term from '$lib/Term.svelte';
-	import { money, cell, label, pct, pctVal, checkSentence, litFmt } from '$lib/fmt.js';
+	import { money, cell, label, pct, pctVal, litFmt } from '$lib/fmt.js';
 	import { monthsOf, windowOf, per } from '$lib/period.js';
 	import { mask } from '$lib/privacy.svelte.js';
 	import { fetchFor } from '$lib/rows.js';
@@ -338,10 +338,6 @@
 	{@const close = nav?.closing_nav}
 	{@const delta = open && close != null ? close - open : null}
 	{@const deltaPct = delta != null && open ? delta / open : null}
-	{@const checks = t('quality').checks ?? []}
-	{@const failing = checks.filter((c) => (c.failed ?? 0) > 0).sort((a, b) => b.failed - a.failed)}
-	{@const passing = checks.filter((c) => !(c.failed ?? 0) && c.passed)}
-	{@const neutral = checks.filter((c) => !(c.failed ?? 0) && !c.passed)}
 	<div class="grid g2">
 		<Panel title="Net assets" lead notes={notes('nav-series')}>
 			<div class="big">{close != null ? '$' + money(close) : 'n/a'}</div>
@@ -395,24 +391,6 @@
 			{/if}
 		</Panel>
 	</div>
-	<Panel title="Data checks" notes={notes('quality')}>
-		{#if wsub('quality')}<div class="sub">{wsub('quality')}</div>{/if}
-		<ul class="checks">
-			{#each failing as c (c.check)}
-				<li><span class="flag bad">{c.failed} failed</span>{checkSentence(c)}</li>
-			{/each}
-			{#if failing.length && passing.length}
-				<li class="sub">All {passing.length} other check{passing.length === 1 ? '' : 's'} passed.</li>
-			{:else}
-				{#each passing as c (c.check)}
-					<li><span class="flag ok">passed</span>{checkSentence(c)}</li>
-				{/each}
-			{/if}
-			{#each neutral as c (c.check)}
-				<li class="sub">{checkSentence(c)}</li>
-			{/each}
-		</ul>
-	</Panel>
 	<Panel title="Period returns" notes={notes('twr', ['files whose table 2'])}>
 		<Table
 			rows={recs('twr')}
@@ -875,17 +853,3 @@
 {:else if tab === 'instruments'}
 	<Instruments {syms} {frag} {sources} {w} {setsyms} {seriesAccount} {strict}/>
 {/if}
-
-<style>
-	.checks {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-	}
-	.checks li {
-		display: flex;
-		gap: 10px;
-		align-items: baseline;
-		padding: 4px 0;
-	}
-</style>

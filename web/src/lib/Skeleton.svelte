@@ -11,7 +11,6 @@
 		summary: [
 			['Net assets', 'big', 'lead'],
 			['P&L attribution', 'rows'],
-			['Data checks', 'rows', 'span'],
 			['Period returns', 'rows', 'span']
 		],
 		holdings: [
