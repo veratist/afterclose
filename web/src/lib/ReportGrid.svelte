@@ -77,6 +77,33 @@
 	const attrTotal = (attr) =>
 		attr ? ATTR_ORDER.reduce((s, k) => s + (attr.buckets?.[k] ?? 0), 0) : null;
 
+	// mergeAttr sums window-filtered attribution records so the card answers
+	// the period pick; a null bucket stays null unless some record has a value.
+	function mergeAttr(rs) {
+		if (!rs.length) return null;
+		const buckets = {};
+		let residual = null;
+		for (const r of rs) {
+			for (const [k, v] of Object.entries(r.buckets ?? {})) {
+				if (!(k in buckets)) buckets[k] = null;
+				if (v != null) buckets[k] = (buckets[k] ?? 0) + v;
+			}
+			if (r.residual != null) residual = (residual ?? 0) + r.residual;
+		}
+		return { buckets, residual };
+	}
+
+	// Window opening NAV: the head record's own opening, else the closing of
+	// the record just before the window, else the head's closing.
+	function windowOpen(all, rs) {
+		if (!rs.length) return null;
+		const f = rs[0];
+		if (f.opening_nav != null) return f.opening_nav;
+		const i = all.indexOf(f);
+		if (i > 0 && all[i - 1].closing_nav != null) return all[i - 1].closing_nav;
+		return f.closing_nav ?? null;
+	}
+
 	// --- charts ---
 	// Series points come from /api/series (snapshot store): rec travels as
 	// TEXT, so labels print stored literals (lit) while geometry floats (num).
@@ -332,14 +359,18 @@
 </script>
 
 {#if tab === 'summary'}
-	{@const nav = last(recs('nav-series')) ?? last(recs('perf-summary'))}
-	{@const attr = last(recs('attribution'))}
-	{@const open = nav?.opening_nav}
+	{@const rs = recs('nav-series')}
+	{@const nav = last(rs) ?? last(recs('perf-summary'))}
+	{@const attrs = recs('attribution')}
+	{@const attr = mergeAttr(attrs)}
+	<!-- the lead spans the whole window: chain head's opening, tail's closing -->
+	{@const open = windowOpen(t('nav-series')?.records ?? [], rs) ?? nav?.opening_nav}
 	{@const close = nav?.closing_nav}
 	{@const delta = open && close != null ? close - open : null}
 	{@const deltaPct = delta != null && open ? delta / open : null}
-	<!-- flows: net deposits & withdrawals summed over the window's nav records -->
-	{@const flows = recs('nav-series').reduce((s, r) => {
+	{@const leadSpan = rs.length > 1 ? rs[0].period_from + ' → ' + rs[rs.length - 1].period_to : null}
+	<!-- deposits & withdrawals: net flows summed over the window's nav records -->
+	{@const flows = rs.reduce((s, r) => {
 		const f = r.flows_net ?? r.components?.['Deposits & Withdrawals'];
 		return f == null ? s : (s ?? 0) + f;
 	}, null)}
@@ -347,7 +378,7 @@
 		<Panel title="Net assets" lead notes={notes('nav-series')}>
 			<div class="big">{close != null ? '$' + money(close) : 'n/a'}</div>
 			<div class="sub">
-				{nav?.period ?? (nav ? nav.period_from + ' → ' + nav.period_to : 'no NAV record in this set')}
+				{leadSpan ?? nav?.period ?? (nav ? nav.period_from + ' → ' + nav.period_to : 'no NAV record in this set')}
 			</div>
 			{#if open}
 				<div class="grid" style="margin:30px 0 14px">
@@ -386,6 +417,13 @@
 			{/if}
 		</Panel>
 		<Panel title="P&L attribution" notes={notes('attribution')}>
+			{#if attr}
+				<!-- attribution only exists where statementkit reported it;
+				     show the merged records' actual span, not the pick's -->
+				<div class="sub" style="margin:0 0 10px">
+					{attrs.length > 1 ? attrs[0].period_from + ' → ' + attrs[attrs.length - 1].period_to : (attrs[0].period ?? attrs[0].period_from)}
+				</div>
+			{/if}
 			<Table
 				rows={attrRows(attr)}
 				cols={[{ k: 'bucket', label: 'Where it came from', right: false }, { k: 'usd', label: 'USD', sign: true }]}
