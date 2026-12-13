@@ -338,23 +338,50 @@
 	{@const close = nav?.closing_nav}
 	{@const delta = open && close != null ? close - open : null}
 	{@const deltaPct = delta != null && open ? delta / open : null}
+	<!-- flows: net deposits & withdrawals summed over the window's nav records -->
+	{@const flows = recs('nav-series').reduce((s, r) => {
+		const f = r.flows_net ?? r.components?.['Deposits & Withdrawals'];
+		return f == null ? s : (s ?? 0) + f;
+	}, null)}
 	<div class="grid g2">
 		<Panel title="Net assets" lead notes={notes('nav-series')}>
 			<div class="big">{close != null ? '$' + money(close) : 'n/a'}</div>
 			<div class="sub">
 				{nav?.period ?? (nav ? nav.period_from + ' → ' + nav.period_to : 'no NAV record in this set')}
 			</div>
-			{#if delta != null}
-				<div class="sub">
-					<span class="sg {delta < 0 ? 'bad' : 'ok'}">{delta < 0 ? '▼' : '▲'}</span>
-					{delta < 0 ? '−' : '+'}${money(Math.abs(delta))} this period ·
-					{delta < 0 ? 'down' : 'up'} {pct(Math.abs(deltaPct))}</div
-				>
+			{#if open}
+				<div class="grid" style="margin:30px 0 14px">
+					<div><span class="sub">Opening NAV</span><div class="big">${money(open)}</div></div>
+					<div>
+						<span class="sub">Deposits & withdrawals</span>
+						<div class="big">
+							{#if flows == null}
+								n/a
+							{:else if flows !== 0}
+								<span class="sg {flows < 0 ? 'bad' : 'ok'}">{flows < 0 ? '▼' : '▲'}</span>
+								{flows < 0 ? '−' : '+'}${money(Math.abs(flows))}
+							{:else}
+								{money(0)}
+							{/if}
+						</div>
+					</div>
+				</div>
 			{/if}
-			{#if nav}
-				<div class="sub">
-					<Term tip="Closing NAV equals opening NAV plus every P&L component, to the cent.">NAV identity</Term>
-					: {nav.identity_exact ? 'exact' : 'not exact'}
+			{#if delta != null}
+				<div class="grid">
+					<div>
+						<span class="sub">Change</span>
+						<div class="big">
+							<span class="sg {delta < 0 ? 'bad' : 'ok'}">{delta < 0 ? '▼' : '▲'}</span>
+							{delta < 0 ? '−' : '+'}${money(Math.abs(delta))}
+						</div>
+					</div>
+					{#if deltaPct != null}
+						<div>
+							<span class="sub">Change %</span>
+							<div class="big">{(delta < 0 ? '−' : '+') + pct(Math.abs(deltaPct))}</div>
+						</div>
+					{/if}
 				</div>
 			{/if}
 		</Panel>
