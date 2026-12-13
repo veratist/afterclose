@@ -215,7 +215,14 @@
 		};
 	}
 
-	const T = (p) => p.x ?? p.period_from;
+	// LWC string times are strictly yyyy-mm-dd; coarse grain keys
+	// (idle-cash 'month', income 'year') anchor to day 1 of their period.
+	const T = (p) => {
+		const t = p.x ?? p.period_from;
+		if (/^\d{4}-\d{2}$/.test(t)) return t + '-01';
+		if (/^\d{4}$/.test(t)) return t + '-01-01';
+		return t;
+	};
 	// Chronological, one row per time (later rows win) — the canvas rejects
 	// duplicate times and the snapshot store's own law is newest-job-wins.
 	const chrono = (arr) => {
