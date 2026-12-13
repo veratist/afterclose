@@ -4,7 +4,7 @@
 	import Panel from '$lib/Panel.svelte';
 	import Table from '$lib/Table.svelte';
 	import Term from '$lib/Term.svelte';
-	import { money, cell, label, pct, pctVal, litFmt } from '$lib/fmt.js';
+	import { money, cell, label, pct, pctVal, litFmt, openFlag } from '$lib/fmt.js';
 	import { monthsOf, windowOf, per, windowSub } from '$lib/period.js';
 	import { mask } from '$lib/privacy.svelte.js';
 	import { fetchFor } from '$lib/rows.js';
@@ -249,10 +249,6 @@
 	});
 	const windowsRecs = $derived(per(t('window-performance').records ?? [], w));
 	const attrib = $derived(t('perf-attribution'));
-	const contribMap = (r) => ({
-		...r,
-		still_open: r.still_open == null ? '' : r.still_open ? 'open' : 'closed'
-	});
 	const tradeMap = (r) => ({
 		symbol: r.symbol,
 		description: r.description,
@@ -264,7 +260,7 @@
 		sold_avg_price: r.sold?.avg_price,
 		sold_proceeds: r.sold?.proceeds_base
 	});
-	const contribRecs = $derived(per(t('contribution').records ?? [], w).map(contribMap));
+	const contribRecs = $derived(per(t('contribution').records ?? [], w).map(openFlag));
 	const tradeRows = $derived(per(t('trade-summary').records ?? [], w).map(tradeMap));
 	const retHead = $derived.by(() => {
 		const r = retLast && lit(retLast.rec, 'return_pct');
@@ -526,8 +522,8 @@
 			<Table
 				cap
 				count={t('symbol-pnl').rows_count}
-				rows={per(t('symbol-pnl').symbols ?? [], w)}
-				fetchRows={srv ? fetchFor('symbol-pnl', seriesAccount) : null}
+				rows={per(t('symbol-pnl').symbols ?? [], w).map(openFlag)}
+				fetchRows={srv ? fetchFor('symbol-pnl', seriesAccount, openFlag) : null}
 				win={w}
 			/>
 		</Panel>
@@ -676,7 +672,7 @@
 				<Table
 					rows={contribRecs}
 					count={t('contribution').rows_count}
-					fetchRows={srv ? fetchFor('contribution', seriesAccount, contribMap) : null}
+					fetchRows={srv ? fetchFor('contribution', seriesAccount, openFlag) : null}
 					win={w}
 					cols={[
 						{ k: 'symbol', label: 'Symbol', right: false },
@@ -687,7 +683,7 @@
 						{ k: 'contribution_pct', label: 'Contribution %' },
 						{ k: 'realized_pnl', label: 'Realized', sign: true },
 						{ k: 'unrealized_pnl', label: 'Unrealized', sign: true },
-						{ k: 'still_open', label: 'Status', right: false }
+						{ k: 'is_open', label: 'Status', right: false }
 					]}
 				/>
 			</Panel>

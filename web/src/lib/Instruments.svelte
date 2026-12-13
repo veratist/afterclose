@@ -30,6 +30,18 @@
 	const stats = (pairs) => pairs.filter((p) => p[2] != null);
 	// Coverage sub, same helper as ReportGrid (wide for undated aggregates).
 	const wsub = (name, wide = false) => windowSub(sources, name, wide);
+	// One status law per symbol for the whole tab: is_open on either the
+	// symbol-pnl or the contribution row (the two books can disagree across
+	// a multi-file session; open in either is open); a symbol in neither
+	// list has no status.
+	const openSp = $derived(bySymbol(bookRows('symbol-pnl')));
+	const openCo = $derived(rowsByName('contribution'));
+	const statusOf = (sym) => {
+		const p = openSp.get(sym), c = openCo.get(sym);
+		if (!p && !c) return null;
+		return p?.is_open || c?.is_open ? 'open' : 'closed';
+	};
+	const withStatus = (r) => ({ ...r, is_open: statusOf(r.symbol) });
 	// Notes print once per tab: pick the lines this card explains; a
 	// reworded upstream line (pick matches nothing) fails open and the
 	// target's full notes print here.
@@ -164,10 +176,10 @@
 		pts.length ? `${pts[0].x} → ${pts[pts.length - 1].x}` : '';
 
 	// --- category card families ---------------------------------------------
-	const pnlOwn = $derived(rowsFor('symbol-pnl'));
-	const pnlBook = $derived(bookRows('symbol-pnl'));
+	const pnlOwn = $derived(rowsFor('symbol-pnl').map(withStatus));
+	const pnlBook = $derived(bookRows('symbol-pnl').map(withStatus));
 	const contribOwn = $derived(rowsByName('contribution').get(one));
-	const contribRows = $derived(picked.map((s) => rowsByName('contribution').get(s)).filter(Boolean));
+	const contribRows = $derived(picked.map((s) => rowsByName('contribution').get(s)).filter(Boolean).map(withStatus));
 	const divOwn = $derived(rowsFor('dividends'));
 	const divBook = $derived(bookRows('dividends'));
 	const d12 = t('dividends').trailing_12m ?? {};
@@ -214,8 +226,8 @@
 	);
 
 	const rightMoney = (keys) => keys.map((k) => ({ k, right: true }));
-	const pnlCols = [{ k: 'symbol' }, ...rightMoney(['realized', 'delta_unrealized', 'dividends', 'borrow_fee', 'all_in'])];
-	const contribCols = [{ k: 'symbol' }, ...rightMoney(['avg_weight_pct', 'return_pct', 'contribution_pct'])];
+	const pnlCols = [{ k: 'symbol' }, ...rightMoney(['realized', 'delta_unrealized', 'dividends', 'borrow_fee', 'all_in']), { k: 'is_open', label: 'Status', right: false }];
+	const contribCols = [{ k: 'symbol' }, ...rightMoney(['avg_weight_pct', 'return_pct', 'contribution_pct']), { k: 'is_open', label: 'Status', right: false }];
 	const divCols = [{ k: 'symbol' }, ...rightMoney(['net', 'quoted_gross_rates'])];
 	const borrowCols = [{ k: 'symbol' }, ...rightMoney(['days', 'peak_shares', 'fee', 'fee_per_share_day', 'fee_pct_of_value_day'])];
 	const windowCols = [{ k: 'symbol' }, { k: 'start' }, { k: 'value_date' }, ...rightMoney(['collateral', 'fee_rate_pct', 'interest', 'fee'])];
@@ -246,6 +258,7 @@
 				instrument: v.instrument,
 				sector: v.sector,
 				currency: v.currency,
+				is_open: statusOf(v.sym),
 				market_value: h.market_value ?? null,
 				unrealized_pnl: h.unrealized_pnl ?? null
 			};
@@ -255,7 +268,7 @@
 	// book tables chip each symbol (classOf below).
 	const cols = [
 		{ k: 'symbol' }, { k: 'description' }, { k: 'sector' },
-		{ k: 'currency' },
+		{ k: 'currency' }, { k: 'is_open', label: 'Status', right: false },
 		{ k: 'market_value', right: true }, { k: 'unrealized_pnl', right: true }
 	];
 	// Class identity for a row's symbol column.
@@ -385,7 +398,7 @@
 							<div><span class="sub">{lab}</span><div class="big">{cell(v, k)}</div></div>
 						{/each}
 					</div>
-					<div class="sub">status: {contribOwn.still_open == null ? '—' : contribOwn.still_open ? 'open' : 'closed'}
+					<div class="sub">status: {statusOf(one)}
 						· realized {money(contribOwn.realized_pnl)} · unrealized {money(contribOwn.unrealized_pnl)}</div>
 				{:else}
 					<div class="sub">no contribution row for {one} in this book</div>

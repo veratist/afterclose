@@ -97,6 +97,11 @@ export function cell(v, k) {
 // Format a stored rec TEXT literal at render (chart labels/tooltips).
 export const litFmt = (s, k) => (s == null ? 'n/a' : cell(parseFloat(s), k));
 
+// is_open is presence-only upstream (v0.7.4): a record carries the key
+// only while the position was open at period end. Normalize a row for
+// display so the status column is stable across rows.
+export const openFlag = (r) => ({ ...r, is_open: r.is_open ? 'open' : 'closed' });
+
 // '2026-12-04T06:13:22Z' (or any Date/string) -> 'Dec 4, 2026 · 06:13' local.
 export function human(ts) {
 	const d = new Date(ts);
@@ -216,6 +221,7 @@ const NAMES = {
 	insured_deposit: 'Insured deposit',
 	interest: 'Interest',
 	interest_paid_to_customer: 'Interest paid',
+	is_open: 'Status',
 	k_ratio: 'K-ratio',
 	lt_loss: 'LT loss',
 	lt_profit: 'LT profit',
@@ -280,7 +286,6 @@ const NAMES = {
 	st_loss: 'ST loss',
 	st_profit: 'ST profit',
 	statement_cost_price: 'Statement cost',
-	still_open: 'Still open',
 	stock_loan: 'Stock loan',
 	symbol: 'Symbol',
 	symbol_rows: 'Symbol rows',
