@@ -3,8 +3,8 @@
 // one symbol for the ledger pages.
 import { per } from './period.js';
 
-// Sources carrying per-symbol rows; these lists are undated, so per()
-// keeps them on any window pick and drops them on 'day'.
+// Identity + ledger content per symbol; undated, so they join the roster
+// under All periods only (Q1 collapse law).
 const LISTS = [
 	'symbol-pnl',
 	'contribution',
@@ -35,6 +35,10 @@ function identityIndex(frag) {
 // [{sym, description, instrument, sector, currency}] sorted; a symbol
 // whose identity says instrument 'Cash' is a currency, not an
 // instrument (D9), and never enters the vocabulary.
+// Q1 collapse: under a window pick a symbol exists only via a DATED
+// per-symbol row overlapping it — holdings as_of, weights snapshot date,
+// loan-window start. Roll rows name a contract root, not a symbol: not
+// evidence. Undated aggregates contribute under All only.
 export function vocabOf(frag, w) {
 	const t = (n) => frag?.[n] ?? {};
 	const out = new Set();
@@ -43,10 +47,8 @@ export function vocabOf(frag, w) {
 	};
 	for (const r of per(t('holdings').records, w)) add(r);
 	for (const s of per(t('weights').snapshots, w)) for (const r of s?.symbols ?? []) add(r);
-	for (const n of LISTS) {
-		const rows = t(n).symbols ?? t(n).records ?? [];
-		for (const r of per(rows, w)) add(r);
-	}
+	for (const r of per(t('stock-loan').loan_windows ?? [], w)) add(r);
+	if (!w) for (const n of LISTS) for (const r of t(n).symbols ?? t(n).records ?? []) add(r);
 	const ids = identityIndex(frag);
 	return [...out]
 		.filter((s) => (ids.get(s)?.instrument ?? '') !== 'Cash')

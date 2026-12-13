@@ -9,7 +9,7 @@
 	import Panel from './Panel.svelte';
 	import Table from './Table.svelte';
 	import { classCounts, classOf, identityOf, vocabOf } from './instruments.js';
-	import { per } from './period.js';
+	import { per, windowSub } from './period.js';
 	import { money, cell, pct } from './fmt.js';
 	import { series, ownSeries, lit, num } from './series.js';
 
@@ -28,11 +28,8 @@
 	const chrono = (arr) =>
 		arr.slice().sort((a, b) => (String(a.period_from) < String(b.period_from) ? -1 : 1));
 	const stats = (pairs) => pairs.filter((p) => p[2] != null);
-	// wholeFragment provenance sub (same rule as ReportGrid).
-	const wsub = (name) => {
-		const s = sources?.[name];
-		return s?.whole && s.window?.[0] ? s.window[0] + ' → ' + s.window[1] : null;
-	};
+	// Coverage sub, same helper as ReportGrid (wide for undated aggregates).
+	const wsub = (name, wide = false) => windowSub(sources, name, wide);
 	// Notes print once per tab: pick the lines this card explains; a
 	// reworded upstream line (pick matches nothing) fails open and the
 	// target's full notes print here.
@@ -186,7 +183,7 @@
 	const basisOwn = $derived(rowsFor('basis-recon'));
 	const basisBook = $derived(bookRows('basis-recon'));
 	const tradesAll = $derived(
-		(t('trade-summary').records ?? []).map((r) => ({
+		per(t('trade-summary').records ?? [], w).map((r) => ({
 			symbol: r.symbol,
 			bought_qty: r.bought?.quantity,
 			bought_avg_price: r.bought?.avg_price,
@@ -213,7 +210,7 @@
 	const showRoll = $derived(has('roll-yield') && anyFutures && rollBook.length > 0);
 	// Q5 gate: the subset card rides only rows whose root equals a pick.
 	const subsetRoots = $derived(
-		(t('subset-ledger').roots ?? []).filter((r) => pickedRoots.has(r.root))
+		per(t('subset-ledger').roots ?? [], w).filter((r) => pickedRoots.has(r.root))
 	);
 
 	const rightMoney = (keys) => keys.map((k) => ({ k, right: true }));
@@ -305,7 +302,11 @@
 					{/each}
 				</span>
 			{/snippet}
-			<Table {rows} {cols} classOf={(v) => classOf(v.instrument)} banded/>
+			{#if w && !rows.length}
+				<div class="sub">no position snapshot in this window</div>
+			{:else}
+				<Table {rows} {cols} classOf={(v) => classOf(v.instrument)} banded/>
+			{/if}
 		</Panel>
 	</div>
 {:else}
@@ -370,7 +371,7 @@
 		{#if has('contribution')}
 			<Panel title={isGroup ? 'Contribution · picked symbols' : 'Contribution'}
 				notes={notesFor('contribution', ['Total subtotal rows excluded'])}>
-				{#if wsub('contribution')}<div class="sub">{wsub('contribution')}</div>{/if}
+				{#if wsub('contribution', true)}<div class="sub">{wsub('contribution', true)}</div>{/if}
 				{#if isGroup}
 					<div class="grid g4">
 						{#each stats([['Combined avg weight', 'avg_weight_pct', sumOf(rowsByName('contribution'), 'avg_weight_pct')], ['Contribution', 'contribution_pct', sumOf(rowsByName('contribution'), 'contribution_pct')]]) as [lab, k, v]}
@@ -487,7 +488,7 @@
 		{/if}
 		{#if has('trade-summary')}
 			<Panel title={isGroup ? 'Trades in window · book' : 'Trades in window'} klass={showRoll ? '' : 'span'}>
-				{#if wsub('trade-summary')}<div class="sub">{wsub('trade-summary')}</div>{/if}
+				{#if wsub('trade-summary', true)}<div class="sub">{wsub('trade-summary', true)}</div>{/if}
 				{#if isGroup}
 					<Table cap rows={tradesAll} cols={tradeCols} classOf={symClass}/>
 				{:else if tradesOwn.length}
