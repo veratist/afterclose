@@ -9,7 +9,7 @@ import (
 	sk "github.com/heshiming/statementkit/bindings/go"
 )
 
-// Targets lists every named statementkit target (statementkit v0.5.0).
+// Targets lists every named statementkit target (statementkit v0.7.4).
 // Knob targets are requested with the session syntax, e.g.
 // "risk-ratios?rf=0.04".
 var Targets = []string{
@@ -22,6 +22,7 @@ var Targets = []string{
 	"economics", "financing-legs", "ticker-map", "subset-ledger",
 	"subset-calendar", "income",
 	"perf-summary", "account-rollup", "return-series", "growth-series",
+	"benchmark-series",
 	"risk-measures", "allocation-series", "holdings", "concentration",
 	"window-performance", "perf-attribution", "contribution",
 	"trade-summary",

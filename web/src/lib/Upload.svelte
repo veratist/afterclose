@@ -30,6 +30,7 @@
 		'capital-base', 'economics', 'financing-legs', 'ticker-map',
 		'subset-ledger', 'subset-calendar', 'income',
 		'perf-summary', 'account-rollup', 'return-series', 'growth-series',
+		'benchmark-series',
 		'risk-measures', 'allocation-series', 'holdings', 'concentration',
 		'window-performance', 'perf-attribution', 'contribution',
 		'trade-summary'
