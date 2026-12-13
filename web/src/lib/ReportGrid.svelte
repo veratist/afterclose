@@ -219,7 +219,7 @@
 		return out;
 	});
 	const riskRows = $derived.by(() =>
-		(t('risk-measures').records ?? []).map((r) => {
+		per(t('risk-measures').records ?? [], w).map((r) => {
 			const m = r.measure;
 			const row = { m: label(m), p: cell(r[m], m) };
 			for (const b of r.benchmarks ?? []) row[b.name] = cell(b[m], m);
@@ -651,7 +651,7 @@
 			>
 			{#if wsub('perf-attribution')}<div class="sub">{wsub('perf-attribution')}</div>{/if}
 			<Table
-				rows={attrib.effects ?? []}
+				rows={per(attrib.effects ?? [], w)}
 				cols={[
 						{ k: 'sector', label: 'Sector', right: false },
 						{ k: 'allocation_effect_pct', label: 'Allocation %' },
@@ -662,7 +662,7 @@
 				<div class="sub" style="margin:14px 0 2px">Contributions</div>
 				<Table
 					search={false}
-					rows={attrib.contributions ?? []}
+					rows={per(attrib.contributions ?? [], w)}
 					cols={[
 						{ k: 'sector', label: 'Sector', right: false },
 						{ k: 'account_contribution_pct', label: 'Portfolio %' },
