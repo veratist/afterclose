@@ -169,7 +169,9 @@ so the rail deep-links) from a fragment dict. Rules that shape them:
   then use `ownSeries()` (audit only), window `.sub`s never print, and
   the caption reads `audit · job #N · statementkit X`. Both pages fetch
   again when `backfill.gen` bumps (a report generation swapped
-  underneath).
+  underneath). The audit page's own `data` tab is the job audit listing
+  (Files, Ticker map, Family stated): it NEVER responds to the period
+  pick (owner ruling) — only the report tabs share `?period=`.
 - Tables read the fragment slices; `period.js` filters rows to the
   `?period=` window (`per()`): dated rows by span overlap (the span-key
   list is twin law with `store/rows.go` `spanOf()`), undated rows stay,
