@@ -17,7 +17,9 @@
 	// resize: webfont and data-scale changes self-correct).
 	let {
 		rows = [], cols = null, cap = false, foot = null,
-		fetchRows = null, count = null, win = undefined, search = true
+		fetchRows = null, count = null, win = undefined, search = true,
+		classOf = null, // (row) => class descriptor (instruments.js classOf)
+		banded = false // unsorted local rows group under per-class tint bands
 	} = $props();
 
 	let columns = $derived(
@@ -33,12 +35,18 @@
 	let top = $state(0);
 	let all = $derived(Array.isArray(rows) ? rows : []);
 
-	// Sort state is per card, never persisted. First click on a money column
-	// reads top-down (desc), anything else asc; same column toggles (D10).
+	// First click on a money column reads top-down (desc), anything else
+	// asc; same column toggles (D10). A banded table gets one more state:
+	// the third click releases the sort and the class bands return.
 	let sort = $state({ k: '', dir: 'asc' });
 	function clickSort(c) {
-		if (sort.k === c.k) sort.dir = sort.dir === 'asc' ? 'desc' : 'asc';
-		else sort = { k: c.k, dir: kind(c.k) === 'money' ? 'desc' : 'asc' };
+		if (sort.k !== c.k) {
+			sort = { k: c.k, dir: kind(c.k) === 'money' ? 'desc' : 'asc' };
+			return;
+		}
+		if (sort.dir === 'desc') sort.dir = 'asc';
+		else if (banded) sort = { k: '', dir: 'asc' };
+		else sort.dir = 'desc';
 	}
 
 	// Comparator law (D5): both-sides numeric on the raw value, else
@@ -82,7 +90,7 @@
 	let needle = $derived(qApplied ? fold(qApplied) : '');
 	let hasQ = $derived(!!needle);
 	const NOMASK = new Set(['account', 'members']);
-	let filtered = $derived.by(() => {
+	let flat = $derived.by(() => {
 		if (!hasQ) return sorted;
 		return sorted.filter((r) =>
 			columns.some((c) => {
@@ -94,6 +102,25 @@
 			})
 		);
 	});
+	// Grouping (banded): while unsorted, one tint band precedes each class
+	// run, in rank-then-name order; sorting flattens back to chips. Bands
+	// ride the uniform rowH — their few extra px per class only nudge the
+	// scrollbar, never desync a row.
+	let units = $derived.by(() => {
+		if (!classOf || !banded || isSrv || sort.k) return null;
+		const by = new Map();
+		for (const r of flat) {
+			const c = classOf(r);
+			if (!by.has(c.k)) by.set(c.k, { c, rows: [] });
+			by.get(c.k).rows.push(r);
+		}
+		const keys = [...by.keys()].sort(
+			(a, b) => by.get(a).c.rank - by.get(b).c.rank || (a < b ? -1 : a > b ? 1 : 0)
+		);
+		return keys.flatMap((k) => [{ band: by.get(k).c, n: by.get(k).rows.length }, ...by.get(k).rows]);
+	});
+	let view = $derived(units ?? flat);
+
 	// A changed search walks the list back to the top.
 	$effect(() => {
 		void qApplied;
@@ -128,6 +155,10 @@
 	const cellHtml = (c, v) =>
 		hasQ && !NOMASK.has(c.k) ? hlText(cell(v, c.k), needle) : esc(cell(v, c.k));
 
+	// Class chip: names the class on the first column whenever rows are
+	// flat (a sorted or unbanded table); bands already carry the name.
+	const chipOf = (row) => (classOf && !units ? classOf(row) : null);
+
 	let start = $derived(rowH ? Math.max(0, Math.floor(top / rowH) - OVERSCAN) : 0);
 	let psize = $derived((rowH ? Math.ceil(boxH / rowH) : 40) + 2 * OVERSCAN);
 	let padTop = $derived(start * rowH);
@@ -148,7 +179,7 @@
 	let pages = new Map();
 	let flying = new Set();
 	let sigNow = '', gen = 0;
-	let effLen = $derived(isSrv ? (hasQ ? matched : total) : filtered.length);
+	let effLen = $derived(isSrv ? (hasQ ? matched : total) : view.length);
 	const isEmpty = $derived(isSrv ? dayEmpty || (done && effLen === 0) : !all.length);
 
 	const pageAt = (i) => {
@@ -227,7 +258,7 @@
 	});
 
 	let shown = $derived.by(() => {
-		if (!isSrv) return filtered.slice(start, start + psize);
+		if (!isSrv) return view.slice(start, start + psize);
 		ver; // pages is plain; this read wires the re-render
 		const out = [];
 		for (let i = start; i < Math.min(start + psize, effLen); i++) out.push(pageAt(i));
@@ -286,7 +317,7 @@
 	const plural = (v) => `${v} row${v === 1 ? '' : 's'}`;
 	const barTxt = $derived.by(() => {
 		if (failed) return failed;
-		if (!isSrv) return hasQ ? `${filtered.length} of ${plural(all.length)} matched` : plural(all.length);
+		if (!isSrv) return hasQ ? `${flat.length} of ${plural(all.length)} matched` : plural(all.length);
 		if (!done && total === 0) return count != null ? plural(count) : '…';
 		return hasQ ? `${matched} of ${plural(total)} matched` : plural(total);
 	});
@@ -326,17 +357,21 @@
 						<td colspan={columns.length}></td>
 					</tr>
 				{/if}
-				{#each shown as row, i (start + i)}
-					{#if row == null}
+				{#each shown as item, i (start + i)}
+					{#if item?.band}
+						<tr class="cband" style={`--cls:${item.band.ink}`}>
+							<td colspan={columns.length}>{item.band.band}<span class="ccnt">{item.n}</span></td>
+						</tr>
+					{:else if item == null}
 						<tr data-r class="skl" style={rowH ? `height:${rowH}px` : undefined}>
 							<td colspan={columns.length}></td>
 						</tr>
 					{:else}
 						<tr data-r>
-							{#each columns as c}
+							{#each columns as c, ci}
 								<td class={cls(c)}>
 									{#if c.bar}
-										{@const v = num(row[c.k])}
+										{@const v = num(item[c.k])}
 										<span
 											class="dv"
 											title="share of NAV"
@@ -345,18 +380,22 @@
 										><span
 												class="dvfill {v < 0 ? 'neg' : 'pos'}"
 												style="width:{maxes[c.k] ? (50 * Math.abs(v)) / maxes[c.k] : 0}%"></span></span
-										><span>{@html cellHtml(c, v)}</span>
+											><span>{@html cellHtml(c, v)}</span>
 									{:else if c.sign}
-										{@const v = num(row[c.k])}
+										{@const v = num(item[c.k])}
 										<!-- mark follows the DISPLAYED number: -0.001 prints 0.00 and gets no mark -->
-										{@const d = cell(row[c.k], c.k)}
+										{@const d = cell(item[c.k], c.k)}
 										{#if parseFloat(d.replace(/,/g, '').replace(/%$/, ''))}<span
-												class="sg {v < 0 ? 'bad' : 'ok'}"
-											>{v < 0 ? '▼' : '▲'}</span>
+													class="sg {v < 0 ? 'bad' : 'ok'}"
+												>{v < 0 ? '▼' : '▲'}</span>
 										{/if}
-										{@html cellHtml(c, row[c.k])}
+										{@html cellHtml(c, item[c.k])}
 									{:else}
-										{@html cellHtml(c, row[c.k])}
+										{@html cellHtml(c, item[c.k])}
+										{#if ci === 0 && chipOf(item)?.k}<span
+												class="cflag"
+												style={`--cls:${chipOf(item).ink}`}>{chipOf(item).chip}</span
+											>{/if}
 									{/if}
 								</td>
 							{/each}

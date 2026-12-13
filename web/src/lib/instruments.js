@@ -62,3 +62,49 @@ export function identityOf(frag, sym) {
 		}
 	);
 }
+
+// --- instrument-class identity -------------------------------------------
+// A class wears one categorical ink from the chart ramp (--cx-s*, the
+// allocation-band inks — not destination hues). The same descriptor feeds
+// the grouped vocabulary bands and the symbol chips (Table's classOf prop).
+const INK = {
+	Stocks: 'var(--cx-s3)', ETFs: 'var(--cx-s2)', Options: 'var(--cx-s5)',
+	Futures: 'var(--cx-s1)', 'Futures Options': 'var(--cx-s4)', 'Treasury Bills': 'var(--cx-s6)'
+};
+const ONE = {
+	Stocks: 'Stock', ETFs: 'ETF', Options: 'Option', Futures: 'Future',
+	'Futures Options': 'Fut Opt', 'Treasury Bills': 'T-Bill'
+};
+const ORDER = ['Stocks', 'ETFs', 'Options', 'Futures'];
+
+// Band order: the observed four first, other classes by name, no-identity last.
+const rankOf = (c) => {
+	const i = ORDER.indexOf(c);
+	return i >= 0 ? i : c ? ORDER.length : 99;
+};
+
+// One row's class descriptor: k buckets, band labels the run, chip names the
+// row, ink carries the class. Unknown classes keep their own (uppercased)
+// name in the neutral ramp slot.
+export function classOf(instrument) {
+	const c = instrument || '';
+	return {
+		k: c,
+		band: c ? c.toUpperCase() : 'OTHER',
+		chip: c ? (ONE[c] ?? c).toUpperCase() : '—',
+		ink: c ? (INK[c] ?? 'var(--cx-s6)') : 'var(--text-3)',
+		rank: rankOf(c)
+	};
+}
+
+// Class counts for the card-head legend, in band order.
+export function classCounts(vocab) {
+	const n = new Map();
+	for (const v of vocab) {
+		const k = classOf(v.instrument);
+		n.set(k.k, (n.get(k.k) ?? 0) + 1);
+	}
+	return [...n]
+		.sort((a, b) => classOf(a[0]).rank - classOf(b[0]).rank || (a[0] < b[0] ? -1 : 1))
+		.map(([k, count]) => ({ ...classOf(k), count }));
+}

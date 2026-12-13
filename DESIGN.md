@@ -188,6 +188,14 @@ selected entry wears a hue-tinted face (see Navigation). Sand wears a derived
 ink (≈40% hue + 60% warm black) wherever
 hue colors text, so a vivid hue never costs readability.
 
+### The categorical ramp (class identity, `--cx-s*`)
+`{colors.cx-s1}`…`{colors.cx-s6}` — the six chart-series inks (allocation
+bands, concentration). They name instrument CLASS, not destinations: Futures
+s1, ETFs s2, Stocks s3, Futures Options s4, Options s5; Treasury Bills and
+unclassified take s6 and keep their own uppercase names. No-identity rows stay
+Driftwood. Where a ramp ink colors small text on Sand it deepens toward warm
+black (≈85%), the same readability law the destination hues follow.
+
 ### The hearth series (Hearth edition; the Sand pairing in parens)
 - **Hearth Ground** (`{colors.bg}`; Sand `#F3EEE2`): the worked surface.
 - **Tile** (`{colors.panel}`; Sand `#FCF9F3`): the resting surface for content.
@@ -208,6 +216,10 @@ one view.
 **The State Is A Tint Rule.** A state flag is tinted micro-caps with no
 border; a border would make it read as a field name, and no state is a
 field name.
+
+**The Class Is A Ramp Rule.** Instrument class wears only the categorical
+ramp (`--cx-s*`), in the flag recipe; destination hues belong to views and
+never name a class.
 
 **The Fetched Figure Rule.** A posted figure wears no badge. A fetched
 figure is dashed-outlined in the accent and names its source — and never
@@ -341,6 +353,13 @@ so an icon never adds a new ink to a line of text.
 ### Tables
 - **Character:** the ledger itself. Barlow uppercase headers over carved row seams (`--carve` — alpha, so the line rides any hue wash under the table); row hover paints the groove; totals stand under a 2px rule in the same carve.
 - **Measure bars:** 7px accent bars normalized to the column max, 2px well behind; a short bar goes coral.
+- **Class grouping (Instruments vocabulary):** while unsorted, rows run by
+class under a tint band — the class ink at 20% into the pane (Sand 6%), the
+uppercase flab label lightened toward Bone (deepened on Sand) to hold 4.5:1,
+the count in Driftwood. Sorting flattens the bands and each symbol's class
+returns as a chip (the flag recipe at 16px) on the first column; a third click
+on the sorted column releases the sort and the bands return. The card head
+carries the class legend (`.cstrip`) as the card's static tell.
 - **Sort + search chrome:** header labels are bare `.sortbtn` buttons — the caret is invisible at rest, ghosted at hover, lit on the sorted column; search is one field in the card head (`.hfind`), magnifier glyph in the well, activation a tinted well with a hue ring — never the pressed tile; hits highlight with `mark.hl`, a 30% destination-hue wash (42% on Sand, where pale wash swallows 30) — never a foreign yellow.
 
 ### Navigation — the rainbow rail

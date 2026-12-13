@@ -1,6 +1,6 @@
 {
  "schemaVersion": 2,
- "generatedAt": "2026-12-12T14:53:50Z",
+ "generatedAt": "2026-12-13T07:40:00Z",
  "title": "Design System: Tapehouse",
  "extensions": {
   "colorMeta": {
@@ -331,6 +331,36 @@
      "#FF98E9",
      "#FFCDFF"
     ]
+   },
+   "cx-s1": {
+    "role": "categorical",
+    "displayName": "Series Teal",
+    "canonical": "#3FC7B8"
+   },
+   "cx-s2": {
+    "role": "categorical",
+    "displayName": "Series Olive",
+    "canonical": "#A3B85B"
+   },
+   "cx-s3": {
+    "role": "categorical",
+    "displayName": "Series Steel",
+    "canonical": "#7FA6D9"
+   },
+   "cx-s4": {
+    "role": "categorical",
+    "displayName": "Series Ember",
+    "canonical": "#D9A15C"
+   },
+   "cx-s5": {
+    "role": "categorical",
+    "displayName": "Series Lilac",
+    "canonical": "#B79CC7"
+   },
+   "cx-s6": {
+    "role": "categorical",
+    "displayName": "Series Flax",
+    "canonical": "#C7BFAE"
    }
   },
   "typographyMeta": {
@@ -488,6 +518,14 @@
    "description": "Header labels are bare buttons; caret invisible at rest, ghosted on hover, lit on the sorted column. Search is ONE field in the card head (.hfind): magnifier glyph in the well, activation a tinted well with a hue ring — never the pressed tile; the matched count prints beside it. Hits highlight with a 30% destination-hue wash (42% on Sand), never off-palette yellow.",
    "html": "<div class=\"ds-chrome\"><div class=\"ds-th\"><button class=\"ds-sortbtn on\">Symbol<span class=\"ds-car\">▲</span></button><span class=\"ds-hfind on\"><svg class=\"ds-mag\" viewBox=\"0 0 16 16\"><circle cx=\"7\" cy=\"7\" r=\"4.2\"/><path d=\"m10.2 10.2 3.6 3.6\"/></svg><input placeholder=\"search\"></span><span class=\"ds-count\">37 of 8381 rows matched</span></div><td class=\"ds-td\">AAP<span class=\"ds-hl\">L</span></td></div>",
    "css": ".ds-chrome{background:var(--pane,#221E16)}.ds-th{display:flex;align-items:baseline;gap:12px;border-bottom:1px solid rgba(255,255,255,.08)}.ds-sortbtn{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}.ds-sortbtn .ds-car{font-size:.75em;opacity:0;margin-left:3px}.ds-sortbtn:hover .ds-car{opacity:.45}.ds-sortbtn.on .ds-car{opacity:1}.ds-hfind{margin-left:auto;display:inline-flex;align-items:center;gap:7px;height:29px;padding:0 9px;border:1px solid transparent;border-radius:8px;background:var(--inset,#1A1710)}.ds-hfind .ds-mag{width:13px;height:13px;fill:none;stroke:var(--text-2,#8A8371);stroke-width:1.7}.ds-hfind input{width:16ch;background:none;border:0;font-size:.84rem;color:inherit}.ds-hfind.on{background:color-mix(in srgb, var(--hue,#3FC7B8) 8%, var(--inset,#1A1710));border-color:color-mix(in srgb, var(--hue,#3FC7B8) 45%, transparent)}.ds-hfind.on .ds-mag{stroke:var(--hue,#3FC7B8)}.ds-count{color:var(--text-2,#8A8371);font-size:.82rem}.ds-hl{background:color-mix(in srgb, var(--hue,#3FC7B8) 30%, transparent);border-radius:2px;padding:0 1px}"
+  },
+  {
+   "name": "Instrument class band + flag",
+   "kind": "custom",
+   "refersTo": "class-identity",
+   "description": "Instrument-class identity in the vocabulary table: rows run by class under a tint band (class ink 20% into the pane, Sand 6%; flab label lightened toward Bone, count in Driftwood); sorting flattens to a 16px flag chip of the same ink on the first column. The card head carries the class legend (.cstrip). Ramps (--cx-s*) only — never destination hues.",
+   "css": ".tbody tr.cband{--cbg:color-mix(in srgb, var(--cls) 20%, var(--pane))}\n.tbody .cband td{position:static;background-color:var(--cbg);border-top:1px solid color-mix(in srgb, var(--cls) 40%, transparent);font-family:var(--flab);font-size:.8rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:color-mix(in srgb, var(--cls) 80%, #F5EFE2)}\nhtml[data-theme=\"light\"] .tbody tr.cband{--cbg:color-mix(in srgb, var(--cls) 6%, var(--pane))}\nhtml[data-theme=\"light\"] .tbody .cband td{color:color-mix(in srgb, var(--cls) 85%, #1C1812)}\n.cflag{display:inline-flex;align-items:center;height:16px;padding:0 5px;border-radius:5px;font-size:.7rem;font-weight:650;text-transform:uppercase;color:var(--cls);background-color:color-mix(in srgb, var(--cls) 14%, transparent)}\nhtml[data-theme=\"light\"] .cflag{background-color:color-mix(in srgb, var(--cls) 8%, transparent);color:color-mix(in srgb, var(--cls) 85%, #1C1812)}\n.cstrip{display:inline-flex;gap:10px;align-items:center}\n.cs{display:inline-flex;gap:5px;align-items:center;font-size:.7rem;font-weight:650;text-transform:uppercase;color:var(--text-2)}\n.cs b{color:var(--cls)}\n.cs-mark{width:9px;height:9px;border-radius:2px;background-color:var(--cls)}",
+   "html": "<table><tbody><tr class=\"cband\" style=\"--cls:var(--cx-s2)\"><td>ETFS <span class=\"ccnt\">129</span></td></tr><tr><td>AGQ<span class=\"cflag\" style=\"--cls:var(--cx-s2)\">ETF</span></td></tr></tbody></table>"
   }
  ],
  "narrative": {

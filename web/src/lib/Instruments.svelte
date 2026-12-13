@@ -8,7 +8,7 @@
 	import AnalysisCharts from './AnalysisCharts.svelte';
 	import Panel from './Panel.svelte';
 	import Table from './Table.svelte';
-	import { identityOf, vocabOf } from './instruments.js';
+	import { classCounts, classOf, identityOf, vocabOf } from './instruments.js';
 	import { per } from './period.js';
 	import { money, cell, pct } from './fmt.js';
 	import { series, ownSeries, lit, num } from './series.js';
@@ -254,11 +254,15 @@
 			};
 		})
 	);
+	// The instrument column is gone: the vocabulary groups by class and the
+	// book tables chip each symbol (classOf below).
 	const cols = [
-		{ k: 'symbol' }, { k: 'description' }, { k: 'instrument' }, { k: 'sector' },
+		{ k: 'symbol' }, { k: 'description' }, { k: 'sector' },
 		{ k: 'currency' },
 		{ k: 'market_value', right: true }, { k: 'unrealized_pnl', right: true }
 	];
+	// Class identity for a row's symbol column.
+	const symClass = (r) => classOf(identityOf(frag, r.symbol).instrument);
 
 	const notes = [
 		'market_value is derived: Value × FXRateToBase (the export prints Value in the position’s own currency)',
@@ -293,7 +297,15 @@
 			<div class="sub">the cash leg is not an instrument — no ticker carries financing</div>
 		</Panel>
 		<Panel title={'All instruments' + (asOf ? ' · as of ' + asOf : '')} klass="span" {notes}>
-			<Table {rows} {cols}/>
+			{#snippet tag()}
+				<span class="cstrip">
+					{#each classCounts(vocab) as c (c.k)}
+						<span class="cs" style={`--cls:${c.ink}`}>
+							<i class="cs-mark"></i>{c.band}<b>{c.count}</b></span>
+					{/each}
+				</span>
+			{/snippet}
+			<Table {rows} {cols} classOf={(v) => classOf(v.instrument)} banded/>
 		</Panel>
 	</div>
 {:else}
@@ -343,13 +355,13 @@
 			notes={notesFor('symbol-pnl', ['only the all_in column', 'borrow fee kept'])}>
 			{#if wsub('symbol-pnl')}<div class="sub">{wsub('symbol-pnl')}</div>{/if}
 			{#if isGroup && pnlBook.length}
-				<Table rows={pnlBook} cols={pnlCols}/>
+				<Table rows={pnlBook} cols={pnlCols} classOf={symClass}/>
 			{:else if pnlOwn.length}
-				<Table rows={pnlOwn} cols={pnlCols}/>
+				<Table rows={pnlOwn} cols={pnlCols} classOf={symClass}/>
 			{:else}
 				<div class="sub">no symbol-pnl row for {one} in this book ({pnlOwn.length} of
 					{pnlBook.length} symbol rows){pnlBook.length ? ' — book rows below' : ''}</div>
-				{#if pnlBook.length}<Table rows={pnlBook} cols={pnlCols}/>{/if}
+				{#if pnlBook.length}<Table rows={pnlBook} cols={pnlCols} classOf={symClass}/>{/if}
 			{/if}
 		</Panel>
 	{/if}
@@ -365,7 +377,7 @@
 							<div><span class="sub">{lab}</span><div class="big">{cell(v, k)}</div></div>
 						{/each}
 					</div>
-					{#if contribRows.length}<div style="margin-top:10px"><Table rows={contribRows} cols={contribCols}/></div>{/if}
+					{#if contribRows.length}<div style="margin-top:10px"><Table rows={contribRows} cols={contribCols} classOf={symClass}/></div>{/if}
 				{:else if contribOwn}
 					<div class="grid g4">
 						{#each stats([['Avg weight', 'avg_weight_pct', contribOwn.avg_weight_pct], ['Return', 'return_pct', contribOwn.return_pct], ['Contribution', 'contribution_pct', contribOwn.contribution_pct]]) as [lab, k, v]}
@@ -389,9 +401,9 @@
 				{/if}
 				{#if isGroup || !divOwn.length}
 					{#if !isGroup}<div class="sub">no dividend rows for {one}{divBook.length ? ' · book rows below' : ' in this book'}</div>{/if}
-					{#if divBook.length}<Table rows={divBook} cols={divCols}/>{/if}
+					{#if divBook.length}<Table rows={divBook} cols={divCols} classOf={symClass}/>{/if}
 				{:else}
-					<Table rows={divOwn} cols={divCols}/>
+					<Table rows={divOwn} cols={divCols} classOf={symClass}/>
 				{/if}
 			</Panel>
 		{/if}
@@ -421,17 +433,17 @@
 				{/if}
 				{#if borrowOwn.length || (isGroup && borrowBook.length)}
 					<div class="sub" style="margin:14px 0 2px">Borrow fees{isGroup ? ' · book' : ''}</div>
-					<Table cap rows={isGroup ? borrowBook : borrowOwn} cols={borrowCols}/>
+					<Table cap rows={isGroup ? borrowBook : borrowOwn} cols={borrowCols} classOf={symClass}/>
 				{/if}
 				{#if isGroup || !windowsOwn.length}
 					{#if windowsBook.length}
 						<div class="sub" style="margin:14px 0 2px">Loan windows · book</div>
-						<Table cap rows={windowsBook} cols={windowCols}/>
+						<Table cap rows={windowsBook} cols={windowCols} classOf={symClass}/>
 					{/if}
 				{:else}
 					{#if windowsOwn.length}
 						<div class="sub" style="margin:14px 0 2px">Loan windows</div>
-						<Table cap rows={windowsOwn} cols={windowCols}/>
+						<Table cap rows={windowsOwn} cols={windowCols} classOf={symClass}/>
 					{/if}
 				{/if}
 			</Panel>
@@ -450,13 +462,13 @@
 					</div>
 				{/if}
 				{#if washOwn.length}
-					<Table rows={washOwn} cols={washCols}/>
+					<Table rows={washOwn} cols={washCols} classOf={symClass}/>
 				{:else if washBook.length}
-					<Table rows={washBook} cols={washCols}/>
+					<Table rows={washBook} cols={washCols} classOf={symClass}/>
 				{/if}
 				{#if basisOwn.length || basisBook.length}
 					<div class="sub" style="margin:14px 0 2px">Basis reconciliation · compared: {t('basis-recon').compared ?? '—'}</div>
-					<Table rows={isGroup || !basisOwn.length ? basisBook : basisOwn} cols={basisCols}/>
+					<Table rows={isGroup || !basisOwn.length ? basisBook : basisOwn} cols={basisCols} classOf={symClass}/>
 				{/if}
 			</Panel>
 		{/if}
@@ -477,9 +489,9 @@
 			<Panel title={isGroup ? 'Trades in window · book' : 'Trades in window'} klass={showRoll ? '' : 'span'}>
 				{#if wsub('trade-summary')}<div class="sub">{wsub('trade-summary')}</div>{/if}
 				{#if isGroup}
-					<Table cap rows={tradesAll} cols={tradeCols}/>
+					<Table cap rows={tradesAll} cols={tradeCols} classOf={symClass}/>
 				{:else if tradesOwn.length}
-					<Table rows={tradesOwn} cols={tradeCols}/>
+					<Table rows={tradesOwn} cols={tradeCols} classOf={symClass}/>
 				{:else}
 					<div class="sub">no trade-summary row for {one} in this book</div>
 				{/if}

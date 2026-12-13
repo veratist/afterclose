@@ -5,7 +5,8 @@
 	// one with search on) registers onq and prints its count into count;
 	// the field activates whenever onq is set.
 	import { setContext } from 'svelte';
-	let { title, src = '', lead = false, tile = false, klass = '', notes = [], children } = $props();
+	// tag: optional snippet printed right after the card title (a legend).
+let { title, src = '', lead = false, tile = false, klass = '', notes = [], tag = null, children } = $props();
 	const head = $state({ q: '', count: '', onq: null });
 	setContext('panel-head', head);
 </script>
@@ -13,6 +14,7 @@
 <section class="panel{tile ? ' tile' : ''}{lead ? ' lead' : ''}{klass ? ' ' + klass : ''}">
 	<div class="shead">
 		<h2>{title}</h2>
+		{#if tag}{@render tag()}{/if}
 		{#if src}<span class="src">{src}</span>{/if}
 		{#if head.onq}
 			<span class="hfind{head.q ? ' on' : ''}">

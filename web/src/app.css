@@ -367,6 +367,36 @@ html[data-theme="light"] mark.hl{ background:color-mix(in srgb, var(--hue) 42%, 
 .tbody tfoot td{ position:sticky; bottom:0; z-index:2; background-color:var(--pane);
                  box-shadow:inset 0 2px 0 var(--carve); }
 .tbody tr:hover td:first-child{ background-color:var(--pane-hover); }
+/* Instrument class identity (Instruments page): a class wears one categorical
+   ink from the chart ramp (--cx-s*, the allocation-band inks) in the flag
+   recipe. Bands run-class the vocabulary table while it is unsorted; the chip
+   names the class wherever rows are flat (sorted tables, book tables). The
+   band td is full-width, so it drops the sticky-first-column law. */
+.tbody tr.cband{ --cbg:color-mix(in srgb, var(--cls) 20%, var(--pane)); }
+html[data-theme="light"] .tbody tr.cband{ --cbg:color-mix(in srgb, var(--cls) 6%, var(--pane)); }
+.tbody .cband td{ position:static; background-color:var(--cbg);
+  border-top:1px solid color-mix(in srgb, var(--cls) 40%, transparent);
+  font-family:var(--flab); font-size:.8rem; font-weight:700; letter-spacing:.06em;
+  text-transform:uppercase; line-height:1.4; padding-top:6px; padding-bottom:6px;
+  color:color-mix(in srgb, var(--cls) 80%, #F5EFE2); }
+html[data-theme="light"] .tbody .cband td{
+  border-top-color:color-mix(in srgb, var(--cls) 45%, transparent);
+  color:color-mix(in srgb, var(--cls) 85%, #1C1812); }
+.tbody tr.cband:hover td:first-child{ background-color:var(--cbg); }
+.cband .ccnt{ font-weight:600; color:var(--text-2); margin-left:6px; }
+.cflag{ display:inline-flex; align-items:center; height:16px; padding:0 5px; border-radius:5px;
+  margin-left:6px; vertical-align:middle; font-size:.7rem; font-weight:650; letter-spacing:.02em;
+  text-transform:uppercase; line-height:1; white-space:nowrap; color:var(--cls);
+  background-color:color-mix(in srgb, var(--cls) 14%, transparent); }
+html[data-theme="light"] .cflag{ background-color:color-mix(in srgb, var(--cls) 8%, transparent);
+  color:color-mix(in srgb, var(--cls) 85%, #1C1812); }
+/* Card-head legend: class counts, the vocabulary card's static tell. */
+.cstrip{ display:inline-flex; gap:10px; align-items:center; flex-wrap:wrap; margin-left:10px; }
+.cs{ display:inline-flex; gap:5px; align-items:center; font-size:.7rem; font-weight:650;
+  letter-spacing:.02em; text-transform:uppercase; color:var(--text-2); }
+.cs b{ font-weight:650; color:var(--cls); }
+html[data-theme="light"] .cs b{ color:color-mix(in srgb, var(--cls) 85%, #1C1812); }
+.cs-mark{ width:9px; height:9px; border-radius:2px; background-color:var(--cls); }
 /* Diverging bar: centre rule marks zero; the fill grows right for
    positive, left for negative; the exact number prints beside it, so the
    reading survives CSS off and screen readers. */
