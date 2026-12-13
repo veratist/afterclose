@@ -114,10 +114,10 @@ across N pages" reasoning.
 | `laws.js` | `packLeads()`: measures lead cards and figure grids, writes inline `grid-template-columns` (the packing law cannot live in CSS) |
 | `Skel.svelte` / `Skeleton.svelte` | shimmer placeholders sized to the real controls (no drop-in shift when data mounts) |
 | `Upload.svelte` | `label.slab` drop/pick zone; starts the import itself and routes to the new job |
-| `ReportGrid.svelte` | the seven report tabs as one component: renders a fragment dict (`{target: report}` — identical shape from the account overlay or a job view) as Panel cards; the eighth `instruments` tab-delegate renders `Instruments.svelte`; props `{tab, period, frag, sources, seriesAccount, strict}` |
+| `ReportGrid.svelte` | the seven report tabs as one component: renders a fragment dict (`{target: report}` — identical shape from the account overlay or a job view) as Panel cards; the eighth `instruments` tab-delegate renders `Instruments.svelte`; props `{tab, period, frag, sources, seriesAccount, strict, syms, setsyms}` |
 | `Instruments.svelte` | the instruments tab: the symbol vocabulary (`vocabOf`) as chips + ledger; a pick re-slices the SAME fragments per symbol — sums only over additive rows, non-additive values print nothing; absent family prints the book rows; history lines from `/api/series/{holdings,weights}` per `dim` |
 | `SymbolPicker.svelte` | the checklist popover in `Title .tools` (instrument-type groups, click-away); lifts the pick to the page |
-| `instruments.js` | `vocabOf(frag, w)`: the picked-period symbol vocabulary from the dated/symbol lists (currency `Cash` identities excluded, D9); `identityIndex`: description/instrument/sector with holdings > contribution > trade-summary precedence |
+| `instruments.js` | `vocabOf(frag, w)`: the roster — under All periods the book-wide union of symbol lists; under a window pick it COLLAPSES to symbols carrying a dated per-symbol row in the window (holdings `as_of`, weights snapshot `date`, loan-window `start`); undated aggregate lists never contribute roster rows under a pick (currency `Cash` identities excluded, D9); `identityIndex`: description/instrument/sector with holdings > contribution > trade-summary precedence |
 | `rows.js` | the client twin of `store/rows.go` `rowsLaw`: `ROWS_LAW` (list key + nested-path map, e.g. `bought_proceeds → bought.proceeds_base`) and `fetchFor(target, acct, map)`, which builds `Table`'s `fetchRows` prop over `api.rows()` |
 | `Settings.svelte` | analysis knobs (rf/alpha/horizon/tickers/account) persisted to localStorage, applied silently to every import |
 | `Consolidated.svelte` | the `consolidated` account ruling (`GET/POST /api/settings`) |
@@ -160,14 +160,22 @@ so the rail deep-links) from a fragment dict. Rules that shape them:
 - `/view/[tab]` feeds it the overlay's `targets` + `sources`; a card
   whose source is a whole window aggregate prints that window in the
   panel `.sub` (the flag rides the merge law, not a JS re-derivation).
+  `period.js` `windowSub(sources, name, wide)` is the one helper; `wide`
+  cards (the undated aggregates: contribution, trade-summary,
+  window-performance, risk-measures, financing-legs) state their
+  coverage regardless of the whole flag.
   Charts use `series()` — the account space with the `all` fallback.
 - `/jobs/[id]` feeds it the job's stored `view` with `strict`; charts
   then use `ownSeries()` (audit only), window `.sub`s never print, and
   the caption reads `audit · job #N · statementkit X`. Both pages fetch
   again when `backfill.gen` bumps (a report generation swapped
   underneath).
-- Tables read the fragment slices; `period.js` filters dated rows to the
-  `?period=` window (`per()`); undated rows stay.
+- Tables read the fragment slices; `period.js` filters rows to the
+  `?period=` window (`per()`): dated rows by span overlap (the span-key
+  list is twin law with `store/rows.go` `spanOf()`), undated rows stay,
+  and the DAY pick drops everything — monthly files only, the page
+  prints that note. Server tables take the same window through `Table`'s
+  `win` prop (`from`/`to`; day → empty), so local and server paths agree.
 - On `/view/` pages the five heavy lists (trade-summary, contribution,
   window-performance, holdings, symbol-pnl) are SERVER tables: the light
   report already stripped them (it carries `rows_count`, which seeds the
