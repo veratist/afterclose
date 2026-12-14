@@ -352,7 +352,8 @@ so an icon never adds a new ink to a line of text.
 
 ### Tables
 - **Character:** the ledger itself. Barlow uppercase headers over carved row seams (`--carve` — alpha, so the line rides any hue wash under the table); row hover paints the groove; totals stand under a 2px rule in the same carve.
-- **Measure bars:** 7px accent bars normalized to the column max, 2px well behind; a short bar goes coral.
+- **Measure bars:** allocation-style columns (weights, shares, exposures) draw a 7px accent bar normalized to the column max over a 2px well — no per-card opt-in. The track centres on 0 when the column can go negative (centre rule + diverging fill); otherwise the leftmost position is 0 and the centre rule is gone.
+- **Number states:** P&L-direction numbers carry a tinted ▲/▼ mark by key law (the number itself keeps text ink); a printed zero dims one step, `n/a` dims further, and the previous figure of a prev-vs-current pair (opening/closing NAV, cost vs value) dims while both share the table.
 - **Class grouping (Instruments vocabulary):** while unsorted, rows run by
 class under a tint band — the class ink at 20% into the pane (Sand 6%), the
 uppercase flab label lightened toward Bone (deepened on Sand) to hold 4.5:1,

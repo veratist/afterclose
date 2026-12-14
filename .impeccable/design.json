@@ -1,6 +1,6 @@
 {
  "schemaVersion": 2,
- "generatedAt": "2026-12-13T07:40:00Z",
+ "generatedAt": "2026-12-14T03:00:00Z",
  "title": "Design System: Tapehouse",
  "extensions": {
   "colorMeta": {
@@ -491,9 +491,9 @@
    "name": "Measure bar cell",
    "kind": "custom",
    "refersTo": "bar",
-   "description": "7px accent bar normalized to the column max over a well; short goes coral.",
+   "description": "7px accent bar normalized to the column max over a well; allocation-style columns get one by key law, no opt-in. Centre-zero track (centre rule, diverging fill) when the column can go negative, left-zero otherwise. Number states: printed zero and the previous figure of a prev-vs-current pair wear text-2, n/a wears text-3.",
    "html": "<div class=\"ds-barwrap\"><span class=\"ds-bar\" style=\"width:62%\"></span></div>",
-   "css": ".ds-barwrap{display:block;background:var(--inset,#1A1710);border-radius:2px;width:180px}.ds-bar{display:block;height:7px;background:var(--accent,#3FC7B8);border-radius:2px;min-width:2px}.ds-bar.short{background:var(--bad,#F28B82)}"
+   "css": ".ds-barwrap{display:block;background:var(--inset,#1A1710);border-radius:2px;width:180px}.ds-bar{display:block;height:7px;background:var(--accent,#3FC7B8);border-radius:2px;min-width:2px}.ds-bar.short{background:var(--bad,#F28B82)}.dv.one::before{display:none}.dv.one .dvfill.pos{left:0}.dim-zero,.dim-prev{color:var(--text-2,#A89F8D)}.dim-na{color:var(--text-3,#9E9481)}"
   },
   {
    "name": "Shimmer slab",
