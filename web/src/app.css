@@ -416,8 +416,9 @@ td:has(.dv){ vertical-align:middle; }
    text ink, so meaning is never color-only. */
 .sg{ font-size:.82em; }
 .sg.ok{ color:var(--ok); } .sg.bad{ color:var(--bad); }
-/* Dim states: a real zero reads one step down; n/a reads further back. */
-.dim-zero{ color:var(--text-2); }
+/* Dim states: a real zero or the previous figure of a prev-vs-current
+   pair reads one step down; n/a reads further back. */
+.dim-zero, .dim-prev{ color:var(--text-2); }
 .dim-na{ color:var(--text-3); }
 
 .notes{ margin:12px 0 0; padding:0; list-style:none; font-size:.88rem; color:var(--text-2); }

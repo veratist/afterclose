@@ -92,6 +92,16 @@ export const negable = (k) => NEGA.has(k);
 const PNL = /(^|_)(pnl|mtm|expectancy|loss|profit)$|^net$|(^|_)realized(_total|_pnl)?$|unrealized$|(^|_)(all_in|contribution_pct|difference_pct|effect_pct|fallback|twr_stated)$|return.*_pct$|(^|_)(next|prior)_drift$/;
 export const isPnl = (k) => PNL.test(k);
 
+// Previous-vs-current figure pairs: when a table shows both keys of a pair
+// the previous one dims (Opening NAV beside Closing NAV, cost beside close).
+const PREV = {
+	cost_basis: 'market_value',
+	open_price: 'close_price',
+	opening_nav: 'closing_nav',
+	statement_cost_price: 'in_window_avg_fill'
+};
+export const prevOf = (k) => PREV[k];
+
 // cell formats a table/tile value; k is the statementkit field key.
 export function cell(v, k) {
 	if (v == null) return 'n/a';

@@ -1,6 +1,6 @@
 <script>
 	import { getContext } from 'svelte';
-	import { cell, kind, label, isAlloc, isPnl, negable } from '$lib/fmt.js';
+	import { cell, kind, label, isAlloc, isPnl, negable, prevOf } from '$lib/fmt.js';
 
 	// rows: array of plain objects (or scalars under `key`); cols:
 	// optional [{k, label, right?, bar?, sign?}] — default = keys of first row.
@@ -327,6 +327,17 @@
 	}
 
 	const cls = (c) => (c.right === false ? '' : 'r');
+	// A previous figure dims only when its current pair-mate shares the table.
+	let dimPrev = $derived(
+		new Set(
+			columns
+				.filter((c) => {
+					const p = prevOf(c.k);
+					return p && columns.some((o) => o.k === p);
+				})
+				.map((c) => c.k)
+		)
+	);
 	// Dim states: a printed zero reads one step down (a value that rounds
 	// to zero is zero for the reader); n/a reads furthest back.
 	const zeroTxt = (t) => /^0(\.0+)?%?$/.test(t.replace(/,/g, ''));
@@ -334,6 +345,7 @@
 		const t = cell(v, c.k);
 		if (t === 'n/a') return ' dim-na';
 		if (typeof v === 'number' && zeroTxt(t)) return ' dim-zero';
+		if (dimPrev.has(c.k)) return ' dim-prev';
 		return '';
 	};
 	const num = (v) => Number(v) || 0;
