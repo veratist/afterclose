@@ -598,7 +598,7 @@
 						{ k: 'close_price', label: 'Close' },
 						{ k: 'market_value', label: 'Market value' },
 						{ k: 'cost_basis', label: 'Cost basis' },
-						{ k: 'unrealized_pnl', label: 'Unrealized P&L', sign: true },
+						{ k: 'unrealized_pnl', label: 'Unrealized P&L' },
 						{ k: 'currency', label: 'Ccy', right: false }
 					]}
 				/>
@@ -636,7 +636,7 @@
 						{ k: 'name', label: 'Name', right: false },
 						{ k: 'window', label: 'Window', right: false },
 						{ k: 'return_pct', label: 'Return %' },
-						{ k: 'pnl', label: 'P&L', sign: true }
+						{ k: 'pnl', label: 'P&L' }
 					]}
 				/>
 			</Panel>
@@ -681,8 +681,8 @@
 						{ k: 'avg_weight_pct', label: 'Avg weight %' },
 						{ k: 'return_pct', label: 'Return %' },
 						{ k: 'contribution_pct', label: 'Contribution %' },
-						{ k: 'realized_pnl', label: 'Realized', sign: true },
-						{ k: 'unrealized_pnl', label: 'Unrealized', sign: true },
+						{ k: 'realized_pnl', label: 'Realized' },
+						{ k: 'unrealized_pnl', label: 'Unrealized' },
 						{ k: 'is_open', label: 'Status', right: false }
 					]}
 				/>

@@ -1,6 +1,6 @@
 <script>
 	import { getContext } from 'svelte';
-	import { cell, kind, label, isAlloc, negable } from '$lib/fmt.js';
+	import { cell, kind, label, isAlloc, isPnl, negable } from '$lib/fmt.js';
 
 	// rows: array of plain objects (or scalars under `key`); cols:
 	// optional [{k, label, right?, bar?, sign?}] — default = keys of first row.
@@ -9,7 +9,9 @@
 	// like the bar:true flag: fill |v|/max with the exact number beside it.
 	// The track centres on 0 when the column can go negative (fmt negable
 	// or a negative in the data); otherwise the leftmost position is 0.
-	// sign:true prefixes ▲/▼ tinted ok/bad; the number's ink stays text-1.
+	// P&L-direction keys (fmt isPnl) get the ▲/▼ mark by default, like the
+	// sign:true flag: the mark follows the DISPLAYED number; the number's
+	// ink stays text-1.
 	// cap:true tightens the scroll box for tall ledger-class cards.
 	// foot: optional totals row (values aligned to cols), pinned to the box bottom.
 	// The body virtualizes: spacer rows carry the full scroll height and
@@ -400,7 +402,7 @@
 														: 0}%"></span></span
 												><span>{@html cellHtml(c, v)}</span>
 										{/if}
-									{:else if c.sign}
+									{:else if c.sign || isPnl(c.k)}
 										{@const v = num(item[c.k])}
 										<!-- mark follows the DISPLAYED number: -0.001 prints 0.00 and gets no mark -->
 										{@const d = cell(item[c.k], c.k)}
@@ -430,7 +432,16 @@
 			{#if foot}
 				<tfoot>
 					<tr>
-						{#each columns as c, i}<td class={cls(c)}>{cell(foot[i], c.k)}</td>{/each}
+						{#each columns as c, i}
+							{@const fv = cell(foot[i], c.k)}
+							{@const fn = num(foot[i])}
+							<td class={cls(c)}
+								>{#if (c.sign || isPnl(c.k)) && parseFloat(fv.replace(/,/g, '').replace(/%$/, ''))}<span
+										class="sg {fn < 0 ? 'bad' : 'ok'}"
+										>{fn < 0 ? '▼' : '▲'}</span
+									>{/if}{fv}</td
+							>
+						{/each}
 					</tr>
 				</tfoot>
 			{/if}

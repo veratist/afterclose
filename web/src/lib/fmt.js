@@ -86,6 +86,12 @@ const NEGA = new Set(['net_pct', 'net_weight', 'weight']);
 export const isAlloc = (k) => ALLOC.test(k);
 export const negable = (k) => NEGA.has(k);
 
+// PNL keys carry a profit/loss direction: Table marks the displayed number
+// with a tinted ▲/▼, the same law as the sign:true column flag. Expense
+// and income components are not P&L deltas and stay unmarked.
+const PNL = /(^|_)(pnl|mtm|expectancy|loss|profit)$|^net$|(^|_)realized(_total|_pnl)?$|unrealized$|(^|_)(all_in|contribution_pct|difference_pct|effect_pct|fallback|twr_stated)$|return.*_pct$|(^|_)(next|prior)_drift$/;
+export const isPnl = (k) => PNL.test(k);
+
 // cell formats a table/tile value; k is the statementkit field key.
 export function cell(v, k) {
 	if (v == null) return 'n/a';
