@@ -77,6 +77,15 @@ export function kind(k) {
 	return null;
 }
 
+// Display role by key, used by Table: ALLOC keys (weight/share numbers)
+// draw a progress bar. NEGA keys can go negative, so their bar centres
+// on 0; a column whose data shows a negative centres on 0 regardless.
+// Otherwise the leftmost position is 0.
+const ALLOC = /weight|(^|_)(net|long|short|gross)_pct$|(^|_)share$|coverage/;
+const NEGA = new Set(['net_pct', 'net_weight', 'weight']);
+export const isAlloc = (k) => ALLOC.test(k);
+export const negable = (k) => NEGA.has(k);
+
 // cell formats a table/tile value; k is the statementkit field key.
 export function cell(v, k) {
 	if (v == null) return 'n/a';

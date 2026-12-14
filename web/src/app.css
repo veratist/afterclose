@@ -407,6 +407,10 @@ html[data-theme="light"] .cs b{ color:color-mix(in srgb, var(--cls) 85%, #1C1812
 .dvfill{ position:absolute; top:0; bottom:0; border-radius:2px; min-width:2px; }
 .dvfill.pos{ left:50%; background-color:var(--accent); }
 .dvfill.neg{ right:50%; background-color:var(--bad); }
+/* Left-zero scale (a column that cannot go negative): no centre rule,
+   the fill grows from the track's left edge across the full width. */
+.dv.one::before{ display:none; }
+.dv.one .dvfill.pos{ left:0; }
 td:has(.dv){ vertical-align:middle; }
 /* Signed values: only the mark carries state colour — the number keeps
    text ink, so meaning is never color-only. */

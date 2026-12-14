@@ -481,10 +481,10 @@
 				cols={[
 					{ k: 'date', label: 'As of', right: false },
 					{ k: 'class', label: 'Asset class', right: false },
-					{ k: 'long', label: 'Long' },
-					{ k: 'short', label: 'Short' },
-					{ k: 'total', label: 'Total' },
-					{ k: 'weight', label: '% of NAV', bar: true }
+					{ k: 'long', label: 'Long', bar: true },
+					{ k: 'short', label: 'Short', bar: true },
+					{ k: 'total', label: 'Total', bar: true },
+					{ k: 'weight', label: '% of NAV' }
 				]}
 			/>
 			{/if}
@@ -497,7 +497,7 @@
 				cols={[
 					{ k: 'class', label: 'Asset class', right: false },
 					{ k: 'current', label: 'Current' },
-					{ k: 'weight', label: '% of NAV', bar: true }
+					{ k: 'weight', label: '% of NAV' }
 				]}
 			/>
 			{#if svgHold}<div bind:clientWidth={cwHold}>{@html svgHold}</div>{/if}
@@ -612,7 +612,7 @@
 							rows={rows}
 							cols={[
 								{ k: 'name', label: 'Name', right: false },
-								{ k: 'net_pct', label: 'Net %', bar: true },
+								{ k: 'net_pct', label: 'Net %' },
 								{ k: 'net_amount', label: 'Net amount' },
 								{ k: 'long_pct', label: 'Long %' },
 								{ k: 'short_pct', label: 'Short %' },

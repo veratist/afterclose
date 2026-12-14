@@ -1,12 +1,14 @@
 <script>
 	import { getContext } from 'svelte';
-	import { cell, kind, label } from '$lib/fmt.js';
+	import { cell, kind, label, isAlloc, negable } from '$lib/fmt.js';
 
 	// rows: array of plain objects (or scalars under `key`); cols:
 	// optional [{k, label, right?, bar?, sign?}] — default = keys of first row.
 	// Values format by column key through fmt.js cell() (money/pct/ratio).
-	// bar:true draws an honest diverging bar (fill |v|/max up to half the
-	// track, side = sign) with the exact number printed beside it.
+	// Allocation-style keys (fmt isAlloc) get a progress bar by default,
+	// like the bar:true flag: fill |v|/max with the exact number beside it.
+	// The track centres on 0 when the column can go negative (fmt negable
+	// or a negative in the data); otherwise the leftmost position is 0.
 	// sign:true prefixes ▲/▼ tinted ok/bad; the number's ink stays text-1.
 	// cap:true tightens the scroll box for tall ledger-class cards.
 	// foot: optional totals row (values aligned to cols), pinned to the box bottom.
@@ -266,11 +268,21 @@
 	});
 
 	// The bar scale is the WHOLE table's max, not the window's, so bars
-	// keep their honest share while the body scrolls.
+	// keep their honest share while the body scrolls (a server table
+	// scales on the pages loaded so far). mid = the bar centres on 0:
+	// the key can go negative or the data shows a negative.
 	let maxes = $derived.by(() => {
+		ver; // pages is plain; server scales re-read on a page landing
+		const src = isSrv ? [...pages.values()].flatMap((p) => p.rows) : all;
 		const m = {};
 		for (const c of columns)
-			if (c.bar) m[c.k] = Math.max(0, ...all.map((r) => Math.abs(Number(r[c.k]) || 0)));
+			if (c.bar || isAlloc(c.k)) {
+				const vals = src.map((r) => Number(r[c.k]) || 0);
+				m[c.k] = {
+					max: Math.max(0, ...vals.map((v) => Math.abs(v))),
+					mid: negable(c.k) || vals.some((v) => v < 0)
+				};
+			}
 		return m;
 	});
 
@@ -370,17 +382,24 @@
 						<tr data-r>
 							{#each columns as c, ci}
 								<td class={cls(c)}>
-									{#if c.bar}
-										{@const v = num(item[c.k])}
-										<span
-											class="dv"
-											title="share of NAV"
-											role="img"
-											aria-label="{v} of max {maxes[c.k]}"
-										><span
-												class="dvfill {v < 0 ? 'neg' : 'pos'}"
-												style="width:{maxes[c.k] ? (50 * Math.abs(v)) / maxes[c.k] : 0}%"></span></span
-											><span>{@html cellHtml(c, v)}</span>
+									{#if c.bar || isAlloc(c.k)}
+										{#if item[c.k] == null}
+											{@html cellHtml(c, item[c.k])}
+										{:else}
+											{@const v = num(item[c.k])}
+											{@const sc = maxes[c.k] || { max: 0, mid: true }}
+											<span
+												class="dv{sc.mid ? '' : ' one'}"
+												title="share of NAV"
+												role="img"
+												aria-label="{v} of max {sc.max}"
+											><span
+													class="dvfill {v < 0 ? 'neg' : 'pos'}"
+													style="width:{sc.max
+														? ((sc.mid ? 50 : 100) * Math.abs(v)) / sc.max
+														: 0}%"></span></span
+												><span>{@html cellHtml(c, v)}</span>
+										{/if}
 									{:else if c.sign}
 										{@const v = num(item[c.k])}
 										<!-- mark follows the DISPLAYED number: -0.001 prints 0.00 and gets no mark -->
