@@ -273,12 +273,6 @@
 	];
 	// Class identity for a row's symbol column.
 	const symClass = (r) => classOf(identityOf(frag, r.symbol).instrument);
-
-	const notes = [
-		'market_value is derived: Value × FXRateToBase (the export prints Value in the position’s own currency)',
-		'Interest, Withholding Tax, Deposits & Withdrawals, Transfers and every NAV/TWR number carry no ticker: no selection can price financing or a return denominator',
-		'total/subtotal rows are excluded upstream: nothing summed here is a report subtotal'
-	];
 </script>
 
 <div class="syms">
@@ -306,7 +300,7 @@
 			<div class="sub">pick instruments — one shows its ledger, two or more aggregate</div>
 			<div class="sub">the cash leg is not an instrument — no ticker carries financing</div>
 		</Panel>
-		<Panel title={'All instruments' + (asOf ? ' · as of ' + asOf : '')} klass="span" {notes}>
+		<Panel title={'All instruments' + (asOf ? ' · as of ' + asOf : '')} klass="span">
 			{#snippet tag()}
 				<span class="cstrip">
 					{#each classCounts(vocab) as c (c.k)}

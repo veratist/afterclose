@@ -430,7 +430,7 @@
 		</Panel>
 	</div>
 	<div class="grid g2">
-		<Panel title={groPts.length ? 'Net assets (analysis)' : 'NAV over time'} klass="span" notes={groPts.length ? ['Benchmarks chained from first NAV via daily returns'] : []}>
+		<Panel title={groPts.length ? 'Net assets (analysis)' : 'NAV over time'} klass="span">
 			{#if groPts.length}
 				<AnalysisCharts points={cmpPts} mode="navgrowth" height={320} />
 			{:else if navPts.length > 1}
