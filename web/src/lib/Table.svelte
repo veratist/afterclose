@@ -327,6 +327,15 @@
 	}
 
 	const cls = (c) => (c.right === false ? '' : 'r');
+	// Dim states: a printed zero reads one step down (a value that rounds
+	// to zero is zero for the reader); n/a reads furthest back.
+	const zeroTxt = (t) => /^0(\.0+)?%?$/.test(t.replace(/,/g, ''));
+	const dimCls = (c, v) => {
+		const t = cell(v, c.k);
+		if (t === 'n/a') return ' dim-na';
+		if (typeof v === 'number' && zeroTxt(t)) return ' dim-zero';
+		return '';
+	};
 	const num = (v) => Number(v) || 0;
 	const plural = (v) => `${v} row${v === 1 ? '' : 's'}`;
 	const barTxt = $derived.by(() => {
@@ -383,7 +392,7 @@
 					{:else}
 						<tr data-r>
 							{#each columns as c, ci}
-								<td class={cls(c)}>
+								<td class={cls(c) + dimCls(c, item[c.k])}>
 									{#if c.bar || isAlloc(c.k)}
 										{#if item[c.k] == null}
 											{@html cellHtml(c, item[c.k])}
@@ -435,7 +444,7 @@
 						{#each columns as c, i}
 							{@const fv = cell(foot[i], c.k)}
 							{@const fn = num(foot[i])}
-							<td class={cls(c)}
+							<td class={cls(c) + dimCls(c, foot[i])}
 								>{#if (c.sign || isPnl(c.k)) && parseFloat(fv.replace(/,/g, '').replace(/%$/, ''))}<span
 										class="sg {fn < 0 ? 'bad' : 'ok'}"
 										>{fn < 0 ? '▼' : '▲'}</span
