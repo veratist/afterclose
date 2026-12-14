@@ -2,6 +2,7 @@
 	import AnalysisCharts from '$lib/AnalysisCharts.svelte';
 	import Instruments from '$lib/Instruments.svelte';
 	import Panel from '$lib/Panel.svelte';
+	import PnlCalendar from '$lib/PnlCalendar.svelte';
 	import Table from '$lib/Table.svelte';
 	import Term from '$lib/Term.svelte';
 	import { money, cell, label, pct, pctVal, litFmt, openFlag } from '$lib/fmt.js';
@@ -115,7 +116,7 @@
 		// Account pages take the fallback: their series space is the pick.
 		const read = strict ? ownSeries : series;
 		for (const tg of ['nav-series', 'twr', 'attribution', 'idle-cash',
-			'return-series', 'growth-series', 'perf-summary', 'allocation-series'])
+			'return-series', 'growth-series', 'perf-summary', 'allocation-series', 'holdings'])
 			read(tg, acct).then((p) => (ser = { ...ser, [tg]: p })).catch(() => {});
 	});
 
@@ -429,6 +430,17 @@
 			/>
 		</Panel>
 	</div>
+	{#if (ser['nav-series'] ?? []).length || (ser['return-series'] ?? []).length || (ser.twr ?? []).length}
+		<Panel title="Trading calendar" klass="span">
+			<PnlCalendar
+				nav={ser['nav-series'] ?? []}
+				ret={ser['return-series'] ?? []}
+				twr={ser.twr ?? []}
+				attr={ser.attribution ?? []}
+				hold={ser.holdings ?? []}
+			/>
+		</Panel>
+	{/if}
 	<div class="grid g2">
 		<Panel title={groPts.length ? 'Net assets (analysis)' : 'NAV over time'} klass="span">
 			{#if groPts.length}

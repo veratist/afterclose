@@ -1,0 +1,603 @@
+<script>
+	// P&L calendar: trading days as heat cells. Teal gains, coral losses.
+	// The figure is the printed dollar where statements carry daily files,
+	// else the analysis return; heat reads the return when it exists
+	// (flow-safe), else the dollar. Nothing computed is called P&L — NAV
+	// deltas read "change". Heat geometry uses a percentile scale so one
+	// garbage TWR (nav-chain on a ~0 base) cannot flatten the view; the
+	// printed figures stay verbatim.
+	import { lit, num } from '$lib/series.js';
+	import { money, pct, pctVal } from '$lib/fmt.js';
+
+	let { nav = [], ret = [], twr = [], attr = [], hold = [] } = $props();
+
+	// Caps pick the deepest tint that keeps text ≥4.5:1 on each edition;
+	// teal is brighter than coral, so it takes the smaller share.
+	let dark = $state(true);
+	$effect(() => {
+		const el = document.documentElement;
+		const read = () => (dark = el.getAttribute('data-theme') !== 'light');
+		read();
+		const mo = new MutationObserver(read);
+		mo.observe(el, { attributes: true, attributeFilter: ['data-theme'] });
+		return () => mo.disconnect();
+	});
+	const CAPS = $derived(dark ? { ok: 28, bad: 38 } : { ok: 40, bad: 50 });
+
+	const LONG = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+	const SHORT = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+	const mkey = (y, mo) => `${y}-${String(mo).padStart(2, '0')}`;
+	const shiftM = (m, n) => {
+		const t = +m.slice(0, 4) * 12 + (+m.slice(5, 7) - 1) + n;
+		return mkey(Math.floor(t / 12), (t % 12) + 1);
+	};
+	const dim = (m) => new Date(Date.UTC(+m.slice(0, 4), +m.slice(5, 7), 0)).getUTCDate();
+	const pad = (n) => String(n).padStart(2, '0');
+	// Sign glyph carries state colour on neutral surfaces; on heat surfaces
+	// the tint and bar carry it, so the glyph stays ink there.
+	const sgn = (n, f) => (n === 0 ? { c: '', g: '', t: f(0) } : { c: n < 0 ? 'bad' : 'ok', g: n < 0 ? '−' : '+', t: f(Math.abs(n)) });
+
+	// Robust heat scale: p75 of magnitudes; outliers clamp at 1.4x.
+	const scale = (arr) => {
+		const a = arr.map((v) => Math.abs(v)).filter((v) => v > 0).sort((x, y) => x - y);
+		return a.length ? a[Math.floor(a.length * 0.75)] ?? a[a.length - 1] : 0;
+	};
+
+	let mode = $state('m'); // 'm' month · 'y' year · 'g' all years
+	let cur = $state('');   // 'YYYY-MM' in m, 'YYYY' in y
+	try {
+		const saved = localStorage.getItem('tapehouse.cal');
+		if (saved === 'y' || saved === 'g') mode = saved;
+	} catch { /* private mode: default month */ }
+	function setMode(m) {
+		mode = m;
+		try { localStorage.setItem('tapehouse.cal', m); } catch {}
+	}
+
+	// --- data build: day cells, month rows, snapshot position marks ---
+
+	const days = $derived.by(() => {
+		const map = new Map();
+		for (const p of nav) {
+			if (p.frequency !== 'daily') continue;
+			const raw = lit(p.rec, 'period_pnl');
+			const fr = lit(p.rec, 'Deposits & Withdrawals') ?? lit(p.rec, 'flows_net');
+			map.set(p.period_to, {
+				d: p.period_to,
+				pnl: raw == null ? null : { raw, n: parseFloat(raw) },
+				flow: fr == null || parseFloat(fr) === 0 ? null : { raw: fr, n: parseFloat(fr) },
+				nav: lit(p.rec, 'closing_nav'),
+				ret: null
+			});
+		}
+		for (const p of ret) {
+			if (p.frequency !== 'daily') continue;
+			const raw = lit(p.rec, 'return_pct');
+			if (raw == null) continue;
+			const d = map.get(p.period_to) ?? { d: p.period_to, pnl: null, flow: null, nav: null };
+			d.ret = { raw, n: parseFloat(raw) }; // percent units
+			map.set(p.period_to, d);
+		}
+		return map;
+	});
+
+	const months = $derived.by(() => {
+		const map = new Map();
+		const slot = (m) => {
+			let v = map.get(m);
+			if (!v) map.set(m, (v = { m, ret: null, pnl: null, attr: null, open: null, close: null, flows: null, src: null }));
+			return v;
+		};
+		for (const p of twr) {
+			if (p.frequency !== 'monthly') continue;
+			const v = slot(p.period_from.slice(0, 7));
+			const r = lit(p.rec, 'twr_stated') ?? lit(p.rec, 'fallback');
+			if (r != null) v.ret = { raw: r, n: parseFloat(r) }; // fraction
+			v.open = num(p.rec, 'opening_nav');
+			v.close = num(p.rec, 'closing_nav');
+			v.src = lit(p.rec, 'source');
+		}
+		for (const p of nav) {
+			if (p.frequency === 'daily' || !p.period_from) continue;
+			const v = slot(p.period_from.slice(0, 7));
+			const r = lit(p.rec, 'period_pnl');
+			if (r != null) v.pnl = { raw: r, n: parseFloat(r) };
+			const f = lit(p.rec, 'Deposits & Withdrawals') ?? lit(p.rec, 'flows_net');
+			if (f != null && parseFloat(f) !== 0) v.flows = parseFloat(f);
+		}
+		for (const p of attr) {
+			if (p.frequency !== 'monthly') continue;
+			const v = slot(p.period_from.slice(0, 7));
+			const parts = ['income', 'fees', 'tax', 'fx', 'mtm'].map((k) => num(p.rec, k));
+			if (parts.some((x) => x != null)) v.attr = parts.reduce((s, x) => s + (x ?? 0), 0);
+		}
+		return map;
+	});
+
+	// Position opens/closes: only honest between two holdings snapshots.
+	const marks = $derived.by(() => {
+		const byDay = new Map();
+		for (const p of hold) {
+			if (p.frequency !== 'asof' || !p.dim) continue;
+			if (!byDay.has(p.period_from)) byDay.set(p.period_from, new Set());
+			byDay.get(p.period_from).add(p.dim);
+		}
+		const ds = [...byDay.keys()].sort();
+		const out = new Map();
+		for (let i = 1; i < ds.length; i++) {
+			const prev = byDay.get(ds[i - 1]), now = byDay.get(ds[i]);
+			const op = [...now].filter((s) => !prev.has(s));
+			const cl = [...prev].filter((s) => !now.has(s));
+			if (op.length || cl.length)
+				out.set(ds[i], { op: op.length, cl: cl.length, opS: op.join(', '), clS: cl.join(', ') });
+		}
+		return out;
+	});
+
+	const bounds = $derived.by(() => {
+		const ms = new Set();
+		for (const d of days.keys()) ms.add(d.slice(0, 7));
+		for (const m of months.keys()) ms.add(m);
+		const list = [...ms].sort();
+		return { list, min: list[0] ?? '', max: list[list.length - 1] ?? '' };
+	});
+
+	// Anchor on the newest covered period; re-anchor when the pick leaves
+	// coverage (account switch).
+	$effect(() => {
+		const { min, max } = bounds;
+		if (!max) return;
+		if (!cur || cur < min || cur > (mode === 'y' ? max.slice(0, 4) + '\uffff' : max))
+			cur = mode === 'y' ? max.slice(0, 4) : max;
+		else cur = mode === 'y' ? cur.slice(0, 4) : cur.slice(0, 7);
+	});
+
+	// --- heat: one scale per view; tint per side capped, no ink flips ---
+
+	const heat = (v, s) => {
+		if (v == null || !s) return null;
+		if (v === 0) return { h: 0, hc: 'var(--text-3)' }; // a flat session stays neutral
+		const t = Math.min(1.4, Math.abs(v) / s);
+		const cap = v >= 0 ? CAPS.ok : CAPS.bad;
+		return { h: Math.round(Math.max(4, Math.pow(t, 0.6) * cap)), hc: v >= 0 ? 'var(--ok)' : 'var(--bad)' };
+	};
+	const heatStyle = (c) => (c ? `--h:${c.h};--hc:${c.hc}` : '');
+	const barStyle = (v, s) => {
+		if (v == null || v === 0 || !s) return null;
+		return { w: Math.round(Math.max(8, Math.min(1, Math.abs(v) / s) * 100)), hc: v >= 0 ? 'var(--ok)' : 'var(--bad)' };
+	};
+	const dayHeatVal = (d) => (d ? (d.ret ? d.ret.n : d.pnl ? d.pnl.n : null) : null);
+	const monHeatVal = (v) => (v ? (v.ret ? v.ret.n * 100 : v.attr != null ? v.attr : v.pnl ? v.pnl.n : null) : null);
+
+	const mrows = $derived.by(() => {
+		if (mode !== 'm' || !cur) return null;
+		const m = cur, y = +m.slice(0, 4), mo = +m.slice(5, 7), len = dim(m);
+		const prevLen = dim(shiftM(m, -1));
+		const lead = (new Date(Date.UTC(y, mo - 1, 1)).getUTCDay() + 6) % 7; // Mon-first
+		const ds = [];
+		for (let d = 1; d <= len; d++) ds.push(days.get(`${m}-${pad(d)}`));
+		const hs = ds.map(dayHeatVal);
+		const s = scale(hs); // heat tint: percentile, outliers clamp
+		const bmax = Math.max(1, ...hs.filter((v) => v != null).map(Math.abs)); // bars: full range
+		const rows = [];
+		for (let i = 0; i < lead + len; i += 7) {
+			const cs = [];
+			let wk = null, wkHas = false;
+			for (let j = 0; j < 7; j++) {
+				const off = j >= 5;
+				const dn = i + j - lead + 1;
+				if (dn < 1) { cs.push({ blank: true, off, pn: dn + prevLen }); continue; }
+				if (dn > len) { cs.push({ blank: true, off, pn: dn - len }); continue; }
+				const d = ds[dn - 1];
+				if (d?.pnl) { wk = (wk ?? 0) + d.pnl.n; wkHas = true; }
+				cs.push({ dn, d, off, heat: heat(dayHeatVal(d), s), bar: barStyle(dayHeatVal(d), bmax) });
+			}
+			rows.push({ cs, wk: wkHas ? wk : null });
+		}
+		const got = ds.filter(Boolean);
+		// Weekend columns shrink when no weekend session landed in view.
+		const wkData = [false, false]; // [sat, sun]
+		for (let d = 1; d <= len; d++) {
+			if (!ds[d - 1]) continue;
+			const dow = (new Date(Date.UTC(y, mo - 1, d)).getUTCDay() + 6) % 7;
+			if (dow >= 5) wkData[dow - 5] = true;
+		}
+		return {
+			rows,
+			tight: wkData.map((has) => (has ? '1fr' : '0.55fr')),
+			hasDollar: got.some((d) => d.pnl),
+			hasRet: got.some((d) => d.ret),
+			sum: got.reduce((a, d) => (d.pnl ? (a ?? 0) + d.pnl.n : a), null),
+			printed: got.filter((d) => d.pnl).length,
+			flows: got.reduce((a, d) => (d.flow ? (a ?? 0) + d.flow.n : a), null)
+		};
+	});
+
+	const ymonths = $derived.by(() => {
+		if (mode !== 'y' || !cur) return null;
+		const list = SHORT.map((s, i) => {
+			const m = cur + '-' + pad(i + 1);
+			const v = months.get(m) ?? null;
+			const got = [...days.values()].filter((d) => d.d.slice(0, 7) === m);
+			const bs = scale(got.map(dayHeatVal));
+			const bars = [];
+			for (let d = 1; d <= dim(m); d++) {
+				const day = days.get(`${m}-${pad(d)}`);
+				const hv = dayHeatVal(day);
+				bars.push(day && hv != null && bs
+					? { a: Math.round((0.35 + 0.65 * Math.min(1, Math.abs(hv) / bs)) * 100), hc: hv >= 0 ? 'var(--ok)' : 'var(--bad)' }
+					: null);
+			}
+			return { s, m, v, bars, live: !!v || got.length > 0,
+				chg: v?.open != null && v?.close != null ? v.close - v.open : null };
+		});
+		const s = scale(list.map((x) => monHeatVal(x.v)));
+		const withOpen = list.find((x) => x.v?.open != null);
+		const withClose = [...list].reverse().find((x) => x.v?.close != null);
+		return {
+			list: list.map((x) => ({ ...x, heat: heat(monHeatVal(x.v), s) })),
+			empty: !bounds.list.some((m) => m.startsWith(cur)),
+			chain: withOpen && withClose ? withClose.v.close - withOpen.v.open : null
+		};
+	});
+
+	const grid = $derived.by(() => {
+		if (mode !== 'g') return null;
+		const years = [...new Set(bounds.list.map((m) => m.slice(0, 4)))];
+		const s = scale([...months.values()].map(monHeatVal));
+		return years.map((y) => {
+			const ms = SHORT.map((s2, i) => months.get(y + '-' + pad(i + 1)) ?? null);
+			const withOpen = ms.find((v) => v?.open != null);
+			const withClose = [...ms].reverse().find((v) => v?.close != null);
+			return { y, ms, heat: ms.map((v) => heat(monHeatVal(v), s)),
+				chg: withOpen && withClose ? withClose.close - withOpen.open : null };
+		});
+	});
+
+	// --- navigation ---
+
+	const label = $derived(
+		mode === 'm' && cur ? LONG[+cur.slice(5, 7) - 1] + ' ' + cur.slice(0, 4)
+			: mode === 'y' ? cur
+			: bounds.list.length ? bounds.min.slice(0, 4) + ' → ' + bounds.max.slice(0, 4) : ''
+	);
+	const atStart = $derived(mode === 'g' || (mode === 'm' ? cur <= bounds.min : cur <= bounds.min.slice(0, 4)));
+	const atEnd = $derived(mode === 'g' || (mode === 'm' ? cur >= bounds.max : cur >= bounds.max.slice(0, 4)));
+	function step(n) {
+		if (mode === 'm') cur = shiftM(cur, n);
+		else cur = String(+cur + n);
+	}
+	const drillM = (m) => { if (m) { cur = m; setMode('m'); } };
+	const drillY = (y) => { cur = y || cur.slice(0, 4); setMode('y'); };
+
+	const dayTip = (d) => {
+		if (!d) return '';
+		const p = [d.d];
+		if (d.pnl) p.push('P&L ' + d.pnl.raw);
+		if (d.ret) p.push('return ' + d.ret.raw + '%');
+		if (d.flow) p.push('flow ' + d.flow.raw);
+		if (d.nav) p.push('NAV close ' + d.nav);
+		return p.join(' · ');
+	};
+	const monTip = (x) => {
+		const p = [LONG[SHORT.indexOf(x.s)] + ' ' + x.m.slice(0, 4)];
+		if (x.v?.ret) p.push('return ' + pct(x.v.ret.n) + (x.v.src ? ' (' + x.v.src + ')' : ''));
+		if (x.v?.attr != null) p.push('P&L (attribution) ' + money(x.v.attr));
+		if (x.v?.pnl) p.push('printed P&L ' + x.v.pnl.raw);
+		if (x.chg != null) p.push('NAV change ' + money(x.chg));
+		if (x.v?.flows) p.push('flows ' + money(x.v.flows));
+		return p.join(' · ');
+	};
+	// Legend swatches map 1:1 to cell tints (same base, same caps).
+	// No neutral swatch: "no heat" is the tile face itself.
+	const legH = $derived.by(() => {
+		const c = CAPS;
+		return [c.bad, c.bad * 0.6, c.bad * 0.3, c.ok * 0.3, c.ok * 0.6, c.ok].map((h, i) => ({
+			h, hc: i < 3 ? 'var(--bad)' : 'var(--ok)'
+		}));
+	});
+</script>
+
+<div class="cbar">
+	{#if mode !== 'g'}
+		<button class="icobtn" aria-label="Previous {mode === 'm' ? 'month' : 'year'}" disabled={atStart} onclick={() => step(-1)}>
+			<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
+		</button>
+	{/if}
+	<span class="clab">{#if mode === 'g'}All years · {label}{:else}{label}{/if}</span>
+	{#if mode !== 'g'}
+		<button class="icobtn" aria-label="Next {mode === 'm' ? 'month' : 'year'}" disabled={atEnd} onclick={() => step(1)}>
+			<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
+		</button>
+	{/if}
+	<span class="grow"></span>
+	<span class="seg" role="group" aria-label="Calendar span">
+		<button class="ctl{mode === 'm' ? ' on' : ''}" aria-pressed={mode === 'm'} onclick={() => drillM(bounds.max || cur)}>Month</button>
+		<button class="ctl{mode === 'y' ? ' on' : ''}" aria-pressed={mode === 'y'} onclick={() => drillY(cur.slice(0, 4))}>Year</button>
+		<button class="ctl{mode === 'g' ? ' on' : ''}" aria-pressed={mode === 'g'} onclick={() => setMode('g')}>Years</button>
+	</span>
+</div>
+
+<div class="view" key={mode + cur}>
+{#if mode === 'm' && mrows}
+	<div class="cal{mrows.hasDollar ? ' dollar' : ''}" style="--sat:{mrows.tight[0]};--sun:{mrows.tight[1]}"
+		role="group" aria-label={`${label} P&L calendar`}>
+		<div class="dhead">
+			{#each ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'] as d}<span>{d}</span>{/each}
+			{#if mrows.hasDollar}<span class="wkl">Week</span>{/if}
+		</div>
+		{#each mrows.rows as r, i (i)}
+			<div class="crow">
+				{#each r.cs as c, j (j)}
+					{#if c.blank}<div class="dcell blank{c.off ? ' off' : ''}"><span class="dpad">{c.pn}</span></div>
+					{:else}
+						<div
+							class="dcell{c.heat ? ' hot' : ''}{c.off ? ' off' : ''}{c.d ? ' has' : ''}"
+							style={heatStyle(c.heat)}
+							title={dayTip(c.d)}
+						>
+							<span class="dt">
+								<span class="d">{c.dn}</span>
+								{#if c.d?.flow}<span class="fl {c.d.flow.n < 0 ? 'bad' : 'ok'}" title="flow {c.d.flow.raw}">{c.d.flow.n < 0 ? '▼' : '▲'}</span>{/if}
+								{#if marks.get(`${cur}-${pad(c.dn)}`)}
+									{@const mk = marks.get(`${cur}-${pad(c.dn)}`)}
+									<span class="pm" title="opened {mk.opS || '—'} · closed {mk.clS || '—'}">
+										{#if mk.op}<span class="ok">+{mk.op}</span>{/if}
+										{#if mk.cl}<span class="bad">−{mk.cl}</span>{/if}
+									</span>
+								{/if}
+							</span>
+							{#if c.d?.pnl}
+								{@const v = sgn(c.d.pnl.n, (x) => money(x, 2))}
+								<span class="v"><i class="{v.c}">{v.g}</i>{v.t}</span>
+							{:else if c.d?.ret}
+								{@const v = sgn(c.d.ret.n, pctVal)}
+								<span class="v"><i class="{v.c}">{v.g}</i>{v.t}</span>
+							{/if}
+							{#if c.bar}<i class="bar" style="width:{c.bar.w}%;background-color:{c.bar.hc}"></i>{/if}
+						</div>
+					{/if}
+				{/each}
+				{#if mrows.hasDollar}
+					{@const wk = r.wk == null ? null : sgn(r.wk, (x) => money(x, 2))}
+					<div class="wk" class:null={wk == null}>{#if wk}<i class="{wk.c}">{wk.g}</i>{wk.t}{/if}</div>
+				{/if}
+			</div>
+		{/each}
+	</div>
+	<p class="sub cfoot">
+		<span class="ramp" aria-hidden="true">
+			<span class="lgb">Loss</span>
+			{#each legH as l}<i style="--h:{l.h};--hc:{l.hc}"></i>{/each}
+			<span class="lgb">Gain</span>
+		</span>
+		{#if !mrows.hasDollar && !mrows.hasRet}<span>No daily records cover {label}.</span>
+		{:else}
+			<span>
+				{#if mrows.hasDollar && mrows.hasRet}Cells print the dollar P&L from the statements; heat follows the analysis return.
+				{:else if mrows.hasDollar}Cells and heat print the dollar P&L from the statements.
+				{:else}Cells and heat read the daily analysis return — these statements print no dollar day P&amp;L.{/if}
+				The bar scales with the day.
+				{#if marks.size}± marks positions opened and closed between holdings snapshots.{/if}
+			</span>
+		{/if}
+		{#if mrows.sum != null}
+			{@const v = sgn(mrows.sum, (x) => money(x, 2))}
+			<span class="tot">Month <i class="{v.c}">{v.g}</i>{v.t}</span> · {mrows.printed} sessions printed
+		{:else if mrows.flows != null}
+			{@const v = sgn(mrows.flows, (x) => money(x, 2))}
+			<span class="tot">Month flows <i class="{v.c}">{v.g}</i>{v.t}</span>
+		{/if}
+	</p>
+{:else if mode === 'y' && ymonths}
+	{#if ymonths.empty}<p class="sub">No records cover {cur}.</p>{/if}
+	<div class="mgrid" role="group" aria-label={`${cur} P&L calendar`}>
+		{#each ymonths.list as x (x.m)}
+			<button
+				class="mcell{ x.heat ? ' hot' : ''}"
+				class:live={x.live}
+				style={heatStyle(x.heat)}
+				disabled={!x.live}
+				onclick={() => drillM(x.m)}
+				title={monTip(x)}
+				aria-label={`${x.s} ${cur}${x.v?.ret ? ': return ' + pct(x.v.ret.n) : ''}${x.chg != null ? ', change ' + money(x.chg) : ''}`}
+			>
+				<span class="mn">{x.s}</span>
+				{#if x.v?.ret}
+					{@const v = sgn(x.v.ret.n, pct)}
+					<span class="v"><i class="{v.c}">{v.g}</i>{v.t}</span>
+				{:else if x.chg != null}
+					{@const v = sgn(x.chg, (z) => money(z, 0))}
+					<span class="v"><i class="{v.c}">{v.g}</i>{v.t}</span>
+				{/if}
+				{#if x.chg != null && x.v?.ret}
+					{@const v = sgn(x.chg, (z) => money(z, 0))}
+					<span class="v2"><i class="{v.c}">{v.g}</i>{v.t}</span>
+				{:else if x.v?.flows}
+					{@const v = sgn(x.v.flows, (z) => money(z, 0))}
+					<span class="v2">flows <i class="{v.c}">{v.g}</i>{v.t}</span>
+				{/if}
+				<span class="strip" aria-hidden="true">
+					{#each x.bars as b, di (di)}
+						<i style={b ? `background-color:color-mix(in srgb, ${b.hc} ${b.a}%, transparent)` : ''}></i>
+					{/each}
+				</span>
+			</button>
+		{/each}
+	</div>
+	<p class="sub cfoot">
+		<span class="ramp" aria-hidden="true">
+			<span class="lgb">Loss</span>
+			{#each legH as l}<i style="--h:{l.h};--hc:{l.hc}"></i>{/each}
+			<span class="lgb">Gain</span>
+		</span>
+		<span>Cells show the monthly return; the small figure is NAV change (closing − opening). The strip runs one bar per day.</span>
+		{#if ymonths.chain != null}
+			{@const v = sgn(ymonths.chain, (x) => money(x, 2))}
+			<span class="tot">{cur} change <i class="{v.c}">{v.g}</i>{v.t}</span>
+		{/if}
+	</p>
+{:else if mode === 'g' && grid}
+	<div class="ywrap">
+		<div class="ygrid" role="group" aria-label="P&L calendar, all years">
+			<div class="yrow yhead">
+				<span></span>
+				{#each SHORT as s}<span>{s}</span>{/each}
+				<span class="ych">Year change</span>
+			</div>
+			{#each grid as r (r.y)}
+				<div class="yrow">
+					<button class="ylab" onclick={() => drillY(r.y)} aria-label={`Open ${r.y} in year view`}>{r.y}</button>
+					{#each r.ms as v, mi (mi)}
+						{#if v}
+							<button
+								class="ycell{ r.heat[mi] ? ' hot' : ''}"
+								style={heatStyle(r.heat[mi])}
+								onclick={() => drillM(r.y + '-' + pad(mi + 1))}
+								title={v ? `${r.y}-${pad(mi + 1)} · ${v.ret ? 'return ' + pct(v.ret.n) : 'no return'}${v.attr != null ? ' · P&L ' + money(v.attr) : ''}` : ''}
+								aria-label={`${SHORT[mi]} ${r.y}${v?.ret ? ': ' + pct(v.ret.n) : ': no return'}`}
+							>
+								{#if v?.ret}
+									{@const val = sgn(v.ret.n, pct)}
+									<span class="v"><i class="{val.c}">{val.g}</i>{val.t}</span>
+								{:else}<span class="v dim-na">—</span>{/if}
+							</button>
+						{:else}
+							<div class="ycell gap" title={`${r.y}-${pad(mi + 1)} not covered`}></div>
+						{/if}
+					{/each}
+					<span class="ych">
+						{#if r.chg != null}{@const v = sgn(r.chg, (x) => money(x, 0))}<i class="{v.c}">{v.g}</i>{v.t}{/if}
+					</span>
+				</div>
+			{/each}
+		</div>
+	</div>
+	<p class="sub cfoot">
+		<span class="ramp" aria-hidden="true">
+			<span class="lgb">Loss</span>
+			{#each legH as l}<i style="--h:{l.h};--hc:{l.hc}"></i>{/each}
+			<span class="lgb">Gain</span>
+		</span>
+		<span>Heat uses one scale across all years. Cells show the monthly return; the last column each year's NAV change.</span>
+	</p>
+{/if}
+</div>
+
+<style>
+	.cbar { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:0 0 14px; }
+	.clab { font-family:var(--flab); font-size:1.06rem; font-weight:600; letter-spacing:-.01em; }
+	.grow { flex:1 1 auto; }
+	.cbar .icobtn:disabled { opacity:.45; pointer-events:none; }
+	/* One raised well, three segments — a real segmented control. */
+	.seg { display:inline-flex; gap:2px; padding:3px; border-radius:8px;
+		background-color:var(--inset); box-shadow:inset 0 1px 3px var(--cast); }
+	.seg .ctl { height:30px; padding:0 12px; background-color:transparent; color:var(--text-2);
+		box-shadow:none; font-size:.84rem; }
+	.seg .ctl:hover { background-color:color-mix(in srgb, var(--text-1) 7%, transparent); color:var(--text-1); }
+	.seg .ctl.on { background-color:color-mix(in srgb, var(--hue) 16%, var(--panel)); color:var(--text-1); }
+	.seg .ctl:active { background-color:var(--cut); color:var(--text-1); }
+
+	.view { animation:calin .18s ease-out both; }
+	@keyframes calin { from { opacity:0; transform:translateY(3px); } }
+	@media (prefers-reduced-motion: reduce) { .view { animation:none; } }
+
+	/* sign glyph carries state colour; the number keeps text ink */
+	.cfoot i, .v i, .wk i, .ych i, .dcell i.bar { font-style:normal; }
+	.v i.ok, .wk i.ok, .ych i.ok, .tot i.ok { color:var(--ok); }
+	.v i.bad, .wk i.bad, .ych i.bad, .tot i.bad { color:var(--bad); }
+	/* on heat surfaces the tint carries state; the glyph stays ink */
+	.dcell .v i, .mcell .v i, .mcell .v2 i, .ycell .v i { color:inherit; }
+
+	/* month mode: heat cells carved out of the tile */
+	.cal { display:flex; flex-direction:column; gap:4px; }
+	.dhead, .crow { display:grid; grid-template-columns:repeat(5, 1fr) var(--sat, 1fr) var(--sun, 1fr);
+		gap:4px; align-items:stretch; }
+	.cal.dollar .dhead, .cal.dollar .crow { grid-template-columns:repeat(5, 1fr) var(--sat, 1fr) var(--sun, 1fr) auto; }
+	.dhead span { font-family:var(--flab); font-size:.7rem; font-weight:650; letter-spacing:.06em;
+		text-transform:uppercase; color:var(--text-2); padding:0 0 2px 3px;
+		overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+	.dhead .wkl { text-align:right; }
+
+	.dcell { min-height:2.55rem; border-radius:5px; padding:4px 6px 5px; display:flex; flex-direction:column;
+		gap:1px; background-color:var(--panel); box-shadow:inset 0 0 0 1px var(--carve); }
+	.dcell.off { background-color:color-mix(in srgb, var(--panel) 55%, var(--inset)); }
+	.dcell.hot { background-color:color-mix(in srgb, var(--hc) calc(var(--h) * 1%), var(--panel)); }
+	.dcell .dpad { font-size:.7rem; font-weight:500; line-height:1;
+		color:color-mix(in srgb, var(--text-1) 30%, transparent); }
+	.dcell .dt { display:flex; align-items:baseline; gap:5px; }
+	.dcell .d { font-size:.7rem; font-weight:500; color:var(--text-2); line-height:1; }
+	.dcell.has .d { color:color-mix(in srgb, var(--text-1) 62%, transparent); }
+	.dcell .fl, .dcell .pm { font-size:.66rem; line-height:1; font-weight:650; }
+	.dcell .fl { margin-left:auto; }
+	.dcell .pm { margin-left:auto; display:inline-flex; gap:3px; }
+	.dcell .ok { color:var(--ok); } .dcell .bad { color:var(--bad); }
+	.dcell .v { font-size:.8rem; font-weight:550; white-space:nowrap; }
+	.dcell .bar { display:block; height:3px; border-radius:2px; margin-top:auto; min-width:8%; }
+	.wk { align-self:center; justify-self:end; text-align:right; min-width:6em; font-size:.85rem;
+		color:var(--text-1); border-left:1px solid var(--carve); padding-left:10px; }
+	.wk.null { visibility:hidden; }
+
+	/* year mode: month tiles with a daily fingerprint strip */
+	.mgrid { display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:10px; }
+	.mcell { text-align:left; cursor:pointer; border:0; border-radius:8px; padding:10px 12px 10px;
+		display:grid; grid-template-columns:auto 1fr; column-gap:10px; row-gap:2px;
+		background-color:var(--panel); box-shadow:inset 0 0 0 1px var(--carve);
+		font:inherit; color:var(--text-1); }
+	.mcell.live:hover, .mcell.live:focus-visible { box-shadow:inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 65%, transparent); }
+	.mcell:disabled { cursor:default; }
+	.mcell.hot { background-color:color-mix(in srgb, var(--hc) calc(var(--h) * 1%), var(--panel)); }
+	.mcell .mn { grid-column:1; font-family:var(--flab); font-size:.95rem; font-weight:700;
+		letter-spacing:.02em; text-transform:uppercase; color:color-mix(in srgb, var(--text-1) 60%, transparent); }
+	.mcell .v { grid-column:2; justify-self:end; font-size:1.12rem; font-weight:600; letter-spacing:-.01em; }
+	.mcell .v2 { grid-column:2; justify-self:end; font-size:.82rem;
+		color:color-mix(in srgb, var(--text-1) 80%, transparent); }
+	.mcell:disabled .mn { color:var(--text-3); }
+	.mcell .strip { grid-column:1/-1; display:flex; gap:1px; height:15px; margin-top:7px;
+		border-bottom:1px solid var(--carve); padding-bottom:2px; }
+	.mcell .strip i { flex:1; min-width:2px; border-radius:1px;
+		background-color:color-mix(in srgb, var(--text-1) 12%, transparent); }
+
+	/* years grid: one heat scale across every year */
+	.ywrap { overflow-x:auto; }
+	.ygrid { min-width:880px; display:flex; flex-direction:column; gap:5px; }
+	.yrow { display:grid; grid-template-columns:64px repeat(12, minmax(0, 1fr)) 7.4em; gap:5px; align-items:stretch; }
+	.yrow.yhead > span { font-family:var(--flab); font-size:.7rem; font-weight:650; letter-spacing:.05em;
+		text-transform:uppercase; color:var(--text-2); text-align:center; }
+	.ylab { border:0; background:none; cursor:pointer; font-family:var(--flab); font-size:1rem;
+		font-weight:700; color:color-mix(in srgb, var(--text-1) 68%, transparent); letter-spacing:.02em;
+		padding:0; text-align:left; align-self:center; }
+	.ylab:hover { color:var(--text-1); }
+	.ycell { border:0; border-radius:5px; min-height:2.5rem; cursor:pointer; display:flex; align-items:center;
+		justify-content:center; background-color:var(--panel); box-shadow:inset 0 0 0 1px var(--carve);
+		font:inherit; color:var(--text-1); }
+	.ycell.hot { background-color:color-mix(in srgb, var(--hc) calc(var(--h) * 1%), var(--panel)); }
+	.ycell:hover, .ycell:focus-visible { box-shadow:inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 65%, transparent); }
+	.ycell.gap { box-shadow:none; background:none; cursor:default; }
+	.ycell .v { font-size:.8rem; font-weight:600; }
+	.ych { align-self:center; text-align:right; font-size:.86rem; color:var(--text-1);
+		border-left:1px solid var(--carve); padding-left:10px; }
+	.yrow.yhead .ych { font-family:var(--flab); font-size:.7rem; font-weight:650; letter-spacing:.05em;
+		text-transform:uppercase; color:var(--text-2); text-align:right; }
+
+	/* footer: legend maps 1:1 to cell tints (same base, same caps) */
+	.cfoot { margin-top:12px; padding-top:10px; border-top:1px solid var(--carve);
+		display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+	.cfoot > span:not(.ramp) { min-width:0; }
+	.ramp { display:inline-flex; align-items:center; gap:3px; }
+	.ramp i { display:block; width:12px; height:12px; border-radius:3px;
+		background-color:color-mix(in srgb, var(--hc) calc(var(--h, 0) * 1%), var(--panel));
+		box-shadow:inset 0 0 0 1px var(--carve); }
+	.ramp i:nth-child(5) { margin-left:7px; } /* split between loss and gain */
+	.ramp .lgb { font-family:var(--flab); font-size:.68rem; font-weight:650; letter-spacing:.05em;
+		text-transform:uppercase; color:var(--text-2); margin:0 4px; }
+	.tot { color:var(--text-1); font-weight:600; }
+
+	@media (max-width:560px) {
+		.cal.dollar .dhead, .cal.dollar .crow { grid-template-columns:repeat(5, 1fr) var(--sat, 1fr) var(--sun, 1fr); }
+		.dhead .wkl, .wk { display:none; }
+		.dcell { min-height:2.4rem; padding:3px 4px; }
+		.dcell .v { font-size:.66rem; }
+		.mgrid { grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); }
+	}
+</style>
