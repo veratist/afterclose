@@ -192,11 +192,20 @@
 		else cur = mode === 'y' ? cur.slice(0, 4) : cur.slice(0, 7);
 	});
 	const years = $derived([...new Set(bounds.list.map((m) => m.slice(0, 4)))].sort().reverse());
-	const monOpts = $derived.by(() =>
-		SHORT.map((s, i) => {
-			const m = cur.slice(0, 4) + '-' + pad(i + 1);
-			return { s, v: pad(i + 1), off: !!bounds.max && (m < bounds.min || m > bounds.max) };
-		}));
+	// One month-mode picker: every covered-range month, newest first, grouped by year.
+	const monthPick = $derived.by(() => {
+		if (!bounds.max) return [];
+		const out = [];
+		let m = bounds.max, y = '';
+		while (m >= bounds.min) {
+			const yy = m.slice(0, 4);
+			if (yy !== y) (y = yy, out.push([yy, []]));
+			out[out.length - 1][1].push(m);
+			const mo = +m.slice(5, 7);
+			m = (mo === 1 ? yy - 1 : +yy) + '-' + pad(mo === 1 ? 12 : mo - 1);
+		}
+		return out;
+	});
 
 	// --- heat: one scale per view; tint per side capped, no ink flips ---
 	const heat = (v, s) => {
@@ -359,13 +368,11 @@
 	{/if}
 	{#if mode === 'm'}
 		<span class="cpick">
-			<span class="pw"><select aria-label="Calendar month" value={cur.slice(5, 7)}
-				onchange={(e) => (cur = cur.slice(0, 5) + e.currentTarget.value)}>
-				{#each monOpts as o (o.v)}<option value={o.v} disabled={o.off}>{o.s}</option>{/each}
-			</select></span>
-			<span class="pw"><select aria-label="Calendar year" value={cur.slice(0, 4)}
-				onchange={(e) => (cur = e.currentTarget.value + '-' + cur.slice(5, 7))}>
-				{#each years as y (y)}<option value={y}>{y}</option>{/each}
+			<span class="pw"><select aria-label="Calendar month" value={cur}
+				onchange={(e) => (cur = e.currentTarget.value)}>
+				{#each monthPick as [y, ms] (y)}<optgroup label={'Months · ' + y}>
+					{#each ms as m (m)}<option value={m}>{SHORT[+m.slice(5, 7) - 1]} {y}</option>{/each}
+				</optgroup>{/each}
 			</select></span>
 		</span>
 	{:else if mode === 'y'}
