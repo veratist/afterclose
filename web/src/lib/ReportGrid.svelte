@@ -93,14 +93,35 @@
 	}
 
 	// Window opening NAV: the head record's own opening, else the closing of
-	// the record just before the window, else the head's closing.
-	function windowOpen(all, rs) {
+	// the record just before the window, else the head's closing. headFlow is
+	// the flow a closing-based opening already contains — P&L must not
+	// subtract it twice.
+	function leadOpen(all, rs) {
 		if (!rs.length) return null;
 		const f = rs[0];
-		if (f.opening_nav != null) return f.opening_nav;
+		if (f.opening_nav != null) return { open: f.opening_nav, headFlow: 0 };
 		const i = all.indexOf(f);
-		if (i > 0 && all[i - 1].closing_nav != null) return all[i - 1].closing_nav;
-		return f.closing_nav ?? null;
+		if (i > 0 && all[i - 1].closing_nav != null) return { open: all[i - 1].closing_nav, headFlow: 0 };
+		return f.closing_nav != null ? { open: f.closing_nav, headFlow: f.flows_net ?? 0 } : null;
+	}
+
+	// Net flows over the window's nav records. Flex days carry flows_net;
+	// activity blocks carry the components figure — but a monthly block can
+	// overlap flex days, so its component counts only when no daily record
+	// covers its span (the day already counted the event).
+	function windowFlows(rs) {
+		const daily = rs.filter((r) => r.frequency === 'daily');
+		let s = null;
+		for (const r of rs) {
+			let f = r.flows_net;
+			if (f == null) {
+				f = r.components?.['Deposits & Withdrawals'] ?? null;
+				if (f != null && daily.some((d) => d.period_to >= r.period_from && d.period_from <= r.period_to))
+					f = null;
+			}
+			if (f != null) s = (s ?? 0) + f;
+		}
+		return s;
 	}
 
 	// --- charts ---
@@ -120,8 +141,14 @@
 			read(tg, acct).then((p) => (ser = { ...ser, [tg]: p })).catch(() => {});
 	});
 
+	// On nav-series/twr/attribution the dim column carries an account
+	// attribution (a spanning book's attributed copy in the consolidated
+	// read — P2 law); single-book readers drop those rows, the calendar
+	// folds them per day.
+	const flat = (arr) => arr.filter((p) => !p.dim);
+
 	const navPts = $derived(
-		per(ser['nav-series'] ?? [], w)
+		per(flat(ser['nav-series'] ?? []), w)
 			.map((p) => ({
 				x: p.period_to,
 				num: num(p.rec, 'closing_nav'),
@@ -131,11 +158,12 @@
 			.filter((p) => p.num != null)
 	);
 	// stated is null whenever the CSV lacks a TWR table; the record's own
-	// fallback (source nav_chain) is the same-unit rate — never both.
+	// fallback (nav_chain rate) is the same-unit rate — never both. A
+	// fallback off a nonpositive opening NAV is seed noise, not a return.
 	const twrPts = $derived(
-		per(ser.twr ?? [], w)
+		per(flat(ser.twr ?? []), w)
 			.map((p) => {
-				const raw = lit(p.rec, 'twr_stated') ?? lit(p.rec, 'fallback');
+				const raw = lit(p.rec, 'twr_stated') ?? (num(p.rec, 'opening_nav') > 0 ? lit(p.rec, 'fallback') : null);
 				return { x: p.period_to, raw: raw == null ? null : pct(parseFloat(raw)), num: raw == null ? null : parseFloat(raw) };
 			})
 			.filter((p) => p.num != null)
@@ -144,7 +172,7 @@
 		// nav-series flow key is family-specific (v0.6.0): activity statement
 		// blocks carry components."Deposits & Withdrawals", portfolio points
 		// carry flows_net — one record, one family, never summed.
-		const rows = per(ser['nav-series'] ?? [], w)
+		const rows = per(flat(ser['nav-series'] ?? []), w)
 			.map((p) => {
 				const raw = lit(p.rec, 'Deposits & Withdrawals') ?? lit(p.rec, 'flows_net');
 				return { x: p.period_to, raw: raw == null ? null : money(parseFloat(raw)) };
@@ -176,9 +204,9 @@
 	// PA series feed the LWC cards; chrono sorts so headlines are the newest
 	// month, and the pages fetch them via ownSeries so activity jobs stay clean.
 	const chrono = (arr) => arr.slice().sort((a, b) => (a.period_from < b.period_from ? -1 : 1));
-	const retPts = $derived(chrono(per(ser['return-series'] ?? [], w)));
+	const retPts = $derived(chrono(per(flat(ser['return-series'] ?? []), w)));
 	const retLast = $derived(retPts.at(-1));
-	const groPts = $derived(chrono(per(ser['growth-series'] ?? [], w)));
+	const groPts = $derived(chrono(per(flat(ser['growth-series'] ?? []), w)));
 	const groLast = $derived(groPts.at(-1));
 	// Merged canvas rows: growth grid carries the closing NAV literal so one
 	// chart plots both bands; unquoted injection keeps num() parsing it.
@@ -278,15 +306,15 @@
 	// (wfRows idiom); no pair prints n/a, never a patched number.
 	const allocHead = $derived.by(() => {
 		if (!allocLast) return 'n/a';
-		const nv = per(ser['nav-series'] ?? [], w).find((p) => p.period_from === allocLast.period_from);
+		const nv = per(flat(ser['nav-series'] ?? []), w).find((p) => p.period_from === allocLast.period_from);
 		const raw = nv && lit(nv.rec, 'closing_nav');
 		return raw == null ? 'n/a' : '$' + litFmt(raw);
 	});
 	// Waterfall pairs the newest windowed attribution record with the NAV
 	// record of the same period for honest opening/closing anchors.
 	const wfRows = $derived.by(() => {
-		const a = last(per(ser.attribution ?? [], w));
-		const nv = a && per(ser['nav-series'] ?? [], w).find((p) => p.period_from === a.period_from);
+		const a = last(per(flat(ser.attribution ?? []), w));
+		const nv = a && per(flat(ser['nav-series'] ?? []), w).find((p) => p.period_from === a.period_from);
 		if (!nv) return [];
 		const open = num(nv.rec, 'opening_nav'),
 			close = num(nv.rec, 'closing_nav');
@@ -363,16 +391,21 @@
 	{@const attrs = recs('attribution')}
 	{@const attr = mergeAttr(attrs)}
 	<!-- the lead spans the whole window: chain head's opening, tail's closing -->
-	{@const open = windowOpen(t('nav-series')?.records ?? [], rs) ?? nav?.opening_nav}
+	{@const lo = leadOpen(t('nav-series')?.records ?? [], rs)
+		?? (nav?.opening_nav != null ? { open: nav.opening_nav, headFlow: 0 } : null)}
+	{@const open = lo?.open}
 	{@const close = nav?.closing_nav}
-	{@const delta = open && close != null ? close - open : null}
-	{@const deltaPct = delta != null && open ? delta / open : null}
 	{@const leadSpan = rs.length > 1 ? rs[0].period_from + ' → ' + rs[rs.length - 1].period_to : null}
-	<!-- deposits & withdrawals: net flows summed over the window's nav records -->
-	{@const flows = rs.reduce((s, r) => {
-		const f = r.flows_net ?? r.components?.['Deposits & Withdrawals'];
-		return f == null ? s : (s ?? 0) + f;
-	}, null)}
+	<!-- deposits & withdrawals: net flows over the window's nav records -->
+	{@const flows = windowFlows(rs)}
+	<!-- Change = P&L identity: NAV change net of net flows. A close-based
+	     opening already contains the head record's own flow. -->
+	{@const pnl = open != null && close != null ? close - open - ((flows ?? 0) - lo.headFlow) : null}
+	<!-- Change % is the TWR chain, and only when it covers the pick. -->
+	{@const chain = t('twr')?.chain}
+	{@const pctOk = chain?.cumulative_return != null && rs.length > 0
+		&& chain.from != null && chain.from <= rs[0].period_from
+		&& chain.to != null && chain.to >= rs[rs.length - 1].period_to}
 	<div class="grid g2">
 		<Panel title="Net assets" lead notes={notes('nav-series')}>
 			<div class="big">{close != null ? '$' + money(close) : 'n/a'}</div>
@@ -397,22 +430,33 @@
 					</div>
 				</div>
 			{/if}
-			{#if delta != null}
+			{#if pnl != null}
 				<div class="grid">
 					<div>
 						<span class="sub">Change</span>
 						<div class="big">
-							<span class="sg {delta < 0 ? 'bad' : 'ok'}">{delta < 0 ? '▼' : '▲'}</span>
-							{delta < 0 ? '−' : '+'}${money(Math.abs(delta))}
+							<span class="sg {pnl < 0 ? 'bad' : 'ok'}">{pnl < 0 ? '▼' : '▲'}</span>
+							{pnl < 0 ? '−' : '+'}${money(Math.abs(pnl))}
 						</div>
 					</div>
-					{#if deltaPct != null}
+					{#if chain}
 						<div>
 							<span class="sub">Change %</span>
-							<div class="big">{(delta < 0 ? '−' : '+') + pct(Math.abs(deltaPct))}</div>
+							<div class="big">
+								{pctOk
+									? (chain.cumulative_return < 0 ? '−' : '+') + pct(Math.abs(chain.cumulative_return))
+									: 'n/a'}
+							</div>
 						</div>
 					{/if}
 				</div>
+				{#if chain && !pctOk}
+					<div class="sub" style="margin-top:8px">
+						{chain.cumulative_return == null
+							? `TWR chain incomplete over this import (${chain.periods ?? 0} periods)`
+							: `chain covers only ${chain.from} → ${chain.to}, not this window`}
+					</div>
+				{/if}
 			{/if}
 		</Panel>
 		<Panel title="P&L attribution" notes={notes('attribution')}>
@@ -720,13 +764,22 @@
 				/>
 			</Panel>
 		{/if}
-		{#if recs('twr').length}
+		{#if recs('twr').length || flat(ser.twr).length}
 		<Panel title="Chain" lead notes={notes('twr')}>
+			{#if chain?.cumulative_return != null}
 			<div class="grid g4">
 				{#each stats([['Cumulative', 'cumulative_return', chain?.cumulative_return], ['Annualized', 'return_annualized', chain?.return_annualized], ['Periods', 'periods', chain?.periods], ['Years', 'years', chain?.years]]) as [lab, k, v]}
 					<div><span class="sub">{lab}</span><div class="big">{cell(v, k)}</div></div>
 				{/each}
 			</div>
+			{:else}
+			<div class="big">TWR n/a</div>
+			<div class="sub">
+				{chain
+					? `Chain incomplete over this import (${chain.periods ?? 0} periods).`
+					: 'No TWR chain in this statement set.'}
+			</div>
+			{/if}
 			<div class="sub">
 				<Term tip="Time-weighted return: how $1 grows across the whole import, neutral to when money moved in or out.">Time-weighted return</Term>
 				— computed over the whole import, never per pick.

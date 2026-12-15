@@ -8,6 +8,7 @@
 	// printed figures stay verbatim.
 	import { lit, num } from '$lib/series.js';
 	import { money, pct, pctVal, kmoney } from '$lib/fmt.js';
+	import { mask } from '$lib/privacy.svelte.js';
 
 	let { nav = [], ret = [], twr = [], attr = [], hold = [] } = $props();
 
@@ -88,10 +89,17 @@
 
 	const days = $derived.by(() => {
 		const map = new Map();
+		const books = new Map(); // date -> attributed member rows (dim = account)
 		for (const p of nav) {
 			if (p.frequency !== 'daily') continue;
 			const raw = lit(p.rec, 'period_pnl');
 			const fr = lit(p.rec, 'Deposits & Withdrawals') ?? lit(p.rec, 'flows_net');
+			if (p.dim) {
+				const l = books.get(p.period_to) ?? [];
+				l.push({ acct: p.dim, pnl: raw, flow: fr });
+				books.set(p.period_to, l);
+				continue;
+			}
 			map.set(p.period_to, {
 				d: p.period_to,
 				pnl: raw == null ? null : { raw, n: parseFloat(raw) },
@@ -100,23 +108,45 @@
 				ret: null
 			});
 		}
+		// Attributed books replace the date's cell: Σ dollars only (derived,
+		// so kmoney), every book listed in the tooltip with its account.
+		// No %: member books share no NAV basis, and the NAV chain breaks
+		// across an attributed day.
+		for (const [dte, l] of books) {
+			const pnls = l.map((m) => m.pnl).filter((x) => x != null).map(parseFloat);
+			const fls = l.map((m) => m.flow).filter((x) => x != null && parseFloat(x) !== 0).map(parseFloat);
+			const fsum = fls.length ? fls.reduce((a, b) => a + b, 0) : null;
+			map.set(dte, {
+				d: dte,
+				pnl: pnls.length ? { n: pnls.reduce((a, b) => a + b, 0), sum: true } : null,
+				flow: fsum == null ? null : { n: fsum, raw: money(fsum, 2) },
+				nav: null,
+				ret: null,
+				books: l
+			});
+		}
 		for (const p of ret) {
-			if (p.frequency !== 'daily') continue;
+			if (p.frequency !== 'daily' || p.dim) continue;
 			const raw = lit(p.rec, 'return_pct');
 			if (raw == null) continue;
+			if (map.get(p.period_to)?.books) continue; // Σ$ day carries no %
 			const d = map.get(p.period_to) ?? { d: p.period_to, pnl: null, flow: null, nav: null };
 			d.ret = { raw, n: parseFloat(raw) }; // percent units
 			map.set(p.period_to, d);
 		}
-		// Dollar fallback where no P&L is printed: NAV change = close −
-		// previous close − that day's net flow (deposits positive). Reads
-		// "change", never P&L, per the surface law.
+		// Daily return fallback where no P&L is printed:
+		// close / (prev NAV + today's flow) - 1 — a daily-rolling rate, not a
+		// dollar change. A day whose base NAV is not positive is gated null:
+		// a chained rate off seeded negative NAV is not a return.
 		let prevClose = null;
 		for (const d of [...map.values()].sort((a, b) => (a.d < b.d ? -1 : 1))) {
-			if (d.nav == null) continue;
-			const close = parseFloat(d.nav);
-			if (prevClose != null) d.chg = close - prevClose - (d.flow?.n ?? 0);
-			prevClose = close;
+			if (d.books) { prevClose = null; continue; } // Σ$ day: chain gap
+			if (d.nav != null) {
+				const close = parseFloat(d.nav);
+				const base = prevClose == null ? null : prevClose + (d.flow?.n ?? 0);
+				if (base != null && base > 0) d.frate = { n: close / base - 1 };
+				prevClose = close;
+			}
 		}
 		return map;
 	});
@@ -125,14 +155,22 @@
 		const map = new Map();
 		const slot = (m) => {
 			let v = map.get(m);
-			if (!v) map.set(m, (v = { m, ret: null, pnl: null, attr: null, open: null, close: null, flows: null, src: null }));
+			if (!v)
+				map.set(
+					m,
+					(v = { m, ret: null, pnl: null, attr: null, open: null, close: null, flows: null, src: null, sumPnl: null, sumAttr: null, sumFlows: null })
+				);
 			return v;
 		};
 		for (const p of twr) {
-			if (p.frequency !== 'monthly') continue;
+			if (p.frequency !== 'monthly' || p.dim) continue; // member rates aren't the entity rate
 			const v = slot(p.period_from.slice(0, 7));
-			const r = lit(p.rec, 'twr_stated') ?? lit(p.rec, 'fallback');
-			if (r != null) v.ret = { raw: r, n: parseFloat(r) }; // fraction
+			const st = lit(p.rec, 'twr_stated');
+			// fallback (nav-chain rate) off a nonpositive opening NAV is
+			// seed noise, not a return — never printed.
+			const fb = num(p.rec, 'opening_nav') > 0 ? lit(p.rec, 'fallback') : null;
+			const rate = st ?? fb;
+			if (rate != null) v.ret = { raw: rate, n: parseFloat(rate) }; // fraction
 			v.open = num(p.rec, 'opening_nav');
 			v.close = num(p.rec, 'closing_nav');
 			v.src = lit(p.rec, 'source');
@@ -140,6 +178,13 @@
 		for (const p of nav) {
 			if (p.frequency === 'daily' || !p.period_from) continue;
 			const v = slot(p.period_from.slice(0, 7));
+			if (p.dim) {
+				const r = num(p.rec, 'period_pnl');
+				if (r != null) v.sumPnl = (v.sumPnl ?? 0) + r;
+				const f = num(p.rec, 'flows_net') ?? num(p.rec, 'Deposits & Withdrawals');
+				if (f != null && f !== 0) v.sumFlows = (v.sumFlows ?? 0) + f;
+				continue;
+			}
 			const r = lit(p.rec, 'period_pnl');
 			if (r != null) v.pnl = { raw: r, n: parseFloat(r) };
 			const f = lit(p.rec, 'Deposits & Withdrawals') ?? lit(p.rec, 'flows_net');
@@ -149,7 +194,16 @@
 			if (p.frequency !== 'monthly') continue;
 			const v = slot(p.period_from.slice(0, 7));
 			const parts = ['income', 'fees', 'tax', 'fx', 'mtm'].map((k) => num(p.rec, k));
-			if (parts.some((x) => x != null)) v.attr = parts.reduce((s, x) => s + (x ?? 0), 0);
+			if (!parts.some((x) => x != null)) continue;
+			const t = parts.reduce((s, x) => s + (x ?? 0), 0);
+			// An unstamped (entity-level) attribution wins outright;
+			// member attributions only ever sum among themselves.
+			if (p.dim) {
+				if (v.attr == null) v.sumAttr = (v.sumAttr ?? 0) + t;
+			} else {
+				v.attr = t;
+				v.sumAttr = null;
+			}
 		}
 		return map;
 	});
@@ -221,10 +275,19 @@
 		if (v == null || v === 0 || !s) return null;
 		return { w: Math.round(Math.max(8, Math.min(1, Math.abs(v) / s) * 100)), hc: v >= 0 ? 'var(--ok)' : 'var(--bad)' };
 	};
-	const dayHeatVal = (d) => (d ? (d.ret ? d.ret.n : d.pnl ? d.pnl.n : null) : null);
-	const monHeatVal = (v) => (v ? (v.ret ? v.ret.n * 100 : v.attr != null ? v.attr : v.pnl ? v.pnl.n : null) : null);
-	// Dollar P&L for a month: printed period P&L, else the attribution sum.
-	const dlrOf = (v) => (v?.pnl ? v.pnl.n : v?.attr ?? null);
+	const dayHeatVal = (d) => (d ? (d.ret ? d.ret.n : d.pnl ? d.pnl.n : d.frate ? d.frate.n * 100 : null) : null);
+	const monHeatVal = (v) =>
+		v ? (v.ret ? v.ret.n * 100 : v.attr ?? v.sumAttr ?? (v.pnl ? v.pnl.n : v.sumPnl)) ?? null : null;
+	// Month dollars: printed period P&L (or Σ of members' printed P&L),
+	// else the attribution sum (entity's, or Σ of members').
+	const dlrOf = (v) => (v?.pnl ? v.pnl.n : v?.sumPnl ?? v?.attr ?? v?.sumAttr ?? null);
+	// Last resort when no monthly record covers the month: Σ of the
+	// daily cells (derived, kmoney).
+	const daySum = (m) => {
+		let a = null;
+		for (const d of days.values()) if (d.d.slice(0, 7) === m && d.pnl) a = (a ?? 0) + d.pnl.n;
+		return a;
+	};
 
 	const mrows = $derived.by(() => {
 		if (mode !== 'm' || !cur) return null;
@@ -263,7 +326,7 @@
 			rows,
 			tight: wkData.map((has) => (has ? '1fr' : '0.55fr')),
 			hasDollar: got.some((d) => d.pnl),
-			hasRet: got.some((d) => d.ret),
+			hasRet: got.some((d) => d.ret || d.frate),
 			ret: months.get(m)?.ret ?? null,
 		chg: (() => { const v = months.get(m); return v?.open != null && v?.close != null ? v.close - v.open : null; })(),
 			sum: got.reduce((a, d) => (d.pnl ? (a ?? 0) + d.pnl.n : a), null),
@@ -288,8 +351,9 @@
 					: null);
 			}
 			const chg = v?.open != null && v?.close != null ? v.close - v.open : null;
-			const d = dlrOf(v) ?? chg; // one-line tile: dollar first, then return
-			return { s, m, v, bars, live: !!v || got.length > 0, dlr: dlrOf(v), chg,
+			const ds = dlrOf(v) == null && chg == null ? daySum(m) : null;
+			const d = dlrOf(v) ?? chg ?? ds; // one-line tile: dollar first, then return
+			return { s, m, v, bars, live: !!v || got.length > 0, dlr: dlrOf(v) ?? chg ?? ds, ds, chg,
 				dS: d != null ? sgn(d, kmoney) : null, pS: v?.ret ? sgn(v.ret.n, pct) : null };
 		});
 		const s = scale(list.map((x) => monHeatVal(x.v)));
@@ -311,7 +375,7 @@
 			const withOpen = ms.find((v) => v?.open != null);
 			const withClose = [...ms].reverse().find((v) => v?.close != null);
 			return { y, ms, heat: ms.map((v) => heat(monHeatVal(v), s)),
-				dlrs: ms.map((v) => dlrOf(v) ?? (v?.open != null && v?.close != null ? v.close - v.open : null)),
+				dlrs: ms.map((v) => dlrOf(v) ?? (v?.open != null && v?.close != null ? v.close - v.open : null) ?? (v ? null : daySum(y + '-' + pad(mi + 1)))),
 				chg: withOpen && withClose ? withClose.close - withOpen.open : null };
 		});
 	});
@@ -335,20 +399,26 @@
 	const dayTip = (d) => {
 		if (!d) return '';
 		const p = [d.d];
-		if (d.pnl) p.push('P&L ' + d.pnl.raw);
-		else if (d.chg != null) p.push('change ' + money(d.chg) + ' (NAV chain)');
+		if (d.books) p.push('Σ across ' + d.books.length + ' books' + (d.pnl ? ' · ' + money(d.pnl.n, 2) : ' · no printed P&L'));
+		else if (d.pnl) p.push('P&L ' + d.pnl.raw);
+		else if (d.frate && !d.ret) p.push('return ' + pct(d.frate.n) + ' (NAV chain)');
 		if (d.ret) p.push('return ' + d.ret.raw + '%');
 		if (d.flow) p.push('flow ' + d.flow.raw);
 		if (d.nav) p.push('NAV close ' + d.nav);
+		for (const m of d.books ?? []) p.push(mask(m.acct) + ' ' + (m.pnl ?? '—'));
 		return p.join(' · ');
 	};
 	const monTip = (x) => {
 		const p = [LONG[SHORT.indexOf(x.s)] + ' ' + x.m.slice(0, 4)];
 		if (x.v?.ret) p.push('return ' + pct(x.v.ret.n) + (x.v.src ? ' (' + x.v.src + ')' : ''));
 		if (x.v?.attr != null) p.push('P&L (attribution) ' + money(x.v.attr));
+		else if (x.v?.sumAttr != null) p.push('P&L (attribution Σ books) ' + money(x.v.sumAttr));
 		if (x.v?.pnl) p.push('printed P&L ' + x.v.pnl.raw);
+		else if (x.v?.sumPnl != null) p.push('Σ members P&L ' + money(x.v.sumPnl));
 		if (x.chg != null) p.push('NAV change ' + money(x.chg));
-		if (x.v?.flows) p.push('flows ' + money(x.v.flows));
+		else if (x.v == null && x.ds != null) p.push('Σ daily ' + money(x.ds));
+		const fl = x.v?.flows ?? x.v?.sumFlows;
+		if (fl) p.push('flows ' + money(fl));
 		return p.join(' · ');
 	};
 	// Legend swatches map 1:1 to cell tints (same base, same caps).
@@ -429,8 +499,8 @@
 								{/if}
 							</span>
 							{#if c.d}
-								{@const dl = c.d.pnl ? sgn(c.d.pnl.n, (x) => money(x, 2)) : c.d.chg != null ? sgn(c.d.chg, kmoney) : null}
-								{@const pc = c.d.ret ? sgn(c.d.ret.n, pctVal) : null}
+								{@const dl = c.d.pnl ? sgn(c.d.pnl.n, c.d.pnl.sum ? kmoney : (x) => money(x, 2)) : null}
+								{@const pc = c.d.ret ? sgn(c.d.ret.n, pctVal) : c.d.frate ? sgn(c.d.frate.n * 100, pctVal) : null}
 								{#if dl || pc}<span class="v"
 									>{#if dl}<i class="{dl.c}">{dl.g}</i>{dl.t}{/if}
 									{#if pc}<span class="sub" class:lead={!dl}><i class="{pc.c}">{pc.g}</i>{pc.t}</span>{/if}</span>{/if}
@@ -494,8 +564,8 @@
 					<span class="v">{#if x.dS}<i class="{x.dS.c}">{x.dS.g}</i>{x.dS.t}{/if}
 						{#if x.pS}<span class="sub" class:lead={!x.dS}><i class="{x.pS.c}">{x.pS.g}</i>{x.pS.t}</span>{/if}</span>
 				{/if}
-				{#if !x.dS && !x.pS && x.v?.flows}
-					{@const v = sgn(x.v.flows, kmoney)}
+				{#if !x.dS && !x.pS && (x.v?.flows ?? x.v?.sumFlows)}
+					{@const v = sgn(x.v.flows ?? x.v.sumFlows, kmoney)}
 					<span class="v2">flows <i class="{v.c}">{v.g}</i>{v.t}</span>
 				{/if}
 				<span class="strip" aria-hidden="true">
@@ -534,7 +604,7 @@
 								class="ycell{ r.heat[mi] ? ' hot' : ''}"
 								style={heatStyle(r.heat[mi])}
 								onclick={() => drillM(r.y + '-' + pad(mi + 1))}
-								title={v ? `${r.y}-${pad(mi + 1)} · ${v.ret ? 'return ' + pct(v.ret.n) : 'no return'}${v.attr != null ? ' · P&L ' + money(v.attr) : ''}` : ''}
+								title={v ? `${r.y}-${pad(mi + 1)} · ${v.ret ? 'return ' + pct(v.ret.n) : 'no return'}${(v.attr ?? v.sumAttr) != null ? ' · P&L ' + money(v.attr ?? v.sumAttr) : ''}` : ''}
 								aria-label={`${SHORT[mi]} ${r.y}${v?.ret ? ': ' + pct(v.ret.n) : ': no return'}`}
 							>
 								{#if v?.ret}
@@ -564,6 +634,9 @@
 			<span class="lgb">Gain</span>
 		</span>
 	</p>
+{/if}
+{#if days.size}
+	<p class="sub">Daily TWR series unavailable pending statementkit; days with no printed return chain from the prior-day NAV.</p>
 {/if}
 </div>
 
