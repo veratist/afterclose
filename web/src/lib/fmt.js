@@ -14,6 +14,17 @@ export function money(v, dp = 2) {
 	return s.replace(/^-0\.?0*$/, s.slice(1));
 }
 
+// Abbreviated dollars for tight cells: K/M/B; one decimal below 10 of the
+// unit, integer beyond; bare dollars under 1K. Ghost minus dropped.
+export function kmoney(v) {
+	if (v == null || v === '') return 'n/a';
+	const n = Number(v), a = Math.abs(n);
+	const [sc, u] = a >= 1e9 ? [1e9, 'B'] : a >= 1e6 ? [1e6, 'M'] : a >= 1e3 ? [1e3, 'K'] : [0, ''];
+	if (!sc) return money(n, 0);
+	const s = (n / sc).toFixed(Math.abs(n / sc) < 10 ? 1 : 0).replace(/\.0$/, '') + u;
+	return s.replace(/^-0(?![1-9])/, s.slice(1));
+}
+
 // Percent from a stored FRACTION (0.0425 -> 4.25%).
 export function pct(v) {
 	if (v == null) return 'n/a';

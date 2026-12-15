@@ -7,7 +7,7 @@
 	// garbage TWR (nav-chain on a ~0 base) cannot flatten the view; the
 	// printed figures stay verbatim.
 	import { lit, num } from '$lib/series.js';
-	import { money, pct, pctVal } from '$lib/fmt.js';
+	import { money, pct, pctVal, kmoney } from '$lib/fmt.js';
 
 	let { nav = [], ret = [], twr = [], attr = [], hold = [] } = $props();
 
@@ -23,6 +23,9 @@
 		return () => mo.disconnect();
 	});
 	const CAPS = $derived(dark ? { ok: 28, bad: 38 } : { ok: 40, bad: 50 });
+	// Light heat rides bright vivid siblings of the text inks: mixing the
+	// dark inks deeper only muddies; these raise chroma and lightness together.
+	const HEAT = $derived(dark ? { ok: 'var(--ok)', bad: 'var(--bad)' } : { ok: '#0A9E76', bad: '#E5443C' });
 
 	const LONG = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 	const SHORT = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -34,8 +37,14 @@
 	const dim = (m) => new Date(Date.UTC(+m.slice(0, 4), +m.slice(5, 7), 0)).getUTCDate();
 	const pad = (n) => String(n).padStart(2, '0');
 	// Sign glyph carries state colour on neutral surfaces; on heat surfaces
-	// the tint and bar carry it, so the glyph stays ink there.
-	const sgn = (n, f) => (n === 0 ? { c: '', g: '', t: f(0) } : { c: n < 0 ? 'bad' : 'ok', g: n < 0 ? '−' : '+', t: f(Math.abs(n)) });
+	// the tint and bar carry it, so the glyph stays ink there. A value that
+	// ROUNDS to zero prints neutral — no ghost minus on −0.00.
+	const sgn = (n, f) => {
+		if (n === 0) return { c: '', g: '', t: f(0) };
+		const t = f(Math.abs(n));
+		if (/^0(\.0+)?(%|K|M|B)?$/.test(t)) return { c: '', g: '', t };
+		return { c: n < 0 ? 'bad' : 'ok', g: n < 0 ? '−' : '+', t };
+	};
 
 	// Robust heat scale: p75 of magnitudes; outliers clamp at 1.4x.
 	const scale = (arr) => {
@@ -45,6 +54,26 @@
 
 	let mode = $state('m'); // 'm' month · 'y' year · 'g' all years
 	let cur = $state('');   // 'YYYY-MM' in m, 'YYYY' in y
+
+	// Selection is a raised tile riding in the well: measured over the
+	// active button, gliding between slots. Re-measured on mode, resize,
+	// and the webfont swap.
+	let seg = $state(null);
+	let thumb = $state({ l: 0, w: 0, go: false });
+	function meas() {
+		if (!seg) return;
+		const on = seg.querySelector('.ctl.on');
+		if (!on) return;
+		const a = on.getBoundingClientRect(), b = seg.getBoundingClientRect();
+		thumb = { l: a.left - b.left, w: a.width, go: true };
+	}
+	$effect(() => {
+		mode;
+		meas();
+		if (document.fonts) document.fonts.ready.then(() => meas());
+		window.addEventListener('resize', meas);
+		return () => window.removeEventListener('resize', meas);
+	});
 	try {
 		const saved = localStorage.getItem('tapehouse.cal');
 		if (saved === 'y' || saved === 'g') mode = saved;
@@ -77,6 +106,16 @@
 			const d = map.get(p.period_to) ?? { d: p.period_to, pnl: null, flow: null, nav: null };
 			d.ret = { raw, n: parseFloat(raw) }; // percent units
 			map.set(p.period_to, d);
+		}
+		// Dollar fallback where no P&L is printed: NAV change = close −
+		// previous close − that day's net flow (deposits positive). Reads
+		// "change", never P&L, per the surface law.
+		let prevClose = null;
+		for (const d of [...map.values()].sort((a, b) => (a.d < b.d ? -1 : 1))) {
+			if (d.nav == null) continue;
+			const close = parseFloat(d.nav);
+			if (prevClose != null) d.chg = close - prevClose - (d.flow?.n ?? 0);
+			prevClose = close;
 		}
 		return map;
 	});
@@ -153,13 +192,12 @@
 	});
 
 	// --- heat: one scale per view; tint per side capped, no ink flips ---
-
 	const heat = (v, s) => {
 		if (v == null || !s) return null;
 		if (v === 0) return { h: 0, hc: 'var(--text-3)' }; // a flat session stays neutral
 		const t = Math.min(1.4, Math.abs(v) / s);
 		const cap = v >= 0 ? CAPS.ok : CAPS.bad;
-		return { h: Math.round(Math.max(4, Math.pow(t, 0.6) * cap)), hc: v >= 0 ? 'var(--ok)' : 'var(--bad)' };
+		return { h: Math.round(Math.max(4, Math.pow(t, 0.6) * cap)), hc: v >= 0 ? HEAT.ok : HEAT.bad };
 	};
 	const heatStyle = (c) => (c ? `--h:${c.h};--hc:${c.hc}` : '');
 	const barStyle = (v, s) => {
@@ -168,6 +206,8 @@
 	};
 	const dayHeatVal = (d) => (d ? (d.ret ? d.ret.n : d.pnl ? d.pnl.n : null) : null);
 	const monHeatVal = (v) => (v ? (v.ret ? v.ret.n * 100 : v.attr != null ? v.attr : v.pnl ? v.pnl.n : null) : null);
+	// Dollar P&L for a month: printed period P&L, else the attribution sum.
+	const dlrOf = (v) => (v?.pnl ? v.pnl.n : v?.attr ?? null);
 
 	const mrows = $derived.by(() => {
 		if (mode !== 'm' || !cur) return null;
@@ -207,6 +247,8 @@
 			tight: wkData.map((has) => (has ? '1fr' : '0.55fr')),
 			hasDollar: got.some((d) => d.pnl),
 			hasRet: got.some((d) => d.ret),
+			ret: months.get(m)?.ret ?? null,
+		chg: (() => { const v = months.get(m); return v?.open != null && v?.close != null ? v.close - v.open : null; })(),
 			sum: got.reduce((a, d) => (d.pnl ? (a ?? 0) + d.pnl.n : a), null),
 			printed: got.filter((d) => d.pnl).length,
 			flows: got.reduce((a, d) => (d.flow ? (a ?? 0) + d.flow.n : a), null)
@@ -228,8 +270,10 @@
 					? { a: Math.round((0.35 + 0.65 * Math.min(1, Math.abs(hv) / bs)) * 100), hc: hv >= 0 ? 'var(--ok)' : 'var(--bad)' }
 					: null);
 			}
-			return { s, m, v, bars, live: !!v || got.length > 0,
-				chg: v?.open != null && v?.close != null ? v.close - v.open : null };
+			const chg = v?.open != null && v?.close != null ? v.close - v.open : null;
+			const d = dlrOf(v) ?? chg; // one-line tile: dollar first, then return
+			return { s, m, v, bars, live: !!v || got.length > 0, dlr: dlrOf(v), chg,
+				dS: d != null ? sgn(d, kmoney) : null, pS: v?.ret ? sgn(v.ret.n, pct) : null };
 		});
 		const s = scale(list.map((x) => monHeatVal(x.v)));
 		const withOpen = list.find((x) => x.v?.open != null);
@@ -250,6 +294,7 @@
 			const withOpen = ms.find((v) => v?.open != null);
 			const withClose = [...ms].reverse().find((v) => v?.close != null);
 			return { y, ms, heat: ms.map((v) => heat(monHeatVal(v), s)),
+				dlrs: ms.map((v) => dlrOf(v) ?? (v?.open != null && v?.close != null ? v.close - v.open : null)),
 				chg: withOpen && withClose ? withClose.close - withOpen.open : null };
 		});
 	});
@@ -274,6 +319,7 @@
 		if (!d) return '';
 		const p = [d.d];
 		if (d.pnl) p.push('P&L ' + d.pnl.raw);
+		else if (d.chg != null) p.push('change ' + money(d.chg) + ' (NAV chain)');
 		if (d.ret) p.push('return ' + d.ret.raw + '%');
 		if (d.flow) p.push('flow ' + d.flow.raw);
 		if (d.nav) p.push('NAV close ' + d.nav);
@@ -293,7 +339,7 @@
 	const legH = $derived.by(() => {
 		const c = CAPS;
 		return [c.bad, c.bad * 0.6, c.bad * 0.3, c.ok * 0.3, c.ok * 0.6, c.ok].map((h, i) => ({
-			h, hc: i < 3 ? 'var(--bad)' : 'var(--ok)'
+			h, hc: i < 3 ? HEAT.bad : HEAT.ok
 		}));
 	});
 </script>
@@ -311,7 +357,8 @@
 		</button>
 	{/if}
 	<span class="grow"></span>
-	<span class="seg" role="group" aria-label="Calendar span">
+	<span class="seg" role="group" aria-label="Calendar span" bind:this={seg}>
+		<span class="thumb{thumb.go ? ' go' : ''}" aria-hidden="true" style="left:{thumb.l}px;width:{thumb.w}px"></span>
 		<button class="ctl{mode === 'm' ? ' on' : ''}" aria-pressed={mode === 'm'} onclick={() => drillM(bounds.max || cur)}>Month</button>
 		<button class="ctl{mode === 'y' ? ' on' : ''}" aria-pressed={mode === 'y'} onclick={() => drillY(cur.slice(0, 4))}>Year</button>
 		<button class="ctl{mode === 'g' ? ' on' : ''}" aria-pressed={mode === 'g'} onclick={() => setMode('g')}>Years</button>
@@ -347,12 +394,12 @@
 									</span>
 								{/if}
 							</span>
-							{#if c.d?.pnl}
-								{@const v = sgn(c.d.pnl.n, (x) => money(x, 2))}
-								<span class="v"><i class="{v.c}">{v.g}</i>{v.t}</span>
-							{:else if c.d?.ret}
-								{@const v = sgn(c.d.ret.n, pctVal)}
-								<span class="v"><i class="{v.c}">{v.g}</i>{v.t}</span>
+							{#if c.d}
+								{@const dl = c.d.pnl ? sgn(c.d.pnl.n, (x) => money(x, 2)) : c.d.chg != null ? sgn(c.d.chg, kmoney) : null}
+								{@const pc = c.d.ret ? sgn(c.d.ret.n, pctVal) : null}
+								{#if dl || pc}<span class="v"
+									>{#if dl}<i class="{dl.c}">{dl.g}</i>{dl.t}{/if}
+									{#if pc}<span class="sub" class:lead={!dl}><i class="{pc.c}">{pc.g}</i>{pc.t}</span>{/if}</span>{/if}
 							{/if}
 							{#if c.bar}<i class="bar" style="width:{c.bar.w}%;background-color:{c.bar.hc}"></i>{/if}
 						</div>
@@ -371,22 +418,28 @@
 			{#each legH as l}<i style="--h:{l.h};--hc:{l.hc}"></i>{/each}
 			<span class="lgb">Gain</span>
 		</span>
-		{#if !mrows.hasDollar && !mrows.hasRet}<span>No daily records cover {label}.</span>
-		{:else}
-			<span>
-				{#if mrows.hasDollar && mrows.hasRet}Cells print the dollar P&L from the statements; heat follows the analysis return.
-				{:else if mrows.hasDollar}Cells and heat print the dollar P&L from the statements.
-				{:else}Cells and heat read the daily analysis return — these statements print no dollar day P&amp;L.{/if}
-				The bar scales with the day.
-				{#if marks.size}± marks positions opened and closed between holdings snapshots.{/if}
-			</span>
-		{/if}
+		{#if !mrows.hasDollar && !mrows.hasRet}<span>No daily records cover {label}.</span>{/if}
 		{#if mrows.sum != null}
 			{@const v = sgn(mrows.sum, (x) => money(x, 2))}
-			<span class="tot">Month <i class="{v.c}">{v.g}</i>{v.t}</span> · {mrows.printed} sessions printed
-		{:else if mrows.flows != null}
-			{@const v = sgn(mrows.flows, (x) => money(x, 2))}
-			<span class="tot">Month flows <i class="{v.c}">{v.g}</i>{v.t}</span>
+			<span class="tot">Month <i class="{v.c}">{v.g}</i>{v.t}</span>
+			{#if mrows.ret}
+				{@const r = sgn(mrows.ret.n, pct)}
+				<span class="tot">· Return <i class="{r.c}">{r.g}</i>{r.t}</span>
+			{/if}
+			· {mrows.printed} sessions printed
+		{:else}
+			{#if mrows.chg != null}
+				{@const c = sgn(mrows.chg, kmoney)}
+				<span class="tot">Month change <i class="{c.c}">{c.g}</i>{c.t}</span>
+			{/if}
+			{#if mrows.ret}
+				{@const r = sgn(mrows.ret.n, pct)}
+				<span class="tot">{#if mrows.chg != null}{' · '}{/if}{#if mrows.chg == null}Month {/if}Return <i class="{r.c}">{r.g}</i>{r.t}</span>
+			{/if}
+			{#if mrows.flows != null}
+				{@const v = sgn(mrows.flows, (x) => money(x, 2))}
+				<span class="tot">{#if mrows.chg != null || mrows.ret}{' · '}{/if}flows <i class="{v.c}">{v.g}</i>{v.t}</span>
+			{/if}
 		{/if}
 	</p>
 {:else if mode === 'y' && ymonths}
@@ -403,18 +456,12 @@
 				aria-label={`${x.s} ${cur}${x.v?.ret ? ': return ' + pct(x.v.ret.n) : ''}${x.chg != null ? ', change ' + money(x.chg) : ''}`}
 			>
 				<span class="mn">{x.s}</span>
-				{#if x.v?.ret}
-					{@const v = sgn(x.v.ret.n, pct)}
-					<span class="v"><i class="{v.c}">{v.g}</i>{v.t}</span>
-				{:else if x.chg != null}
-					{@const v = sgn(x.chg, (z) => money(z, 0))}
-					<span class="v"><i class="{v.c}">{v.g}</i>{v.t}</span>
+				{#if x.dS || x.pS}
+					<span class="v">{#if x.dS}<i class="{x.dS.c}">{x.dS.g}</i>{x.dS.t}{/if}
+						{#if x.pS}<span class="sub" class:lead={!x.dS}><i class="{x.pS.c}">{x.pS.g}</i>{x.pS.t}</span>{/if}</span>
 				{/if}
-				{#if x.chg != null && x.v?.ret}
-					{@const v = sgn(x.chg, (z) => money(z, 0))}
-					<span class="v2"><i class="{v.c}">{v.g}</i>{v.t}</span>
-				{:else if x.v?.flows}
-					{@const v = sgn(x.v.flows, (z) => money(z, 0))}
+				{#if !x.dS && !x.pS && x.v?.flows}
+					{@const v = sgn(x.v.flows, kmoney)}
 					<span class="v2">flows <i class="{v.c}">{v.g}</i>{v.t}</span>
 				{/if}
 				<span class="strip" aria-hidden="true">
@@ -431,7 +478,6 @@
 			{#each legH as l}<i style="--h:{l.h};--hc:{l.hc}"></i>{/each}
 			<span class="lgb">Gain</span>
 		</span>
-		<span>Cells show the monthly return; the small figure is NAV change (closing − opening). The strip runs one bar per day.</span>
 		{#if ymonths.chain != null}
 			{@const v = sgn(ymonths.chain, (x) => money(x, 2))}
 			<span class="tot">{cur} change <i class="{v.c}">{v.g}</i>{v.t}</span>
@@ -461,6 +507,10 @@
 									{@const val = sgn(v.ret.n, pct)}
 									<span class="v"><i class="{val.c}">{val.g}</i>{val.t}</span>
 								{:else}<span class="v dim-na">—</span>{/if}
+								{#if r.dlrs[mi] != null}
+									{@const d = sgn(r.dlrs[mi], kmoney)}
+									<span class="v2"><i class="{d.c}">{d.g}</i>{d.t}</span>
+								{/if}
 							</button>
 						{:else}
 							<div class="ycell gap" title={`${r.y}-${pad(mi + 1)} not covered`}></div>
@@ -479,7 +529,6 @@
 			{#each legH as l}<i style="--h:{l.h};--hc:{l.hc}"></i>{/each}
 			<span class="lgb">Gain</span>
 		</span>
-		<span>Heat uses one scale across all years. Cells show the monthly return; the last column each year's NAV change.</span>
 	</p>
 {/if}
 </div>
@@ -489,25 +538,45 @@
 	.clab { font-family:var(--flab); font-size:1.06rem; font-weight:600; letter-spacing:-.01em; }
 	.grow { flex:1 1 auto; }
 	.cbar .icobtn:disabled { opacity:.45; pointer-events:none; }
-	/* One raised well, three segments — a real segmented control. */
-	.seg { display:inline-flex; gap:2px; padding:3px; border-radius:8px;
+	/* One carved well holding a raised selection tile — the tile rides the
+	   --tile recipe like every control; elevation is the selection state.
+	   The well clips the tile's cast shadow (it must not spill over the
+	   lip), so focus rings here sit inside the button instead. */
+	.seg { position:relative; overflow:hidden; display:inline-flex; gap:2px; padding:3px; border-radius:8px;
 		background-color:var(--inset); box-shadow:inset 0 1px 3px var(--cast); }
-	.seg .ctl { height:30px; padding:0 12px; background-color:transparent; color:var(--text-2);
-		box-shadow:none; font-size:.84rem; }
+	.seg .ctl:focus-visible { outline-offset:-2px; }
+	.seg .thumb { position:absolute; top:3px; height:30px; border-radius:6px; visibility:hidden;
+		background-color:color-mix(in srgb, var(--hue) 16%, var(--raise));
+		box-shadow:var(--tile); pointer-events:none; }
+	.seg .thumb.go { visibility:visible; transition:left .18s ease-out, width .18s ease-out; }
+	@media (prefers-reduced-motion: reduce) { .seg .thumb.go { transition:none; } }
+	.seg .ctl { position:relative; height:30px; padding:0 12px; background-color:transparent;
+		color:var(--text-2); box-shadow:none; font-size:.84rem; }
 	.seg .ctl:hover { background-color:color-mix(in srgb, var(--text-1) 7%, transparent); color:var(--text-1); }
-	.seg .ctl.on { background-color:color-mix(in srgb, var(--hue) 16%, var(--panel)); color:var(--text-1); }
+	.seg .ctl.on { color:var(--text-1); }
+	.seg .ctl.on:hover { background-color:transparent; }
 	.seg .ctl:active { background-color:var(--cut); color:var(--text-1); }
+	.seg:has(.ctl.on:active) .thumb { box-shadow:none; transform:translateY(1px); }
 
 	.view { animation:calin .18s ease-out both; }
 	@keyframes calin { from { opacity:0; transform:translateY(3px); } }
 	@media (prefers-reduced-motion: reduce) { .view { animation:none; } }
 
 	/* sign glyph carries state colour; the number keeps text ink */
-	.cfoot i, .v i, .wk i, .ych i, .dcell i.bar { font-style:normal; }
+	.cfoot i, .v i, .v2 i, .wk i, .ych i, .dcell i.bar { font-style:normal; }
 	.v i.ok, .wk i.ok, .ych i.ok, .tot i.ok { color:var(--ok); }
 	.v i.bad, .wk i.bad, .ych i.bad, .tot i.bad { color:var(--bad); }
 	/* on heat surfaces the tint carries state; the glyph stays ink */
-	.dcell .v i, .mcell .v i, .mcell .v2 i, .ycell .v i { color:inherit; }
+	.dcell .v i, .mcell .v i, .mcell .v2 i, .ycell .v i, .ycell .v2 i { color:inherit; }
+	/* same-row pair: dollar leads at row size, percent rides along smaller */
+	.v .sub { margin-left:3px; font-size:.66rem; font-weight:550;
+		color:color-mix(in srgb, var(--text-1) 68%, transparent); }
+	.v .sub i { font-style:normal; color:inherit; }
+	.v .sub.lead { font-size:inherit; font-weight:inherit; color:inherit; }
+	.mcell .v .sub { margin-left:6px; font-size:.82rem; }
+	/* years-grid stacked dollar (cells too narrow for a row) */
+	.ycell .v2 { font-size:.66rem; font-weight:550; white-space:nowrap;
+		color:color-mix(in srgb, var(--text-1) 68%, transparent); }
 
 	/* month mode: heat cells carved out of the tile */
 	.cal { display:flex; flex-direction:column; gap:4px; }
@@ -532,7 +601,7 @@
 	.dcell .fl { margin-left:auto; }
 	.dcell .pm { margin-left:auto; display:inline-flex; gap:3px; }
 	.dcell .ok { color:var(--ok); } .dcell .bad { color:var(--bad); }
-	.dcell .v { font-size:.8rem; font-weight:550; white-space:nowrap; }
+	.dcell .v { font-size:.8rem; font-weight:550; white-space:nowrap; font-variant-numeric:tabular-nums; }
 	.dcell .bar { display:block; height:3px; border-radius:2px; margin-top:auto; min-width:8%; }
 	.wk { align-self:center; justify-self:end; text-align:right; min-width:6em; font-size:.85rem;
 		color:var(--text-1); border-left:1px solid var(--carve); padding-left:10px; }
@@ -549,7 +618,7 @@
 	.mcell.hot { background-color:color-mix(in srgb, var(--hc) calc(var(--h) * 1%), var(--panel)); }
 	.mcell .mn { grid-column:1; font-family:var(--flab); font-size:.95rem; font-weight:700;
 		letter-spacing:.02em; text-transform:uppercase; color:color-mix(in srgb, var(--text-1) 60%, transparent); }
-	.mcell .v { grid-column:2; justify-self:end; font-size:1.12rem; font-weight:600; letter-spacing:-.01em; }
+	.mcell .v { grid-column:2; justify-self:end; font-size:1.12rem; font-weight:600; letter-spacing:-.01em; white-space:nowrap; font-variant-numeric:tabular-nums; }
 	.mcell .v2 { grid-column:2; justify-self:end; font-size:.82rem;
 		color:color-mix(in srgb, var(--text-1) 80%, transparent); }
 	.mcell:disabled .mn { color:var(--text-3); }
@@ -568,10 +637,25 @@
 		font-weight:700; color:color-mix(in srgb, var(--text-1) 68%, transparent); letter-spacing:.02em;
 		padding:0; text-align:left; align-self:center; }
 	.ylab:hover { color:var(--text-1); }
-	.ycell { border:0; border-radius:5px; min-height:2.5rem; cursor:pointer; display:flex; align-items:center;
-		justify-content:center; background-color:var(--panel); box-shadow:inset 0 0 0 1px var(--carve);
-		font:inherit; color:var(--text-1); }
+	.ycell { border:0; border-radius:5px; min-height:2.5rem; cursor:pointer; display:flex; flex-direction:column;
+		align-items:center; justify-content:center; gap:1px; background-color:var(--panel);
+		box-shadow:inset 0 0 0 1px var(--carve); font:inherit; color:var(--text-1); }
 	.ycell.hot { background-color:color-mix(in srgb, var(--hc) calc(var(--h) * 1%), var(--panel)); }
+
+	/* Light edition heat: brighter, stronger tint. The semantic ok/bad are
+	   dark text inks — mixing more of them darkens the face. On heat surfaces
+	   only, swap them for vivid bright siblings; figures stay the standard
+	   inks, so contrast holds (worst 6.0 measured at the deepest tint). */
+	:global(html[data-theme='light']) .dcell.hot, :global(html[data-theme='light']) .mcell.hot,
+	:global(html[data-theme='light']) .ycell.hot, :global(html[data-theme='light']) .ramp i {
+		--ok:#31BFAE; --bad:#EF6A5B;
+		background-color:color-mix(in srgb, var(--hc) calc(var(--h) * 1.35%), var(--panel));
+	}
+	/* tiny state-coloured markers keep the readable dark inks over the vivid face */
+	:global(html[data-theme='light']) .dcell.hot .fl.ok, :global(html[data-theme='light']) .dcell.hot .pm .ok { color:#0F6B52; }
+	:global(html[data-theme='light']) .dcell.hot .fl.bad, :global(html[data-theme='light']) .dcell.hot .pm .bad { color:#B3261E; }
+	/* the smaller secondary figure rides full ink wherever there is heat */
+	:global(html[data-theme='light']) .hot .v .sub, :global(html[data-theme='light']) .hot .v2 { color:inherit; }
 	.ycell:hover, .ycell:focus-visible { box-shadow:inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 65%, transparent); }
 	.ycell.gap { box-shadow:none; background:none; cursor:default; }
 	.ycell .v { font-size:.8rem; font-weight:600; }
