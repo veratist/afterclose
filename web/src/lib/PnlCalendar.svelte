@@ -182,14 +182,21 @@
 	});
 
 	// Anchor on the newest covered period; re-anchor when the pick leaves
-	// coverage (account switch).
+	// coverage (account switch, or a dropdown jump past an edge).
 	$effect(() => {
 		const { min, max } = bounds;
 		if (!max) return;
-		if (!cur || cur < min || cur > (mode === 'y' ? max.slice(0, 4) + '\uffff' : max))
+		if (!cur || cur > (mode === 'y' ? max.slice(0, 4) + '\uffff' : max))
 			cur = mode === 'y' ? max.slice(0, 4) : max;
+		else if (cur < min) cur = mode === 'y' ? min.slice(0, 4) : min;
 		else cur = mode === 'y' ? cur.slice(0, 4) : cur.slice(0, 7);
 	});
+	const years = $derived([...new Set(bounds.list.map((m) => m.slice(0, 4)))].sort().reverse());
+	const monOpts = $derived.by(() =>
+		SHORT.map((s, i) => {
+			const m = cur.slice(0, 4) + '-' + pad(i + 1);
+			return { s, v: pad(i + 1), off: !!bounds.max && (m < bounds.min || m > bounds.max) };
+		}));
 
 	// --- heat: one scale per view; tint per side capped, no ink flips ---
 	const heat = (v, s) => {
@@ -350,7 +357,26 @@
 			<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
 		</button>
 	{/if}
-	<span class="clab">{#if mode === 'g'}All years · {label}{:else}{label}{/if}</span>
+	{#if mode === 'm'}
+		<span class="cpick">
+			<span class="pw"><select aria-label="Calendar month" value={cur.slice(5, 7)}
+				onchange={(e) => (cur = cur.slice(0, 5) + e.currentTarget.value)}>
+				{#each monOpts as o (o.v)}<option value={o.v} disabled={o.off}>{o.s}</option>{/each}
+			</select></span>
+			<span class="pw"><select aria-label="Calendar year" value={cur.slice(0, 4)}
+				onchange={(e) => (cur = e.currentTarget.value + '-' + cur.slice(5, 7))}>
+				{#each years as y (y)}<option value={y}>{y}</option>{/each}
+			</select></span>
+		</span>
+	{:else if mode === 'y'}
+		<span class="cpick">
+			<span class="pw"><select aria-label="Calendar year" value={cur} onchange={(e) => (cur = e.currentTarget.value)}>
+				{#each years as y (y)}<option value={y}>{y}</option>{/each}
+			</select></span>
+		</span>
+	{:else}
+		<span class="clab">All years · {label}</span>
+	{/if}
 	{#if mode !== 'g'}
 		<button class="icobtn" aria-label="Next {mode === 'm' ? 'month' : 'year'}" disabled={atEnd} onclick={() => step(1)}>
 			<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
@@ -536,6 +562,14 @@
 <style>
 	.cbar { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:0 0 14px; }
 	.clab { font-family:var(--flab); font-size:1.06rem; font-weight:600; letter-spacing:-.01em; }
+	/* month/year jump selects: raised-tile selects (app.css) at label weight,
+	   each drawing the same masked chevron the rail/account selects wear */
+	.cpick { display:inline-flex; gap:5px; align-items:center; }
+	.cpick .pw { position:relative; display:inline-flex; }
+	.cpick .pw::after { content:""; position:absolute; right:7px; top:50%; width:12px; height:12px;
+		transform:translateY(-50%); pointer-events:none; background-color:var(--text-2);
+		-webkit-mask:var(--chev) center/contain no-repeat; mask:var(--chev) center/contain no-repeat; }
+	.cpick select { font-family:var(--flab); font-size:.98rem; font-weight:650; }
 	.grow { flex:1 1 auto; }
 	.cbar .icobtn:disabled { opacity:.45; pointer-events:none; }
 	/* One carved well holding a raised selection tile — the tile rides the
