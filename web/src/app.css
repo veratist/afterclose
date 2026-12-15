@@ -43,6 +43,9 @@
   --cx-s1:#3FC7B8; --cx-s2:#A3B85B; --cx-s3:#7FA6D9;
   --cx-s4:#D9A15C; --cx-s5:#B79CC7; --cx-s6:#C7BFAE;
   --ok:#5ECFC2; --warn:#D9A15C; --bad:#F28B82;
+  /* Gain/loss indicators (marks, bars, chart columns) wear the vivid pair;
+     --ok/--bad stay status/error text ink. Hearth: vivid = the inks. */
+  --ok-vivid:var(--ok); --bad-vivid:var(--bad);
   --fill-ok:rgba(94,207,194,.14); --fill-warn:rgba(217,161,92,.14); --fill-bad:rgba(242,139,130,.14);
   --rule:rgba(255,255,255,.07);   /* catch-lip on a cut edge */
   --cast:rgba(0,0,0,.5);          /* what a raised tile falls on */
@@ -73,6 +76,10 @@ html[data-theme="light"]{
   --cx-s1:#0F766E; --cx-s2:#6C7A2C; --cx-s3:#3B5B8C;
   --cx-s4:#8A5A17; --cx-s5:#6E4F7E; --cx-s6:#6B675E;
   --ok:#0F6B52; --warn:#8A4A06; --bad:#B3261E;
+  /* The calendar's light-edition vivid siblings: the dark text inks read
+     muddy on small marks and fills, so every gain/loss indicator — ▲▼
+     marks, diverging bars, chart columns — wears this pair in Sand. */
+  --ok-vivid:#0A9E76; --bad-vivid:#E5443C;
   --fill-ok:rgba(15,107,82,.12); --fill-warn:rgba(138,74,6,.12); --fill-bad:rgba(179,38,30,.12);
   --rule:rgba(255,255,255,.95);
   --cast:rgba(66,54,34,.28);
@@ -398,24 +405,26 @@ html[data-theme="light"] .cflag{ background-color:color-mix(in srgb, var(--cls) 
 html[data-theme="light"] .cs b{ color:color-mix(in srgb, var(--cls) 85%, #1C1812); }
 .cs-mark{ width:9px; height:9px; border-radius:2px; background-color:var(--cls); }
 /* Diverging bar: centre rule marks zero; the fill grows right for
-   positive, left for negative; the exact number prints beside it, so the
+   positive, left for negative, in the gain/loss state pair — the
+   calendar's scheme; the exact number prints beside it, so the
    reading survives CSS off and screen readers. */
 .dv{ display:inline-block; width:90px; height:7px; background-color:var(--inset);
      border-radius:2px; position:relative; vertical-align:middle; margin-right:8px; }
 .dv::before{ content:""; position:absolute; left:50%; top:-1px; bottom:-1px; width:1px;
              background-color:var(--edge); }
 .dvfill{ position:absolute; top:0; bottom:0; border-radius:2px; min-width:2px; }
-.dvfill.pos{ left:50%; background-color:var(--accent); }
-.dvfill.neg{ right:50%; background-color:var(--bad); }
+.dvfill.pos{ left:50%; background-color:var(--ok-vivid); }
+.dvfill.neg{ right:50%; background-color:var(--bad-vivid); }
 /* Left-zero scale (a column that cannot go negative): no centre rule,
-   the fill grows from the track's left edge across the full width. */
+   the fill grows from the track's left edge across the full width.
+   A magnitude, not a state — the fill keeps the measure-bar accent. */
 .dv.one::before{ display:none; }
-.dv.one .dvfill.pos{ left:0; }
+.dv.one .dvfill.pos{ left:0; background-color:var(--accent); }
 td:has(.dv){ vertical-align:middle; }
 /* Signed values: only the mark carries state colour — the number keeps
-   text ink, so meaning is never color-only. */
+   text ink, so meaning is never color-only. Marks wear the vivid pair. */
 .sg{ font-size:.82em; }
-.sg.ok{ color:var(--ok); } .sg.bad{ color:var(--bad); }
+.sg.ok{ color:var(--ok-vivid); } .sg.bad{ color:var(--bad-vivid); }
 /* Dim states: a real zero or the previous figure of a prev-vs-current
    pair reads one step down; n/a reads further back. */
 .dim-zero, .dim-prev{ color:var(--text-2); }
@@ -462,8 +471,8 @@ svg text{ font-size:1rem; }
 .cx-axis{ stroke:var(--text-3); fill:none; stroke-width:1; }
 .cx-dot{ fill:var(--accent); stroke:var(--accent); }
 .cx-anchor{ fill:var(--text-3); stroke:var(--text-3); opacity:.75; }
-.cx-up{ fill:var(--ok); stroke:var(--ok); }
-.cx-down{ fill:var(--bad); stroke:var(--bad); }
+.cx-up{ fill:var(--ok-vivid); stroke:var(--ok-vivid); }
+.cx-down{ fill:var(--bad-vivid); stroke:var(--bad-vivid); }
 .cx-flow{ fill:var(--warn); stroke:var(--warn); }
 .cx-tx{ fill:var(--text-3); stroke:none; }
 .cx-s1{ fill:var(--cx-s1); } .cx-s2{ fill:var(--cx-s2); } .cx-s3{ fill:var(--cx-s3); }

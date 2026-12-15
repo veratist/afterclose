@@ -23,9 +23,10 @@
 		return () => mo.disconnect();
 	});
 	const CAPS = $derived(dark ? { ok: 28, bad: 38 } : { ok: 40, bad: 50 });
-	// Light heat rides bright vivid siblings of the text inks: mixing the
-	// dark inks deeper only muddies; these raise chroma and lightness together.
-	const HEAT = $derived(dark ? { ok: 'var(--ok)', bad: 'var(--bad)' } : { ok: '#0A9E76', bad: '#E5443C' });
+	// Light heat rides the vivid siblings of the text inks (app.css token
+	// pair, shared with every other signed fill); mixing the dark inks
+	// deeper only muddies.
+	const HEAT = $derived(dark ? { ok: 'var(--ok)', bad: 'var(--bad)' } : { ok: 'var(--ok-vivid)', bad: 'var(--bad-vivid)' });
 
 	const LONG = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 	const SHORT = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -605,8 +606,8 @@
 
 	/* sign glyph carries state colour; the number keeps text ink */
 	.cfoot i, .v i, .v2 i, .wk i, .ych i, .dcell i.bar { font-style:normal; }
-	.v i.ok, .wk i.ok, .ych i.ok, .tot i.ok { color:var(--ok); }
-	.v i.bad, .wk i.bad, .ych i.bad, .tot i.bad { color:var(--bad); }
+	.v i.ok, .wk i.ok, .ych i.ok, .tot i.ok { color:var(--ok-vivid); }
+	.v i.bad, .wk i.bad, .ych i.bad, .tot i.bad { color:var(--bad-vivid); }
 	/* on heat surfaces the tint carries state; the glyph stays ink */
 	.dcell .v i, .mcell .v i, .mcell .v2 i, .ycell .v i, .ycell .v2 i { color:inherit; }
 	/* same-row pair: dollar leads at row size, percent rides along smaller */
@@ -641,7 +642,7 @@
 	.dcell .fl, .dcell .pm { font-size:.66rem; line-height:1; font-weight:650; }
 	.dcell .fl { margin-left:auto; }
 	.dcell .pm { margin-left:auto; display:inline-flex; gap:3px; }
-	.dcell .ok { color:var(--ok); } .dcell .bad { color:var(--bad); }
+	.dcell .ok { color:var(--ok-vivid); } .dcell .bad { color:var(--bad-vivid); }
 	.dcell .v { font-size:.8rem; font-weight:550; white-space:nowrap; font-variant-numeric:tabular-nums; }
 	.dcell .bar { display:block; height:3px; border-radius:2px; margin-top:auto; min-width:8%; }
 	.wk { align-self:center; justify-self:end; text-align:right; min-width:6em; font-size:.85rem;

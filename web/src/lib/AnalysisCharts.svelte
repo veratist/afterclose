@@ -190,12 +190,13 @@
 	});
 
 	// Token reads must be real hexes: the canvas never resolves var().
+	// Signed bars/ticks are fills, so they read the vivid state pair.
 	function inks() {
 		const cs = getComputedStyle(document.documentElement);
 		const hex = (v) => cs.getPropertyValue(v).trim();
 		return {
 			panel: hex('--panel'), text: hex('--text-2'), edge: hex('--edge'),
-			accent: hex('--accent'), ok: hex('--ok'), bad: hex('--bad'),
+			accent: hex('--accent'), ok: hex('--ok-vivid'), bad: hex('--bad-vivid'),
 			ink1: hex('--text-1'), ink2: hex('--text-2'), ink3: hex('--text-3')
 		};
 	}

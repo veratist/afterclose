@@ -168,16 +168,22 @@ borrowed from the rail for the duration of a page.
 
 ### Primary
 - **Kiln Teal** (`{colors.accent}`): the only permanent cool color. Focus
-  outlines, the measure bar in table cells, the dashed outline of a
-  fetched figure, the rail-splitter hint. Sand edition rides its deep
-  twin, **Forge Teal**, for contrast on paper.
+  outlines, the left-zero allocation measure bar in table cells, the dashed
+  outline of a fetched figure, the rail-splitter hint. Sand edition rides
+  its deep twin, **Forge Teal**, for contrast on paper.
 
 ### State signals
 - **Ember** (`{colors.warn}`): watch states, note bullets, warnings.
 - **Coral** (`{colors.bad}`): errors and failed checks — never a default,
-  never a brand voice. Short bars share it.
+  never a brand voice. Loss marks and bars share it.
 - **Verdigris Light / deep twin** (`{colors.ok}`): passes and positive
-  state.
+  state. Gain marks and bars share it — one gain/loss scheme on every
+  indicator (the trading calendar sets it). Gain/loss indicators (▲▼ marks,
+  diverging bars, chart columns) wear the vivid siblings
+  `--ok-vivid`/`--bad-vivid` — Sand's brighter deep twins, Verdigris
+  `#0A9E76` / Coral `#E5443C`; Hearth, the inks. `--ok`/`--bad` stay
+  status/error text ink; the calendar's tiny markers on vivid heat faces
+  pin to the deep inks for contrast.
 
 ### Destination hues (the rainbow rail, via `[data-v]`)
 `{colors.hue-home}` · `{colors.hue-positions}` · `{colors.hue-perf}` ·
@@ -352,7 +358,7 @@ so an icon never adds a new ink to a line of text.
 
 ### Tables
 - **Character:** the ledger itself. Barlow uppercase headers over carved row seams (`--carve` — alpha, so the line rides any hue wash under the table); row hover paints the groove; totals stand under a 2px rule in the same carve.
-- **Measure bars:** allocation-style columns (weights, shares, exposures) draw a 7px accent bar normalized to the column max over a 2px well — no per-card opt-in. The track centres on 0 when the column can go negative (centre rule + diverging fill); otherwise the leftmost position is 0 and the centre rule is gone.
+- **Measure bars:** allocation-style columns (weights, shares, exposures) draw a 7px accent bar normalized to the column max over a 2px well — no per-card opt-in. The track centres on 0 when the column can go negative (centre rule + diverging fill wearing the state pair — Verdigris gain, Coral loss, the calendar's scheme); otherwise the leftmost position is 0, the centre rule is gone, and the fill keeps the accent.
 - **Number states:** P&L-direction numbers carry a tinted ▲/▼ mark by key law (the number itself keeps text ink); a printed zero dims one step, `n/a` dims further, and the previous figure of a prev-vs-current pair (opening/closing NAV, cost vs value) dims while both share the table.
 - **Class grouping (Instruments vocabulary):** while unsorted, rows run by
 class under a tint band — the class ink at 20% into the pane (Sand 6%), the
