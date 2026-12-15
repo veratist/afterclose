@@ -442,7 +442,7 @@
 		</Panel>
 	{/if}
 	<div class="grid g2">
-		<Panel title={groPts.length ? 'Net assets (analysis)' : 'NAV over time'} klass="span">
+		<Panel title={groPts.length ? 'Net Asset Value' : 'NAV over time'} klass="span">
 			{#if groPts.length}
 				<AnalysisCharts points={cmpPts} mode="navgrowth" height={320} />
 			{:else if navPts.length > 1}
