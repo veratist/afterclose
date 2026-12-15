@@ -325,8 +325,17 @@ func (s *Store) Series(account, target string) (string, []SeriesPoint, error) {
 	  FROM series s WHERE account=? AND target=? AND NOT EXISTS (
 	    SELECT 1 FROM series x WHERE x.account=s.account AND
 	      x.target=s.target AND x.frequency=s.frequency AND
-	      x.dim=s.dim AND x.period_from=s.period_from AND
-	      x.job_id > s.job_id)
+	      x.dim=s.dim AND x.period_from=s.period_from AND (
+	        -- A flex row beats an upload row on the same key regardless of
+	        -- recency: ChangeInNAV carries the dollar P&L and opening NAV a
+	        -- PA point lacks, so a newer PA upload must not drop them (the
+	        -- overlay's "flex refreshes records" law, mirrored for reads).
+	        -- Same provenance: newest job wins.
+	        ((SELECT EXISTS(SELECT 1 FROM flex_pulls WHERE job_id=x.job_id)) = 1 AND
+	         (SELECT EXISTS(SELECT 1 FROM flex_pulls WHERE job_id=s.job_id)) = 0)
+	        OR ((SELECT EXISTS(SELECT 1 FROM flex_pulls WHERE job_id=x.job_id)) =
+	            (SELECT EXISTS(SELECT 1 FROM flex_pulls WHERE job_id=s.job_id)) AND
+	            x.job_id > s.job_id)))
 	  ORDER BY frequency, dim, period_from`, used, target)
 	if err != nil {
 		return used, nil, err

@@ -230,8 +230,12 @@ stamped with the owner's consolidated account, so its rows feed that
 account's charts. Reads (`GET /api/series/{target}?account=`) use ONE
 space per reply, never a mix: the account's own rows win, `all` is the
 fallback only when the account has zero rows for that target, and
-`account_used` names the space that answered. The newest job wins per
-`(frequency, dim, period_from)` (a SQL `NOT EXISTS` on a higher `job_id`).
+`account_used` names the space that answered. Per
+`(frequency, dim, period_from)` a row from a Flex pull (present in
+`flex_pulls`) beats an upload row outright — ChangeInNAV carries the
+dollar P&L and opening NAV a PA point lacks, so a newer PA upload must
+not drop them — and within one provenance class the newest `job_id`
+wins (a SQL `NOT EXISTS` mirror of the overlay's flex-refresh law).
 
 Cards on a job's own page must refuse the fallback
 (`$lib/series.js ownSeries()` — an activity-statement chart must not draw

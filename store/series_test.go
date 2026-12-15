@@ -449,6 +449,44 @@ func TestSeriesLawWipeAndRefill(t *testing.T) {
 	}
 }
 
+// Read law: a flex row beats an upload row on the same key regardless of
+// recency (ChangeInNAV's dollar P&L must survive a later PA upload);
+// within one provenance class the newest job still wins.
+func TestSeriesFlexBeatsUpload(t *testing.T) {
+	s := open(t)
+	cfg := seriesCfg{target: "nav-series", array: "records",
+		from: "period_from", to: "period_to", freq: "rec", dim: ""}
+	rec := func(v string) []byte {
+		return []byte(`{"records":[{"period_from":"2026-12-04","period_to":"2026-12-04",` +
+			`"frequency":"daily","closing_nav":` + v + `}]}`)
+	}
+	tx, err := s.db.Begin()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, v := range []string{"1.11", "2.22", "3.33", "4.44"} { // j1 flex, j2 up, j3 flex, j4 up
+		if err := snapshotArray(tx, int64(i+1), "AAA0000001", cfg, rec(v)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := tx.Commit(); err != nil {
+		t.Fatal(err)
+	}
+	for _, j := range []int{1, 3} {
+		if _, err := s.db.Exec(`INSERT INTO flex_pulls(config_id, at, outcome, sha256, job_id)
+		  VALUES(1,'2026-12-04','done','sha',?)`, j); err != nil {
+			t.Fatal(err)
+		}
+	}
+	_, pts, err := s.Series("AAA0000001", "nav-series")
+	if err != nil || len(pts) != 1 {
+		t.Fatalf("points %+v err %v", pts, err)
+	}
+	if !strings.Contains(string(pts[0].Rec), "3.33") {
+		t.Errorf("winner %s, want newest flex (3.33)", pts[0].Rec)
+	}
+}
+
 // P2 law: an account-stamped record routes to its own space and also lands
 // in the session space as an attributed copy (dim = member id) while the
 // dim column is free. Unstamped rows keep the old single write; a numeric
