@@ -153,16 +153,28 @@ func TestSeriesFromFlexImport(t *testing.T) {
 	if err != nil || job.Status != "done" {
 		t.Fatalf("import %v %+v", err, job)
 	}
-	// The synthetic flex fixture carries one dated income row; every pull
-	// of a real daily report would likewise add its records.
-	rows := seriesRows(t, s, job.ID, "income")
-	if len(rows) != 1 || !strings.Contains(rows[0], `"year"`) {
-		t.Fatalf("flex income series %+v", rows)
+	// The synthetic flex fixture is a spanning book: its stamped income
+	// rows land in the member's space plus an attributed copy in the
+	// session space (dim = member id) — P2 routing, not a duplicate.
+	rows, err := s.db.Query(`SELECT account, dim, frequency FROM series
+	  WHERE job_id=? AND target='income' ORDER BY account, dim`, job.ID)
+	if err != nil {
+		t.Fatal(err)
 	}
-	var freq string
-	if err := s.db.QueryRow(`SELECT frequency FROM series WHERE job_id=? AND
-	  target='income'`, job.ID).Scan(&freq); err != nil || freq != "annual" {
-		t.Errorf("frequency %q err %v", freq, err)
+	defer rows.Close()
+	var got []string
+	for rows.Next() {
+		var a, d, f string
+		if err := rows.Scan(&a, &d, &f); err != nil {
+			t.Fatal(err)
+		}
+		if f != "annual" {
+			t.Errorf("frequency %q", f)
+		}
+		got = append(got, a+"|"+d)
+	}
+	if len(got) != 2 || got[0] != "AAA0000001|" || got[1] != "all|AAA0000001" {
+		t.Fatalf("income routing %v", got)
 	}
 }
 
@@ -434,5 +446,90 @@ func TestSeriesLawWipeAndRefill(t *testing.T) {
 	}
 	if ids, err := s.staleJobIDs(); err != nil || len(ids) != 0 {
 		t.Fatalf("second listing %v err %v", ids, err)
+	}
+}
+
+// P2 law: an account-stamped record routes to its own space and also lands
+// in the session space as an attributed copy (dim = member id) while the
+// dim column is free. Unstamped rows keep the old single write; a numeric
+// junk token passes the gate check and stays unstamped; weights' parent
+// stamp routes rows to the member but writes no attributed copy (symbol
+// holds the dim).
+func TestSeriesAccountRoutingAttributed(t *testing.T) {
+	s := open(t)
+	cfg := seriesCfg{target: "nav-series", array: "records",
+		from: "period_from", to: "period_to", freq: "rec", dim: ""}
+	raw := []byte(`{"records":[
+	 {"account":"AAA0000001","period_from":"2026-12-14","period_to":"2026-12-14","frequency":"daily","closing_nav":100.25,"period_pnl":1.5},
+	 {"account":"AAA0000002","period_from":"2026-12-14","period_to":"2026-12-14","frequency":"daily","closing_nav":200.5,"period_pnl":-2.5},
+	 {"account":"AAA0000001","period_from":"2026-12-14","period_to":"2026-12-14","frequency":"daily","closing_nav":-0.3},
+	 {"account":"-0.3","period_from":"2026-12-14","period_to":"2026-12-14","frequency":"daily","closing_nav":7}]}`)
+	wraw := []byte(`{"snapshots":[{"account":"AAA0000002","date":"2026-12-14",
+	 "symbols":[{"symbol":"ACME","value_usd":10.125,"weight":0.1}]}],"notes":[]}`)
+	tx, err := s.db.Begin()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := snapshotArray(tx, 1, "all", cfg, raw); err != nil {
+		t.Fatal(err)
+	}
+	if err := snapshotWeights(tx, 1, "all", wraw); err != nil {
+		t.Fatal(err)
+	}
+	if err := tx.Commit(); err != nil {
+		t.Fatal(err)
+	}
+	// row 3 (AAA0000001 same period) replaces row 1 in both spaces;
+	// the junk-token record stays unstamped in the session space.
+	var got []string
+	rows, err := s.db.Query(`SELECT account, target, dim, rec FROM series
+	  ORDER BY account, target, dim`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var a, tg, d, rec string
+		if err := rows.Scan(&a, &tg, &d, &rec); err != nil {
+			t.Fatal(err)
+		}
+		got = append(got, a+"|"+tg+"|"+d)
+		switch {
+		case a == "AAA0000001":
+			if !strings.Contains(rec, `"closing_nav":-0.3`) {
+				t.Errorf("own-space row not last-wins verbatim: %s", rec)
+			}
+		case a == "AAA0000002" && tg == "weights":
+			if !strings.Contains(rec, `"value_usd":10.125`) {
+				t.Errorf("weights rec not verbatim: %s", rec)
+			}
+		}
+	}
+	want := []string{
+		"AAA0000001|nav-series|",
+		"AAA0000002|nav-series|",
+		"AAA0000002|weights|ACME",
+		"all|nav-series|",
+		"all|nav-series|AAA0000001",
+		"all|nav-series|AAA0000002",
+	}
+	if strings.Join(got, ",") != strings.Join(want, ",") {
+		t.Fatalf("rows %v want %v", got, want)
+	}
+	// reads: the member sees its own row only; 'all' shows entity-level +
+	// attributed member rows.
+	used, pts, err := s.Series("AAA0000001", "nav-series")
+	if err != nil || used != "AAA0000001" || len(pts) != 1 || pts[0].Dim != "" {
+		t.Errorf("member read %s %+v %v", used, pts, err)
+	}
+	used, pts, err = s.Series("all", "nav-series")
+	if err != nil || used != "all" || len(pts) != 3 {
+		t.Errorf("all read %s %+v %v", used, pts, err)
+	}
+	// weights has no attributed copy: the member row exists, 'all' falls
+	// back for the weights target (no own rows).
+	used, pts, err = s.Series("AAA0000002", "weights")
+	if err != nil || used != "AAA0000002" || len(pts) != 1 || pts[0].Dim != "ACME" {
+		t.Errorf("weights member read %s %+v %v", used, pts, err)
 	}
 }

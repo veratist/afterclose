@@ -47,9 +47,11 @@ var seriesTargets = []seriesCfg{
 // import's own transaction (one commit per import), under the job's own
 // account space — an entity PA job stamped with the consolidated account
 // feeds that account's charts, and the read fallback to 'all' stays a
-// view-only semantic. rec holds the element's RAW bytes sliced from the
-// report text — exact decimals survive (D6); numbers are never decoded
-// here.
+// view-only semantic. Account-stamped records (spanning sessions) instead
+// land in the member's own space, plus an attributed copy in the session
+// space (dim = member id) wherever the dim column is free. rec holds the
+// element's RAW bytes sliced from the report text — exact decimals survive
+// (D6); numbers are never decoded here.
 func snapshots(tx *sql.Tx, jobID int64, account string, targets map[string]json.RawMessage) error {
 	for _, cfg := range seriesTargets {
 		raw, ok := targets[cfg.target]
@@ -153,14 +155,49 @@ func snapshotArray(tx *sql.Tx, jobID int64, account string, cfg seriesCfg, raw [
 				continue // dim-keyed rows without an identity are unkeyable
 			}
 		}
-		if _, err := tx.Exec(`INSERT OR REPLACE INTO series(job_id, account,
-		  target, frequency, dim, period_from, period_to, rec)
-		  VALUES(?,?,?,?,?,?,?,?)`,
-			jobID, account, cfg.target, freq, dim, from, to, string(rec)); err != nil {
+		own := recordAccount(fields, account)
+		if own == "" {
+			if err := putSeries(tx, jobID, account, cfg.target, freq, dim, from, to, rec); err != nil {
+				return err
+			}
+			continue
+		}
+		// A stamped record belongs to its own account's space; last-wins
+		// inside the session space would silently land one arbitrary
+		// member's book on every other member's chart.
+		if err := putSeries(tx, jobID, own, cfg.target, freq, dim, from, to, rec); err != nil {
 			return err
+		}
+		// Where the dim column is free, the session space also gets an
+		// attributed copy (dim = member id): consolidated reads show
+		// member cells with account attribution instead of losing them
+		// (owner ruling: per-account-keyed rows in 'all').
+		if cfg.dim == "" {
+			if err := putSeries(tx, jobID, account, cfg.target, freq, own, from, to, rec); err != nil {
+				return err
+			}
 		}
 	}
 	return nil
+}
+
+// recordAccount is the per-record account stamp statementkit prepends only
+// when a session spans more than one scope. "" means unstamped, or stamped
+// equal to the session space (a member's own book — no routing needed).
+func recordAccount(fields map[string]json.RawMessage, account string) string {
+	a := acctTokens([]string{keyStr(fields["account"])})
+	if len(a) == 1 && a[0] != account {
+		return a[0]
+	}
+	return ""
+}
+
+func putSeries(tx *sql.Tx, jobID int64, account, target, freq, dim, from, to string, rec []byte) error {
+	_, err := tx.Exec(`INSERT OR REPLACE INTO series(job_id, account,
+	  target, frequency, dim, period_from, period_to, rec)
+	  VALUES(?,?,?,?,?,?,?,?)`,
+		jobID, account, target, freq, dim, from, to, string(rec))
+	return err
 }
 
 func keyStr(v json.RawMessage) string {
@@ -184,6 +221,14 @@ func snapshotWeights(tx *sql.Tx, jobID int64, account string, raw []byte) error 
 			continue
 		}
 		syms, _ := elems(snap, "symbols")
+		// Same routing law as snapshotArray; the dim column is taken by
+		// the symbol, so a spanning book's rows go to the member's space
+		// and the session space keeps an honest gap instead of a
+		// last-wins lie.
+		space := account
+		if own := recordAccount(top, account); own != "" {
+			space = own
+		}
 		for _, rec := range syms {
 			var f map[string]json.RawMessage
 			if err := json.Unmarshal(rec, &f); err != nil {
@@ -193,10 +238,7 @@ func snapshotWeights(tx *sql.Tx, jobID int64, account string, raw []byte) error 
 			if sym == "" {
 				continue
 			}
-			if _, err := tx.Exec(`INSERT OR REPLACE INTO series(job_id, account,
-			  target, frequency, dim, period_from, period_to, rec)
-			  VALUES(?,?,?,?,?,?,?,?)`,
-				jobID, account, "weights", "asof", sym, date, date, string(rec)); err != nil {
+			if err := putSeries(tx, jobID, space, "weights", "asof", sym, date, date, rec); err != nil {
 				return err
 			}
 		}
@@ -220,6 +262,7 @@ func seriesLawHash() string {
 			c.target, c.array, c.from, c.to, c.freq, c.dim)
 	}
 	fmt.Fprint(h, "weights-nested-v1\n")
+	fmt.Fprint(h, "route:account-space+attributed-dim-v1\n")
 	return hex.EncodeToString(h.Sum(nil))
 }
 

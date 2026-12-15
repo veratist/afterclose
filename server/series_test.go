@@ -106,9 +106,21 @@ func TestSeriesEndpoint(t *testing.T) {
 	if used != "U88611452" || len(pts) != 1 {
 		t.Errorf("account space %s %+v", used, pts)
 	}
-	// Drop the account's only job -> consolidated 'all' fallback.
-	if err := st.DeleteJob(4); err != nil {
-		t.Fatal(err)
+	// The flex pull's stamped rows now OWN the member space: AAA0000001
+	// resolves to its routed income row even though it never imported a
+	// file itself (P2 law), instead of hiding behind the 'all' fallback.
+	_, usedA, incA := getSeries(t, srv, "/api/series/income?account=AAA0000001")
+	if usedA != "AAA0000001" || len(incA) != 1 {
+		t.Errorf("routed member read %s %+v", usedA, incA)
+	}
+	// Drop every job whose book stamped U88611452: the 'all' imports'
+	// stamped rows were routed into the member's own space (P2 law), so
+	// only after all of them are gone does the account fall back to the
+	// consolidated space.
+	for _, id := range []int64{4, 1, 2} {
+		if err := st.DeleteJob(id); err != nil {
+			t.Fatal(err)
+		}
 	}
 	_, used, _ = getSeries(t, srv, "/api/series/nav-series?account=U88611452")
 	if used != "all" {

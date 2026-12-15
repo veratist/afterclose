@@ -195,6 +195,13 @@ column below) and `dim` = the record's symbol.
   `as_of`/`date`).
 - `dim` splits same-period siblings (`allocation-series` carries an
   `asset_class` and an `instrument` row per month).
+- Routing (P2 law): a record stamped with an `account` id different from
+  the job's space (any spanning session — consolidated Flex pulls) is
+  stored under its OWN account; where `dim` is otherwise empty the job's
+  space also keeps an ATTRIBUTED copy with `dim` = that member id, so a
+  consolidated read shows member rows per account instead of last-wins.
+  With `dim` taken (`holdings`, `weights`, `allocation-series`) the
+  member's own-space row is the only copy.
 - `as_of` is reserved — migrations added it, the snapshotter never fills
   it (always `''`).
 - `rec` is the record's RAW bytes sliced from the report text
