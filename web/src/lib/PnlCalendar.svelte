@@ -1,9 +1,11 @@
 <script>
 	// P&L calendar: trading days as heat cells. Teal gains, coral losses.
 	// The figure is the printed dollar where statements carry daily files,
-	// else the analysis return; heat reads the return when it exists
-	// (flow-safe), else the dollar. Nothing computed is called P&L — NAV
-	// deltas read "change". Heat geometry uses a percentile scale so one
+	// else the upstream-derived NAV delta (implied_pnl), else the analysis
+	// return; heat reads the return when it exists (flow-safe), else the
+	// dollar. Nothing computed in the view is called P&L — a derived dollar
+	// comes from the report and is labelled as derived in the tooltip.
+	// Heat geometry uses a percentile scale so one
 	// garbage TWR (nav-chain on a ~0 base) cannot flatten the view; the
 	// printed figures stay verbatim.
 	import { lit, num } from '$lib/series.js';
@@ -93,16 +95,18 @@
 		for (const p of nav) {
 			if (p.frequency !== 'daily') continue;
 			const raw = lit(p.rec, 'period_pnl');
+			const imp = raw == null ? lit(p.rec, 'implied_pnl') : null; // upstream ΔNAV derivation
+			const pn = raw ?? imp;
 			const fr = lit(p.rec, 'Deposits & Withdrawals') ?? lit(p.rec, 'flows_net');
 			if (p.dim) {
 				const l = books.get(p.period_to) ?? [];
-				l.push({ acct: p.dim, pnl: raw, flow: fr });
+				l.push({ acct: p.dim, pnl: pn, flow: fr });
 				books.set(p.period_to, l);
 				continue;
 			}
 			map.set(p.period_to, {
 				d: p.period_to,
-				pnl: raw == null ? null : { raw, n: parseFloat(raw) },
+				pnl: pn == null ? null : { raw: pn, n: parseFloat(pn), d: imp != null },
 				flow: fr == null || parseFloat(fr) === 0 ? null : { raw: fr, n: parseFloat(fr) },
 				nav: lit(p.rec, 'closing_nav'),
 				ret: null
@@ -179,14 +183,15 @@
 			if (p.frequency === 'daily' || !p.period_from) continue;
 			const v = slot(p.period_from.slice(0, 7));
 			if (p.dim) {
-				const r = num(p.rec, 'period_pnl');
+				const r = num(p.rec, 'period_pnl') ?? num(p.rec, 'implied_pnl');
 				if (r != null) v.sumPnl = (v.sumPnl ?? 0) + r;
 				const f = num(p.rec, 'flows_net') ?? num(p.rec, 'Deposits & Withdrawals');
 				if (f != null && f !== 0) v.sumFlows = (v.sumFlows ?? 0) + f;
 				continue;
 			}
 			const r = lit(p.rec, 'period_pnl');
-			if (r != null) v.pnl = { raw: r, n: parseFloat(r) };
+			const imp = r == null ? lit(p.rec, 'implied_pnl') : null;
+			if (r != null || imp != null) v.pnl = { raw: r ?? imp, n: parseFloat(r ?? imp), d: imp != null };
 			const f = lit(p.rec, 'Deposits & Withdrawals') ?? lit(p.rec, 'flows_net');
 			if (f != null && parseFloat(f) !== 0) v.flows = parseFloat(f);
 		}
@@ -400,7 +405,7 @@
 		if (!d) return '';
 		const p = [d.d];
 		if (d.books) p.push('Σ across ' + d.books.length + ' books' + (d.pnl ? ' · ' + money(d.pnl.n, 2) : ' · no printed P&L'));
-		else if (d.pnl) p.push('P&L ' + d.pnl.raw);
+		else if (d.pnl) p.push(d.pnl.d ? 'P&L ' + d.pnl.raw + ' · ΔNAV derived' : 'P&L ' + d.pnl.raw);
 		else if (d.frate && !d.ret) p.push('return ' + pct(d.frate.n) + ' (NAV chain)');
 		if (d.ret) p.push('return ' + d.ret.raw + '%');
 		if (d.flow) p.push('flow ' + d.flow.raw);
@@ -413,7 +418,7 @@
 		if (x.v?.ret) p.push('return ' + pct(x.v.ret.n) + (x.v.src ? ' (' + x.v.src + ')' : ''));
 		if (x.v?.attr != null) p.push('P&L (attribution) ' + money(x.v.attr));
 		else if (x.v?.sumAttr != null) p.push('P&L (attribution Σ books) ' + money(x.v.sumAttr));
-		if (x.v?.pnl) p.push('printed P&L ' + x.v.pnl.raw);
+		if (x.v?.pnl) p.push((x.v.pnl.d ? 'P&L (ΔNAV derived) ' : 'printed P&L ') + x.v.pnl.raw);
 		else if (x.v?.sumPnl != null) p.push('Σ members P&L ' + money(x.v.sumPnl));
 		if (x.chg != null) p.push('NAV change ' + money(x.chg));
 		else if (x.v == null && x.ds != null) p.push('Σ daily ' + money(x.ds));

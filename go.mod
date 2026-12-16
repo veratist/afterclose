@@ -3,7 +3,7 @@ module github.com/heshiming/tapehouse
 go 1.26.0
 
 require (
-	github.com/heshiming/statementkit/bindings/go v0.7.4
+	github.com/heshiming/statementkit/bindings/go v0.7.5
 	modernc.org/sqlite v1.64.0
 )
 
