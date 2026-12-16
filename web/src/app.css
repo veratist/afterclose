@@ -298,7 +298,7 @@ html[data-theme="light"] .panel{ --bleed:var(--cast); }
    span gets 4 across; children may shrink below content width. */
 .grid{ display:grid; gap:14px; margin-bottom:14px; }
 .grid > *{ min-width:0; }
-.g2{ grid-template-columns:repeat(auto-fit,minmax(480px,1fr)); }
+.g2{ grid-template-columns:repeat(auto-fit,minmax(420px,1fr)); }
 .g4{ grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); }
 @media (max-width:560px){ .g2{ grid-template-columns:1fr; } }
 /* Figure motif (broadsheet law): a key figure rests on a hue underline whose
@@ -545,10 +545,12 @@ h2 .i{ opacity:.5; margin-right:7px; }
   html[data-theme="light"] .panel.lead .shead h2{ color:var(--ink); }
   .panel.lead.bandlead{ display:grid; align-items:start;
     grid-template-columns:auto minmax(0,1fr); column-gap:48px; }
-  .panel.lead.bandlead .shead{ grid-column:1/-1; }
-  .panel.lead.bandlead .big{ grid-column:1; grid-row:2/span 3; align-self:center;
+  /* Rail placement targets the lead's OWN children only (>): descendant
+     .big/.sub reach into tile grids and misalign them. */
+  .panel.lead.bandlead > .shead{ grid-column:1/-1; }
+  .panel.lead.bandlead > .big{ grid-column:1; grid-row:2/span 3; align-self:center;
     font-size:3.9rem; }
-  .panel.lead.bandlead .sub, .panel.lead.bandlead .notes{ grid-column:2;
+  .panel.lead.bandlead > .sub, .panel.lead.bandlead > .notes{ grid-column:2;
     justify-self:end; text-align:right; }
   /* Headline and tile scales of the figure motif (base trio above). */
   .panel.lead > .big{ font-weight:700; font-size:2.8rem; line-height:1.05;

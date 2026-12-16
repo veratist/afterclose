@@ -412,45 +412,45 @@
 			<div class="sub">
 				{leadSpan ?? nav?.period ?? (nav ? nav.period_from + ' → ' + nav.period_to : 'no NAV record in this set')}
 			</div>
-			{#if open}
+			{#if open || pnl != null}
 				<div class="grid" style="margin:30px 0 14px">
-					<div><span class="sub">Opening NAV</span><div class="big">${money(open)}</div></div>
-					<div>
-						<span class="sub">Deposits & withdrawals</span>
-						<div class="big">
-							{#if flows == null}
-								n/a
-							{:else if flows !== 0}
-								<span class="sg {flows < 0 ? 'bad' : 'ok'}">{flows < 0 ? '▼' : '▲'}</span>
-								{flows < 0 ? '−' : '+'}${money(Math.abs(flows))}
-							{:else}
-								{money(0)}
-							{/if}
-						</div>
-					</div>
-				</div>
-			{/if}
-			{#if pnl != null}
-				<div class="grid">
-					<div>
-						<span class="sub">Change</span>
-						<div class="big">
-							<span class="sg {pnl < 0 ? 'bad' : 'ok'}">{pnl < 0 ? '▼' : '▲'}</span>
-							{pnl < 0 ? '−' : '+'}${money(Math.abs(pnl))}
-						</div>
-					</div>
-					{#if chain}
+					{#if open}
+						<div><span class="sub">Opening NAV</span><div class="big">${money(open)}</div></div>
 						<div>
-							<span class="sub">Change %</span>
+							<span class="sub">Deposits & withdrawals</span>
 							<div class="big">
-								{pctOk
-									? (chain.cumulative_return < 0 ? '−' : '+') + pct(Math.abs(chain.cumulative_return))
-									: 'n/a'}
+								{#if flows == null}
+									n/a
+								{:else if flows !== 0}
+									<span class="sg {flows < 0 ? 'bad' : 'ok'}">{flows < 0 ? '▼' : '▲'}</span>
+									{flows < 0 ? '−' : '+'}${money(Math.abs(flows))}
+								{:else}
+									{money(0)}
+								{/if}
 							</div>
 						</div>
 					{/if}
+					{#if pnl != null}
+						<div>
+							<span class="sub">Change</span>
+							<div class="big">
+								<span class="sg {pnl < 0 ? 'bad' : 'ok'}">{pnl < 0 ? '▼' : '▲'}</span>
+								{pnl < 0 ? '−' : '+'}${money(Math.abs(pnl))}
+							</div>
+						</div>
+						{#if chain}
+							<div>
+								<span class="sub">Change %</span>
+								<div class="big">
+									{pctOk
+										? (chain.cumulative_return < 0 ? '−' : '+') + pct(Math.abs(chain.cumulative_return))
+										: 'n/a'}
+								</div>
+							</div>
+						{/if}
+					{/if}
 				</div>
-				{#if chain && !pctOk}
+				{#if pnl != null && chain && !pctOk}
 					<div class="sub" style="margin-top:8px">
 						{chain.cumulative_return == null
 							? `TWR chain incomplete over this import (${chain.periods ?? 0} periods)`
