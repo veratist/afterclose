@@ -24,14 +24,13 @@ const lohi = (vs, pad = 0.12) => {
 	const p = (hi - lo || Math.abs(hi) || 1) * pad;
 	return [lo - p, hi + p];
 };
-const short = (v) => (Math.abs(v) >= 1000 ? Math.round(v / 1000) + 'k' : v.toFixed(2));
 
 function frame(lo, hi, W, h, ticks = 4) {
 	let b = '';
 	for (let k = 0; k <= ticks; k++) {
 		const v = lo + ((hi - lo) * k) / ticks;
 		const y = PT + (hi - v) * (h - PT - PB) / (hi - lo);
-		b += ln(PL, y, W - PR, y, 'cx-grid') + txt(PL - 8, y + 4, short(v), 'cx-tx', 'end');
+		b += ln(PL, y, W - PR, y, 'cx-grid') + txt(PL - 8, y + 4, money(v), 'cx-tx', 'end');
 	}
 	return b + ln(PL, h - PB, W - PR, h - PB, 'cx-axis');
 }
@@ -70,7 +69,7 @@ export function waterfall(rows, W = 1000, h = 250) {
 
 // rows: [{k, num, raw, lab?}] horizontal bars (weights %, wash loss,
 // currencies). lab (page-formatted per the fmt.js rules) labels the bar and
-// the hover; rows without one print short(|num|).
+// the hover; rows without one print short(|num|) under the money law.
 export function hbars(rows, W = 460, h = 30 + 30 * (rows?.length ?? 0)) {
 	if (!rows || !rows.length) return '';
 	const hi = Math.max(...rows.map((r) => Math.abs(r.num))) * 1.1;
@@ -79,7 +78,7 @@ export function hbars(rows, W = 460, h = 30 + 30 * (rows?.length ?? 0)) {
 	let b = '';
 	rows.forEach((r, i) => {
 		const y = 18 + i * 30;
-		const lab = r.lab ?? short(Math.abs(r.num));
+		const lab = r.lab ?? money(Math.abs(r.num));
 		b += txt(PL0 - 9, y + 13, r.k, 'cx-tx', 'end');
 		b += hov(rct(PL0, y, Math.max(X(Math.abs(r.num)) - PL0, 1), 18, r.cls || 'cx-anchor'), `${r.k}  ${r.raw ?? lab}`);
 		b += txt(X(Math.abs(r.num)) + 6, y + 13, lab, 'cx-tx');

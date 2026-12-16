@@ -153,7 +153,7 @@
 				x: p.period_to,
 				num: num(p.rec, 'closing_nav'),
 				raw: lit(p.rec, 'closing_nav'),
-				lab: litFmt(lit(p.rec, 'closing_nav'))
+				lab: litFmt(lit(p.rec, 'closing_nav'), 'closing_nav')
 			}))
 			.filter((p) => p.num != null)
 	);
@@ -175,21 +175,24 @@
 		const rows = per(flat(ser['nav-series'] ?? []), w)
 			.map((p) => {
 				const raw = lit(p.rec, 'Deposits & Withdrawals') ?? lit(p.rec, 'flows_net');
-				return { x: p.period_to, raw: raw == null ? null : money(parseFloat(raw)) };
+				const n = raw == null ? null : parseFloat(raw);
+				return { x: p.period_to, num: n, raw: n == null ? null : money(n) };
 			})
-			.concat(per(ser['idle-cash'] ?? [], w).map((p) => ({ x: p.period_from, raw: litFmt(lit(p.rec, 'credit_interest')) })))
-			.filter((p) => p.raw != null && Number.isFinite(parseFloat(p.raw.replace(/,/g, ''))) && parseFloat(p.raw.replace(/,/g, '')) !== 0);
+			.concat(per(ser['idle-cash'] ?? [], w).map((p) => {
+				const n = num(p.rec, 'credit_interest');
+				return { x: p.period_from, num: n, raw: n == null ? null : money(n) };
+			}))
+			.filter((p) => Number.isFinite(p.num) && p.num !== 0);
 		// One bar per day: same-day flows join their labels ('a + b'); the
-		// geometry sums, hover stays per money().
+		// geometry sums the parsed numbers, hover stays per money().
 		const byDay = new Map();
 		for (const p of rows) {
-			const v = parseFloat(p.raw.replace(/,/g, ''));
 			const prev = byDay.get(p.x);
 			if (prev) {
 				prev.raw += ' + ' + p.raw;
-				prev.num += v;
+				prev.num += p.num;
 				prev.tip = ' flows';
-			} else byDay.set(p.x, { x: p.x, raw: p.raw, num: v, tip: v < 0 ? ' withdrawal' : ' deposit' });
+			} else byDay.set(p.x, { x: p.x, raw: p.raw, num: p.num, tip: p.num < 0 ? ' withdrawal' : ' deposit' });
 		}
 		return [...byDay.values()];
 	});
@@ -308,7 +311,7 @@
 		if (!allocLast) return 'n/a';
 		const nv = per(flat(ser['nav-series'] ?? []), w).find((p) => p.period_from === allocLast.period_from);
 		const raw = nv && lit(nv.rec, 'closing_nav');
-		return raw == null ? 'n/a' : '$' + litFmt(raw);
+		return raw == null ? 'n/a' : '$' + litFmt(raw, 'closing_nav');
 	});
 	// Waterfall pairs the newest windowed attribution record with the NAV
 	// record of the same period for honest opening/closing anchors.
@@ -329,7 +332,7 @@
 				from: cum,
 				to: cum + v,
 				v,
-				raw: litFmt(lit(a.rec, k)),
+				raw: litFmt(lit(a.rec, k), k),
 				kind: k === 'flows' ? 'flow' : v >= 0 ? 'up' : 'down'
 			});
 			cum += v;
@@ -490,7 +493,7 @@
 			{#if groPts.length}
 				<AnalysisCharts points={cmpPts} mode="navgrowth" height={320} />
 			{:else if navPts.length > 1}
-				<AnalysisCharts points={navPts} mode="value" kind="line" label="Closing NAV" height={280} />
+				<AnalysisCharts points={navPts} mode="value" kind="line" label="Closing NAV" dollars height={280} />
 			{:else}
 				<p class="sub">Charts read the snapshot store: two or more dated NAV periods needed.</p>
 			{/if}
@@ -504,7 +507,7 @@
 		</Panel>
 		<Panel title="Dated flows">
 			{#if flowPts.length}
-				<AnalysisCharts points={flowPts} mode="value" kind="bars" label="Flow" signed height={170} />
+				<AnalysisCharts points={flowPts} mode="value" kind="bars" label="Flow" signed dollars height={170} />
 			{:else}
 				<p class="sub">No dated flows in this window.</p>
 			{/if}

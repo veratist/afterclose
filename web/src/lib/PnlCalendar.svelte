@@ -9,7 +9,7 @@
 	// garbage TWR (nav-chain on a ~0 base) cannot flatten the view; the
 	// printed figures stay verbatim.
 	import { lit, num } from '$lib/series.js';
-	import { money, pct, pctVal, kmoney } from '$lib/fmt.js';
+	import { money, pct, pctVal } from '$lib/fmt.js';
 	import { mask } from '$lib/privacy.svelte.js';
 
 	let { nav = [], ret = [], twr = [], attr = [], hold = [] } = $props();
@@ -112,8 +112,8 @@
 				ret: null
 			});
 		}
-		// Attributed books replace the date's cell: Σ dollars only (derived,
-		// so kmoney), every book listed in the tooltip with its account.
+		// Attributed books replace the date's cell: Σ dollars only (derived),
+		// every book listed in the tooltip with its account.
 		// No %: member books share no NAV basis, and the NAV chain breaks
 		// across an attributed day.
 		for (const [dte, l] of books) {
@@ -123,7 +123,7 @@
 			map.set(dte, {
 				d: dte,
 				pnl: pnls.length ? { n: pnls.reduce((a, b) => a + b, 0), sum: true } : null,
-				flow: fsum == null ? null : { n: fsum, raw: money(fsum, 2) },
+				flow: fsum == null ? null : { n: fsum, raw: money(fsum) },
 				nav: null,
 				ret: null,
 				books: l
@@ -287,7 +287,7 @@
 	// else the attribution sum (entity's, or Σ of members').
 	const dlrOf = (v) => (v?.pnl ? v.pnl.n : v?.sumPnl ?? v?.attr ?? v?.sumAttr ?? null);
 	// Last resort when no monthly record covers the month: Σ of the
-	// daily cells (derived, kmoney).
+	// daily cells (derived).
 	const daySum = (m) => {
 		let a = null;
 		for (const d of days.values()) if (d.d.slice(0, 7) === m && d.pnl) a = (a ?? 0) + d.pnl.n;
@@ -359,7 +359,7 @@
 			const ds = dlrOf(v) == null && chg == null ? daySum(m) : null;
 			const d = dlrOf(v) ?? chg ?? ds; // one-line tile: dollar first, then return
 			return { s, m, v, bars, live: !!v || got.length > 0, dlr: dlrOf(v) ?? chg ?? ds, ds, chg,
-				dS: d != null ? sgn(d, kmoney) : null, pS: v?.ret ? sgn(v.ret.n, pct) : null };
+				dS: d != null ? sgn(d, money) : null, pS: v?.ret ? sgn(v.ret.n, pct) : null };
 		});
 		const s = scale(list.map((x) => monHeatVal(x.v)));
 		const withOpen = list.find((x) => x.v?.open != null);
@@ -404,13 +404,13 @@
 	const dayTip = (d) => {
 		if (!d) return '';
 		const p = [d.d];
-		if (d.books) p.push('Σ across ' + d.books.length + ' books' + (d.pnl ? ' · ' + money(d.pnl.n, 2) : ' · no printed P&L'));
-		else if (d.pnl) p.push(d.pnl.d ? 'P&L ' + d.pnl.raw + ' · ΔNAV derived' : 'P&L ' + d.pnl.raw);
+		if (d.books) p.push('Σ across ' + d.books.length + ' books' + (d.pnl ? ' · ' + money(d.pnl.n) : ' · no printed P&L'));
+		else if (d.pnl) p.push((d.pnl.d ? 'P&L ' + money(d.pnl.n) + ' · ΔNAV derived' : 'P&L ' + money(d.pnl.n)));
 		else if (d.frate && !d.ret) p.push('return ' + pct(d.frate.n) + ' (NAV chain)');
 		if (d.ret) p.push('return ' + d.ret.raw + '%');
-		if (d.flow) p.push('flow ' + d.flow.raw);
-		if (d.nav) p.push('NAV close ' + d.nav);
-		for (const m of d.books ?? []) p.push(mask(m.acct) + ' ' + (m.pnl ?? '—'));
+		if (d.flow) p.push('flow ' + money(d.flow.n));
+		if (d.nav) p.push('NAV close ' + money(Number(d.nav)));
+		for (const m of d.books ?? []) p.push(mask(m.acct) + ' ' + (m.pnl == null ? '—' : money(parseFloat(m.pnl))));
 		return p.join(' · ');
 	};
 	const monTip = (x) => {
@@ -418,7 +418,7 @@
 		if (x.v?.ret) p.push('return ' + pct(x.v.ret.n) + (x.v.src ? ' (' + x.v.src + ')' : ''));
 		if (x.v?.attr != null) p.push('P&L (attribution) ' + money(x.v.attr));
 		else if (x.v?.sumAttr != null) p.push('P&L (attribution Σ books) ' + money(x.v.sumAttr));
-		if (x.v?.pnl) p.push((x.v.pnl.d ? 'P&L (ΔNAV derived) ' : 'printed P&L ') + x.v.pnl.raw);
+		if (x.v?.pnl) p.push((x.v.pnl.d ? 'P&L (ΔNAV derived) ' : 'printed P&L ') + money(x.v.pnl.n));
 		else if (x.v?.sumPnl != null) p.push('Σ members P&L ' + money(x.v.sumPnl));
 		if (x.chg != null) p.push('NAV change ' + money(x.chg));
 		else if (x.v == null && x.ds != null) p.push('Σ daily ' + money(x.ds));
@@ -494,7 +494,7 @@
 						>
 							<span class="dt">
 								<span class="d">{c.dn}</span>
-								{#if c.d?.flow}<span class="fl {c.d.flow.n < 0 ? 'bad' : 'ok'}" title="flow {c.d.flow.raw}">{c.d.flow.n < 0 ? '▼' : '▲'}</span>{/if}
+								{#if c.d?.flow}<span class="fl {c.d.flow.n < 0 ? 'bad' : 'ok'}" title="flow {money(c.d.flow.n)}">{c.d.flow.n < 0 ? '▼' : '▲'}</span>{/if}
 								{#if marks.get(`${cur}-${pad(c.dn)}`)}
 									{@const mk = marks.get(`${cur}-${pad(c.dn)}`)}
 									<span class="pm" title="opened {mk.opS || '—'} · closed {mk.clS || '—'}">
@@ -504,7 +504,7 @@
 								{/if}
 							</span>
 							{#if c.d}
-								{@const dl = c.d.pnl ? sgn(c.d.pnl.n, c.d.pnl.sum ? kmoney : (x) => money(x, 2)) : null}
+								{@const dl = c.d.pnl ? sgn(c.d.pnl.n, money) : null}
 								{@const pc = c.d.ret ? sgn(c.d.ret.n, pctVal) : c.d.frate ? sgn(c.d.frate.n * 100, pctVal) : null}
 								{#if dl || pc}<span class="v"
 									>{#if dl}<i class="{dl.c}">{dl.g}</i>{dl.t}{/if}
@@ -515,7 +515,7 @@
 					{/if}
 				{/each}
 				{#if mrows.hasDollar}
-					{@const wk = r.wk == null ? null : sgn(r.wk, (x) => money(x, 2))}
+					{@const wk = r.wk == null ? null : sgn(r.wk, money)}
 					<div class="wk" class:null={wk == null}>{#if wk}<i class="{wk.c}">{wk.g}</i>{wk.t}{/if}</div>
 				{/if}
 			</div>
@@ -529,7 +529,7 @@
 		</span>
 		{#if !mrows.hasDollar && !mrows.hasRet}<span>No daily records cover {label}.</span>{/if}
 		{#if mrows.sum != null}
-			{@const v = sgn(mrows.sum, (x) => money(x, 2))}
+			{@const v = sgn(mrows.sum, money)}
 			<span class="tot">Month <i class="{v.c}">{v.g}</i>{v.t}</span>
 			{#if mrows.ret}
 				{@const r = sgn(mrows.ret.n, pct)}
@@ -538,7 +538,7 @@
 			· {mrows.printed} sessions printed
 		{:else}
 			{#if mrows.chg != null}
-				{@const c = sgn(mrows.chg, kmoney)}
+				{@const c = sgn(mrows.chg, money)}
 				<span class="tot">Month change <i class="{c.c}">{c.g}</i>{c.t}</span>
 			{/if}
 			{#if mrows.ret}
@@ -546,7 +546,7 @@
 				<span class="tot">{#if mrows.chg != null}{' · '}{/if}{#if mrows.chg == null}Month {/if}Return <i class="{r.c}">{r.g}</i>{r.t}</span>
 			{/if}
 			{#if mrows.flows != null}
-				{@const v = sgn(mrows.flows, (x) => money(x, 2))}
+				{@const v = sgn(mrows.flows, money)}
 				<span class="tot">{#if mrows.chg != null || mrows.ret}{' · '}{/if}flows <i class="{v.c}">{v.g}</i>{v.t}</span>
 			{/if}
 		{/if}
@@ -570,7 +570,7 @@
 						{#if x.pS}<span class="sub" class:lead={!x.dS}><i class="{x.pS.c}">{x.pS.g}</i>{x.pS.t}</span>{/if}</span>
 				{/if}
 				{#if !x.dS && !x.pS && (x.v?.flows ?? x.v?.sumFlows)}
-					{@const v = sgn(x.v.flows ?? x.v.sumFlows, kmoney)}
+					{@const v = sgn(x.v.flows ?? x.v.sumFlows, money)}
 					<span class="v2">flows <i class="{v.c}">{v.g}</i>{v.t}</span>
 				{/if}
 				<span class="strip" aria-hidden="true">
@@ -588,7 +588,7 @@
 			<span class="lgb">Gain</span>
 		</span>
 		{#if ymonths.chain != null}
-			{@const v = sgn(ymonths.chain, (x) => money(x, 2))}
+			{@const v = sgn(ymonths.chain, money)}
 			<span class="tot">{cur} change <i class="{v.c}">{v.g}</i>{v.t}</span>
 		{/if}
 	</p>
@@ -617,7 +617,7 @@
 									<span class="v"><i class="{val.c}">{val.g}</i>{val.t}</span>
 								{:else}<span class="v dim-na">—</span>{/if}
 								{#if r.dlrs[mi] != null}
-									{@const d = sgn(r.dlrs[mi], kmoney)}
+									{@const d = sgn(r.dlrs[mi], money)}
 									<span class="v2"><i class="{d.c}">{d.g}</i>{d.t}</span>
 								{/if}
 							</button>
@@ -626,7 +626,7 @@
 						{/if}
 					{/each}
 					<span class="ych">
-						{#if r.chg != null}{@const v = sgn(r.chg, (x) => money(x, 0))}<i class="{v.c}">{v.g}</i>{v.t}{/if}
+						{#if r.chg != null}{@const v = sgn(r.chg, money)}<i class="{v.c}">{v.g}</i>{v.t}{/if}
 					</span>
 				</div>
 			{/each}

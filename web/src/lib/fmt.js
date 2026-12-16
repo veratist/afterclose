@@ -1,28 +1,42 @@
 // Display formats. Values arrive as JSON numbers; rounding happens only
 // here, at render — stored report JSON keeps statementkit's exact decimals.
-// Tables right-align with class "r". Money prints 2dp; integers (counts) 0;
-// percentages 2dp, or integer-only once |value| >= 100%; Sharpe-class ratios
-// print 3dp. Missing values print a single muted 'n/a'; a real 0 prints as 0.
+// Tables right-align with class "r". Dollar law: |v| under 10,000 prints
+// 2dp; |v| from 10,000 up prints whole dollars; the numeral carries at most
+// one thousands separator, so |v| from 1,000,000 up scales down with a
+// K/M/B/T suffix (1,000,000 -> 1,000K). Counts print exact integers (audit
+// lists stay exact, no scaling); percentages 2dp, or integer-only once
+// |value| >= 100%; Sharpe-class ratios print 3dp. Missing values print a
+// single muted 'n/a'; a real 0 prints as 0.
 import { mask } from './privacy.svelte.js';
 
-export function money(v, dp = 2) {
-	if (v == null || v === '') return 'n/a';
-	const s = Number(v).toLocaleString('en-US', {
-		minimumFractionDigits: dp, maximumFractionDigits: dp
-	});
-	// A tiny negative must not print "-0.00" — the minus is a rounding ghost.
-	return s.replace(/^-0\.?0*$/, s.slice(1));
+const ghost = (s) => s.replace(/^-0\.?0*$/, s.slice(1));
+
+// Smallest suffix keeping the rounded numeral under 1,000,000 (one
+// separator). The test rounds first, so 999,999.7 -> K, not "1,000,000".
+// T is the cap: beyond 1e18 dollars the numeral may overflow.
+function dollarScale(n) {
+	for (const [sc, u] of [[1, ''], [1e3, 'K'], [1e6, 'M'], [1e9, 'B'], [1e12, 'T']]) {
+		if (Math.abs(Math.round(n / sc)) < 1e6 || sc >= 1e12) return [sc, u];
+	}
+	return [1e12, 'T'];
 }
 
-// Abbreviated dollars for tight cells: K/M/B; one decimal below 10 of the
-// unit, integer beyond; bare dollars under 1K. Ghost minus dropped.
-export function kmoney(v) {
+export function money(v) {
 	if (v == null || v === '') return 'n/a';
-	const n = Number(v), a = Math.abs(n);
-	const [sc, u] = a >= 1e9 ? [1e9, 'B'] : a >= 1e6 ? [1e6, 'M'] : a >= 1e3 ? [1e3, 'K'] : [0, ''];
-	if (!sc) return money(n, 0);
-	const s = (n / sc).toFixed(Math.abs(n / sc) < 10 ? 1 : 0).replace(/\.0$/, '') + u;
-	return s.replace(/^-0(?![1-9])/, s.slice(1));
+	const n = Number(v);
+	if (Number.isNaN(n)) return 'n/a';
+	if (Math.abs(n) < 1e4) return ghost(n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+	const [sc, u] = dollarScale(n);
+	// A tiny negative must not print "-0.00" — the minus is a rounding ghost.
+	return ghost((n / sc).toLocaleString('en-US', { maximumFractionDigits: 0 }) + u);
+}
+
+// Counts print exact integers, never scaled (audit row/fill counts stay exact).
+export function count(v) {
+	if (v == null || v === '') return 'n/a';
+	const n = Number(v);
+	if (Number.isNaN(n)) return 'n/a';
+	return ghost(n.toLocaleString('en-US', { maximumFractionDigits: 0 }));
 }
 
 // Percent from a stored FRACTION (0.0425 -> 4.25%).
@@ -52,9 +66,9 @@ export function num(v) {
 
 // Field kind by statementkit key: *_pct keys carry PERCENT UNITS
 // (12.5 = 12.5%); FRAC keys carry fractions (0.0175 = 1.75%); RATIO keys
-// (and any *_over_nav*) print 3dp; COUNT keys print 0dp (counts even when
-// the value parses as an integer dollar-lookalike); MONEY keys always print
-// 2dp. Unknown keys fall back to integer-ness (count vs money).
+// (and any *_over_nav*) print 3dp; COUNT keys print exact integers; MONEY
+// keys follow the dollar law (header). Unknown keys fall back to
+// integer-ness (count vs money).
 const PCTV = new Set(['tracking_error']);
 const FRAC = new Set([
 	'annualized_yield', 'annualized_yield_on_collateral', 'behavior_gap_annualized',
@@ -78,7 +92,7 @@ const RATIO = new Set([
 ]);
 // Count and money key patterns (substring level; report keys are snake_case).
 const COUNT = /rows|files|fills|blocks|legs|sections|points|months|periods|days|hour|index|snapshots|symbols|transfers|multiplier|ties|checked|passed|failed|compared|flagged|scanned|units|roots|banks|dates|members|ticker|closes|shares|with_ticker/;
-const MONEY = /usd|(^|_)nav|nav_(min|max|avg)|avg_nav|proceeds|amount|price|value|(^|_)fee|commissions?|interest|dividend|(^|_)tax|flows|deposit|withdraw|pnl|cost|collateral|loan|balance|accrued|loss|profit|expectancy|realized|residual|lending|current|securities|(^|_)cash|(^|_)mtm|(^|_)net$|(^|_)total$|(^|_)long$|(^|_)short$|(^|_)income$|(^|_)hours?$|insured_deposit/;
+const MONEY = /usd|(^|_)nav|nav_(min|max|avg)|avg_nav|proceeds|amount|price|value|(^|_)fee|commissions?|interest|dividend|(^|_)tax|flows|deposit|withdraw|pnl|cost|collateral|loan|balance|accrued|loss|profit|expectancy|realized|residual|lending|current|securities|(^|_)cash|(^|_)mtm|(^|_)net$|(^|_)total$|(^|_)long$|(^|_)short$|(^|_)income$|(^|_)hours?$|insured_deposit|(^|_)fx$/;
 export function kind(k) {
 	if (/(_|^)pct$/.test(k) || PCTV.has(k)) return 'pct';
 	if (RATIO.has(k) || /over_nav/.test(k)) return 'ratio';
@@ -123,11 +137,11 @@ export function cell(v, k) {
 		case 'pct': return pctVal(v);
 		case 'frac': return pct(v);
 		case 'ratio': return ratio(v);
-		case 'count': return money(v, 0);
-		case 'money': return money(v, 2);
+		case 'count': return count(v);
+		case 'money': return money(v);
 	}
 	// Unknown key: integers are counts, anything else money (display rounding).
-	return Number.isInteger(v) ? money(v, 0) : money(v, 2);
+	return Number.isInteger(v) ? count(v) : money(v);
 }
 
 // Format a stored rec TEXT literal at render (chart labels/tooltips).

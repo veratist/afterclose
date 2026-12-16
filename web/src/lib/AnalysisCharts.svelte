@@ -5,9 +5,9 @@
 	// tokens and re-applied live when html[data-theme]/[data-scale] flip.
 	// Tooltips print stored literals run through the fmt.js display rules.
 	import { lit, num } from '$lib/series.js';
-	import { litFmt } from '$lib/fmt.js';
+	import { litFmt, money } from '$lib/fmt.js';
 
-	let { points = [], mode = 'bars', kind = 'line', label = '', unit = '', signed = false, height = 300 } = $props();
+	let { points = [], mode = 'bars', kind = 'line', label = '', unit = '', signed = false, height = 300, dollars = false } = $props();
 
 	let box = $state(null);
 	let tip = $state('');
@@ -44,6 +44,10 @@
 				...chrome(c),
 				height
 			});
+			// Dollar charts print their price axis under the fmt.js dollar
+			// law (K/M/B numerals, dp by magnitude); v5 has no chart-level
+			// series default, so the format rides every addSeries call.
+			const pfOpts = mode === 'navgrowth' || dollars ? { priceFormat: { type: 'custom', formatter: money, minMove: 1 } } : {};
 			// null pkey is absence, not zero: IB nulls the Growth-of-$100
 			// portfolio cell and marks out-of-range cells "< -N" (both parse
 			// to null) once cash flows break the index — often because the
@@ -71,8 +75,11 @@
 				(lineVals.length * 2 >= pts.length && (!indexed || lineVals.every((o) => Math.abs(o.value) <= 1e5)))
 				? chart.addSeries(
 						lwc[type],
-						type === 'AreaSeries' ? { lineColor: c.accent, topColor: c.accent + '55', bottomColor: c.accent + '00' } : {}
-					)
+						{
+							...(type === 'AreaSeries' ? { lineColor: c.accent, topColor: c.accent + '55', bottomColor: c.accent + '00' } : {}),
+							...pfOpts
+						}
+				  )
 				: null;
 			// Signed bars keep the honesty of the old .dv cells and flow
 			// ticks: sign colors per datum, from theme tokens.
@@ -121,7 +128,7 @@
 			if (spec?.nkey) {
 				const navVals = valsFor((p) => num(p.rec, spec.nkey));
 				if (navVals.length * 2 >= pts.length) {
-					navS = chart.addSeries(lwc.LineSeries, { color: c.accent });
+					navS = chart.addSeries(lwc.LineSeries, { color: c.accent, ...pfOpts });
 					navS.setData(navVals);
 				}
 			}
@@ -133,7 +140,7 @@
 				.filter((b) => !linewise || b.vals.length * 2 >= pts.length)
 				.map((b) => (navAnchor != null ? { ...b, vals: chain(b.vals) } : b));
 			const lines = named.map((b, i) => {
-				const s = chart.addSeries(lwc.LineSeries, { color: [c.ink2, c.ink3, c.ink1][i % 3] });
+				const s = chart.addSeries(lwc.LineSeries, { color: [c.ink2, c.ink3, c.ink1][i % 3], ...pfOpts });
 				s.setData(b.vals);
 				return s;
 			});
@@ -154,7 +161,7 @@
 					return;
 				}
 				// Tooltips print the stored literal run through the same
-				// cell() rules (money 2dp, *_pct percent, ratio 3dp).
+				// cell() rules (money dollar law, *_pct percent, ratio 3dp).
 				const lf = (raw, key) => (raw == null ? '—' : litFmt(raw, key));
 				const raw = lit(p.rec, spec.pkey);
 				tip =

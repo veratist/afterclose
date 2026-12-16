@@ -166,7 +166,11 @@
 			.filter(([, m]) => m.n === picked.length)
 			.map(([d, m]) => ({ period_from: d, period_to: d, x: d, raw: m.parts.join(' + '), num: m.num }));
 	}
-	const histValue = $derived(chrono(per(histRows('holdings', 'market_value'), w)));
+	const histValue = $derived(
+		chrono(per(histRows('holdings', 'market_value'), w)).map((p) => ({
+			...p, lab: p.raw.split(' + ').map((s) => money(parseFloat(s))).join(' + ')
+		}))
+	);
 	const histWeight = $derived(
 		chrono(per(histRows('weights', 'weight'), w)).map((p) => ({
 			...p, num: p.num * 100, lab: pct(p.num)
@@ -339,7 +343,7 @@
 	<div class="grid g2">
 		{#if histValue.length > 1}
 			<Panel title={isGroup ? 'Group market value' : 'Market value trend'}>
-				<AnalysisCharts points={histValue} mode="value" kind="line"
+				<AnalysisCharts points={histValue} mode="value" kind="line" dollars
 					label={isGroup ? 'Picked market value' : 'Market value'} height={220}/>
 				<div class="sub">snapshots · {histSub(histValue)}</div>
 			</Panel>
