@@ -38,10 +38,11 @@
   --text-1:#EDE6D7; --text-2:#A89E8B; --text-3:#9E9481;
   --edge:#3F3A30;
   --accent:#3FC7B8;
-  /* Categorical ramp for the 100% stacked allocation band (step 13);
-     legible on --bg because the lead band wears no panel wash. */
+  /* Categorical ramp for the 100% stacked allocation band (step 13) and the
+     instrument-class inks; slots are SEMANTIC (see charts.js CLASS_SLOT).
+     Legible on --bg because the lead band wears no panel wash. */
   --cx-s1:#3FC7B8; --cx-s2:#A3B85B; --cx-s3:#7FA6D9;
-  --cx-s4:#D9A15C; --cx-s5:#B79CC7; --cx-s6:#C7BFAE;
+  --cx-s4:#E09A58; --cx-s5:#B79CC7; --cx-s6:#C7BFAE; --cx-s7:#C7BFAE;
   --ok:#5ECFC2; --warn:#D9A15C; --bad:#F28B82;
   /* Gain/loss indicators (marks, bars, chart columns) wear the vivid pair;
      --ok/--bad stay status/error text ink. Hearth: vivid = the inks. */
@@ -74,7 +75,11 @@ html[data-theme="light"]{
   --edge:#E3D9C6;
   --accent:#0F766E;
   --cx-s1:#0F766E; --cx-s2:#6C7A2C; --cx-s3:#3B5B8C;
-  --cx-s4:#8A5A17; --cx-s5:#6E4F7E; --cx-s6:#6B675E;
+  /* s4 sienna (Real Estate): the old brown-gold went muddy on cream.
+     s7 warm taupe is Cash's band-only sibling — s6 stays the text-safe
+     stone because the instrument chips paint s1..s6 into text (mixed 85%
+     toward ink, which still fails AA if the token is lightened). */
+  --cx-s4:#9C5A33; --cx-s5:#6E4F7E; --cx-s6:#6B675E; --cx-s7:#A89476;
   --ok:#0F6B52; --warn:#8A4A06; --bad:#B3261E;
   /* The calendar's light-edition vivid siblings: the dark text inks read
      muddy on small marks and fills, so every gain/loss indicator — ▲▼
@@ -477,6 +482,10 @@ svg text{ font-size:1rem; }
 .cx-tx{ fill:var(--text-3); stroke:none; }
 .cx-s1{ fill:var(--cx-s1); } .cx-s2{ fill:var(--cx-s2); } .cx-s3{ fill:var(--cx-s3); }
 .cx-s4{ fill:var(--cx-s4); } .cx-s5{ fill:var(--cx-s5); } .cx-s6{ fill:var(--cx-s6); }
+.cx-s7{ fill:var(--cx-s7); }
+/* 1px ground hairline between stacked segments: the broadsheet separator
+   that keeps mid-value neighbours from welding into one smear. */
+.seg{ stroke:var(--bg); stroke-width:1; }
 
 /* Lucide glyphs, inlined as static SVG: no icon script, no CDN, offline-safe.
    Sized in em so a glyph tracks the text beside it and the page's own

@@ -103,42 +103,107 @@ export function hourHist(hours, W = 1000, h = 210) {
 	return svg(W, h, b);
 }
 
-// points: [{x, buckets:[{name, raw, num}]}] — 100%-stacked weights, one
-// segment polygon per bucket-month (Q2: SVG-only; a crosshair engine would
-// ride the top series and kill per-bucket hover). Bucket order is first-seen
-// across months; ramp classes cycle .cx-s1..cx-s6.
+// points: [{x, buckets:[{name, raw, num}]}] — stacked weights (% of NAV),
+// one segment polygon per bucket-period (Q2: SVG-only; a crosshair engine
+// would ride the top series and kill per-bucket hover). Bucket order is
+// first-seen across months. Long legs stack up from the 0 line, short legs
+// down from it; the frame stretches to the worst point so margin months
+// stay inside the plot (an all-long book keeps the plain 0–100% band).
+
+// Asset classes wear FIXED ramp slots (semantic ink, mirroring the
+// instrument-class map in instruments.js), so a class is the same color in
+// every book regardless of which appears first; unknown names take the
+// lowest free slot, then cycle. The legend (stackLegend) draws from here,
+// so band and key can never disagree.
+const CLASS_SLOT = { 'Fixed Income': 1, Commodities: 2, Equities: 3, 'Real Estate': 4, Alternatives: 5, Cash: 7 };
+const stackNames = (pts) => {
+	const names = [];
+	for (const p of pts) for (const bu of p.buckets) if (!names.includes(bu.name)) names.push(bu.name);
+	return names;
+};
+function slotsOf(names) {
+	const m = new Map();
+	const taken = new Set();
+	for (const n of names)
+		if (CLASS_SLOT[n] && !taken.has(CLASS_SLOT[n])) {
+			m.set(n, CLASS_SLOT[n]);
+			taken.add(CLASS_SLOT[n]);
+		}
+	let next = 1;
+	names.forEach((n, i) => {
+		if (m.has(n)) return;
+		while (next <= 6 && taken.has(next)) next++;
+		if (next <= 6) {
+			m.set(n, next);
+			taken.add(next);
+			next++;
+		} else m.set(n, (i % 6) + 1); // all six named: cycle for strays
+	});
+	return m;
+}
+export function stackLegend(points) {
+	if (!points || !points.length) return [];
+	const names = stackNames(chron(points));
+	const slots = slotsOf(names);
+	return names.map((name) => ({ name, slot: slots.get(name) }));
+}
 export function stackArea(points, W = 1000, h = 260) {
 	if (!points || !points.length) return '';
 	const pts = chron(points);
-	const names = [];
-	for (const p of pts) for (const bu of p.buckets) if (!names.includes(bu.name)) names.push(bu.name);
+	const names = stackNames(pts);
+	const slots = slotsOf(names);
+	let lo = 0, hi = 100;
+	for (const p of pts) {
+		let pos = 0, neg = 0;
+		for (const bu of p.buckets) (bu.num > 0 ? (pos += bu.num) : (neg += bu.num));
+		hi = Math.max(hi, pos);
+		lo = Math.min(lo, neg);
+	}
 	const span = W - PL - PR;
 	const xAt = (i) => (pts.length === 1 ? PL + span / 2 : PL + (i * span) / (pts.length - 1));
-	const Y = (v) => PT + (h - PT - PB) * (1 - v / 100);
+	const Y = (v) => PT + ((hi - v) * (h - PT - PB)) / (hi - lo);
 	const share = (p, name) => p.buckets.find((x) => x.name === name)?.num ?? 0;
 	let b = '';
 	const polys = [];
 	const half = pts.length === 1 ? span * 0.3 : span / (pts.length - 1) / 2;
-	names.forEach((name, k) => {
+	names.forEach((name) => {
 		pts.forEach((p, i) => {
 			const bu = p.buckets.find((x) => x.name === name);
 			if (!bu || !bu.num) return;
-			const lo = names.slice(0, k).reduce((s, nm) => s + share(p, nm), 0);
+			// base = running stack of the same sign, in global name order
+			let base = 0;
+			for (const nm of names) {
+				if (nm === name) break;
+				const o = share(p, nm);
+				if (o && (bu.num > 0) === (o > 0)) base += o;
+			}
+			const yTop = Y(bu.num > 0 ? base + bu.num : base);
+			const yBot = Y(bu.num > 0 ? base : base + bu.num);
 			const x1 = Math.max(PL, i === 0 ? xAt(0) - half : xAt(i));
 			const x2 = Math.min(W - PR, i === pts.length - 1 ? xAt(i) + half : xAt(i + 1));
-			const quad = `${n(x1)},${n(Y(lo + bu.num))} ${n(x2)},${n(Y(lo + bu.num))} ${n(x2)},${n(Y(lo))} ${n(x1)},${n(Y(lo))}`;
-			polys.push(hov(`<polygon class="cx-s${(k % 6) + 1}" points="${quad}"/>`, `${name} ${pctVal(parseFloat(bu.raw ?? bu.num))}`));
+			const quad = `${n(x1)},${n(yTop)} ${n(x2)},${n(yTop)} ${n(x2)},${n(yBot)} ${n(x1)},${n(yBot)}`;
+			polys.push(hov(`<polygon class="cx-s${slots.get(name)} seg" points="${quad}"/>`, `${name} ${pctVal(parseFloat(bu.raw ?? bu.num))}`));
 		});
 	});
 	b += polys.join('');
-	for (const k of [0, 50, 100]) b += ln(PL, Y(k), W - PR, Y(k), 'cx-grid') + txt(PL - 8, Y(k) + 4, k + '%', 'cx-tx', 'end');
-	const slot = pts.length > 1 ? span / (pts.length - 1) : span;
+	// gridlines at 0/50/100; a stretched frame also labels its own edge so
+	// the scale reads honestly (only when it clears the nearest gridline by
+	// 8px), and a mid-plot zero line (short books) rides the axis stroke
+	const plab = (k) => (k < 0 ? '−' + Math.round(-k) : String(Math.round(k))) + '%';
+	const gl = (k, cls) => ln(PL, Y(k), W - PR, Y(k), cls) + txt(PL - 8, Y(k) + 4, plab(k), 'cx-tx', 'end');
+	b += gl(0, lo < 0 ? 'cx-axis' : 'cx-grid') + gl(50, 'cx-grid') + gl(100, 'cx-grid');
+	if (lo < 0 && Y(lo) - Y(0) >= 8) b += gl(lo, 'cx-grid');
+	if (hi > 100 && Y(100) - Y(hi) >= 8) b += gl(hi, 'cx-grid');
 	// Middle-anchored labels clamped into the plot rect: never clipped at
-	// the viewBox, never stepping on a neighbor. 16px months need ~66px of
-	// slot; thin to alternate months below that.
+	// the viewBox. A 7-char "YYYY-MM" month is ~62px at 16px and ~70px at
+	// large scale, so a label draws only once its clamped centre clears
+	// the last drawn one by 72 — the stride alone breaks where the end
+	// clamp shifts a label off its slot grid.
+	let lastLabX = -1e4;
 	pts.forEach((p, i) => {
-		if (slot < 66 && i % 2) return;
 		const x = Math.min(Math.max(xAt(i), PL + 32), W - PR - 32);
+		if (x - lastLabX < 72) return;
+		lastLabX = x;
 		b += txt(x, h - 12, p.x.slice(0, 7), 'cx-tx', 'middle');
 	});
 	return svg(W, h, b + ln(PL, h - PB, W - PR, h - PB, 'cx-axis'));

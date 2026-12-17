@@ -3,6 +3,7 @@
 	import Instruments from '$lib/Instruments.svelte';
 	import Panel from '$lib/Panel.svelte';
 	import PnlCalendar from '$lib/PnlCalendar.svelte';
+	import Skel from '$lib/Skel.svelte';
 	import Table from '$lib/Table.svelte';
 	import Term from '$lib/Term.svelte';
 	import { money, cell, label, pct, pctVal, litFmt, openFlag } from '$lib/fmt.js';
@@ -10,7 +11,8 @@
 	import { mask } from '$lib/privacy.svelte.js';
 	import { fetchFor } from '$lib/rows.js';
 	import { series, ownSeries, lit, num, weightsPct } from '$lib/series.js';
-	import { waterfall, hbars, hourHist, stackArea } from '$lib/charts.js';
+import { packLeads } from '$lib/laws.js';
+	import { waterfall, hbars, hourHist, stackArea, stackLegend } from '$lib/charts.js';
 
 	// The seven report tabs' panel grid, shared by the account overlay
 	// (/view) and the job audit page (D8). frag is the fragment dict
@@ -128,9 +130,24 @@
 	// Series points come from /api/series (snapshot store): rec travels as
 	// TEXT, so labels print stored literals (lit) while geometry floats (num).
 	let ser = $state({});
+	// packLeads' quiet-observer debounce (60ms) can outlast the skel window
+	// on a warm local API, letting the bandlead rail tag AFTER the chart
+	// mounted and reflow it. packLeads is idempotent and state-free, so the
+	// grid calls it in its own commit (effect runs pre-paint): the rail is
+	// on before the Allocation lead's first frame.
+	$effect(() => {
+		if (tab) packLeads();
+	});
+	// target -> settled (resolved or failed): cards whose primary render is
+	// series-driven show a Skel until their targets settle, so the Table
+	// fallback never paints first and then swaps to the chart (the
+	// Allocation flicker). A failed fetch settles too — fallback still wins.
+	let serReady = $state({});
 	$effect(() => {
 		const acct = seriesAccount;
 		if (!acct) return;
+		ser = {};
+		serReady = {}; // a new space must not paint the previous account's charts
 		// Audit pages are strict: they show this job's own space only — the
 		// 'all' fallback rows belong to other jobs (an activity job must
 		// not paint the entity's portfolio rows, nor a PA job flex strays).
@@ -138,7 +155,10 @@
 		const read = strict ? ownSeries : series;
 		for (const tg of ['nav-series', 'twr', 'attribution', 'idle-cash',
 			'return-series', 'growth-series', 'perf-summary', 'allocation-series', 'holdings'])
-			read(tg, acct).then((p) => (ser = { ...ser, [tg]: p })).catch(() => {});
+			read(tg, acct)
+				.then((p) => (ser = { ...ser, [tg]: p }))
+				.catch(() => {})
+				.finally(() => (serReady = { ...serReady, [tg]: true }));
 	});
 
 	// On nav-series/twr/attribution the dim column carries an account
@@ -301,18 +321,44 @@
 	const groHead = $derived.by(() => (groLast ? litFmt(lit(groLast.rec, 'vami')) : 'n/a'));
 	// allocation-series months carry weights_pct objects; the instrument dim
 	// is ignored in v1 (owner Q2), asset_class feeds the stacked band.
-	const allocRaw = $derived(chrono(per(ser['allocation-series'] ?? [], w)).filter((p) => p.dim === 'asset_class'));
-	const allocPts = $derived(allocRaw.map((p) => ({ x: p.period_from, buckets: weightsPct(p.rec) })));
-	const allocLast = $derived(allocRaw.at(-1));
+	// Grain law: flex pulls stamp daily points beside the monthly ones, so
+	// the coarsest frequency present drives the band. A daily-only book
+	// folds to month-end — the last daily record of each month, a shipped
+	// literal, never an averaged weight.
+	const GRAIN_ORDER = ['annual', 'quarterly', 'monthly', 'weekly'];
+	const ALLOC_MAX = 200; // snapshot gross past 2x NAV: composition is undefined there
+	const allocBand = $derived.by(() => {
+		const pts = chrono(per(ser['allocation-series'] ?? [], w)).filter((p) => p.dim === 'asset_class');
+		const navs = new Map(per(flat(ser['nav-series'] ?? []), w).map((p) => [p.period_from, p]));
+		let grain = pts; // daily (fallback) — month-folded below
+		for (const g of GRAIN_ORDER) {
+			const f = pts.filter((p) => p.frequency === g);
+			if (f.length) {
+				grain = f;
+				break;
+			}
+		}
+		const byMonth = new Map();
+		for (const p of grain) {
+			const buckets = weightsPct(p.rec);
+			const nv = navs.get(p.period_from);
+			const nav = nv && lit(nv.rec, 'closing_nav');
+			// a snapshot needs its same-period NAV (head pairing) and must
+			// stay within gross bounds to read as a composition
+			if (!buckets.length || nav == null || parseFloat(nav) <= 0) continue;
+			if (buckets.reduce((s, bu) => s + Math.abs(bu.num), 0) > ALLOC_MAX) continue;
+			byMonth.set(p.period_from.slice(0, 7), { x: p.period_from, buckets, nav });
+		}
+		const pts2 = [...byMonth.values()];
+		return { pts: pts2, skipped: new Set(grain.map((p) => p.period_from.slice(0, 7))).size - pts2.length };
+	});
+	const allocPts = $derived(allocBand.pts);
+	const allocLast = $derived(allocPts.at(-1));
 	// v0.6.0: allocation-series lost its nav key — NAV ships only in
 	// nav-series, so the band head pairs the same-period NAV point
-	// (wfRows idiom); no pair prints n/a, never a patched number.
-	const allocHead = $derived.by(() => {
-		if (!allocLast) return 'n/a';
-		const nv = per(flat(ser['nav-series'] ?? []), w).find((p) => p.period_from === allocLast.period_from);
-		const raw = nv && lit(nv.rec, 'closing_nav');
-		return raw == null ? 'n/a' : '$' + litFmt(raw, 'closing_nav');
-	});
+	// (wfRows idiom); no pair prints n/a, never a patched number. The
+	// snapshot gate keeps that pair, so the head reads the kept literal.
+	const allocHead = $derived(allocLast ? '$' + litFmt(allocLast.nav, 'closing_nav') : 'n/a');
 	// Waterfall pairs the newest windowed attribution record with the NAV
 	// record of the same period for honest opening/closing anchors.
 	const wfRows = $derived.by(() => {
@@ -381,6 +427,13 @@
 	let cwWf = $state(0);
 	let cwHour = $state(0), cwWash = $state(0), cwHold = $state(0), cwCcy = $state(0), cwAlloc = $state(0);
 	const svgAlloc = $derived(stackArea(allocPts, cwAlloc || 1000, 260));
+	const allocLegend = $derived(stackLegend(allocPts));
+	// the band pairs allocation snapshots with same-period NAV rows: it can
+	// only be judged once BOTH series settled (a job page without a series
+	// space has no fetches to wait for — the Table fallback is immediate)
+	const allocReady = $derived(
+		!seriesAccount || !!(serReady['allocation-series'] && serReady['nav-series'])
+	);
 	const svgWf = $derived(waterfall(wfRows, cwWf || 1000));
 	const svgHour = $derived(hourHist(hourRows, cwHour || 1000));
 	const svgWash = $derived(hbars(washRows, cwWash || 460));
@@ -529,10 +582,25 @@
 {:else if tab === 'holdings'}
 	<div class="grid g2">
 		<Panel title="Allocation" lead klass="span" notes={notes('allocation')}>
-			{#if svgAlloc}
+			{#if !allocReady}
+				<!-- .big present while loading too: the bandlead predicate is its
+				     PRESENCE, so the rail tags on at mount (pre-paint) and the
+				     chart measures its rail-width slot once, with no reflow when
+				     the real figure and band arrive together -->
+				<div class="big"><span class="skel" style="display:inline-block;width:5.5em;height:.85em;border-radius:5px"></span></div>
+				<Skel rows={8} />
+			{:else if svgAlloc}
 				<div class="big">{allocHead}</div>
-				<div class="sub">{allocRaw[0].period_from.slice(0, 7)} → {allocLast.period_from.slice(0, 7)}</div>
+				<div class="sub">
+					{allocPts[0].x.slice(0, 7)} → {allocLast.x.slice(0, 7)}
+					{#if allocBand.skipped > 0}· {allocBand.skipped} month{allocBand.skipped === 1 ? '' : 's'} without a usable snapshot{/if}
+				</div>
 				<div bind:clientWidth={cwAlloc}>{@html svgAlloc}</div>
+				<span class="cstrip" style="margin-left:0">
+					{#each [...allocLegend].reverse() as L (L.name)}
+						<span class="cs"><i class="cs-mark" style={`--cls:var(--cx-s${L.slot})`}></i>{L.name}</span>
+					{/each}
+				</span>
 			{:else}
 			<Table
 				cap
