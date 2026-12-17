@@ -359,8 +359,26 @@ import { packLeads } from '$lib/laws.js';
 		const levels = srcFreq === 'daily' ? ['day', 'week', 'month'] : srcFreq === 'weekly' ? ['week', 'month'] : ['month'];
 		const maxBars = Math.max(2, Math.floor(((cwAlloc || 1000) - 86) / ALLOC_MIN_BAR));
 		const level = levels.find((L) => new Set(snaps.map((s) => foldKey[L](s.x))).size <= maxBars) ?? levels.at(-1);
+		// human range a folded bar stands for (the hover card must print
+		// the range, not the single snapshot date)
+		const rangeOf = {
+			day: (k) => [k, k],
+			week: (k) => {
+				const e = new Date(k + 'T00:00:00');
+				e.setDate(e.getDate() + 6);
+				return [k, ymd(e)];
+			},
+			month: (k) => {
+				const [y, m] = k.split('-').map(Number);
+				return [k + '-01', ymd(new Date(y, m, 0))];
+			},
+		};
 		const byBucket = new Map();
-		for (const s of snaps) byBucket.set(foldKey[level](s.x), s); // last valid wins
+		for (const s of snaps) {
+			const k = foldKey[level](s.x);
+			const [x0, x1] = rangeOf[level](k);
+			byBucket.set(k, { ...s, x0, x1 }); // last valid wins
+		}
 		const pts2 = [...byBucket.values()];
 		// expected buckets between first and last kept date (skipped alarm)
 		const DAY = 86400000;

@@ -185,7 +185,7 @@ export function stackArea(points, W = 1000, h = 260, lab = (x) => x.slice(0, 7))
 			const yTop = Y(bu.num > 0 ? base + bu.num : base);
 			const yBot = Y(bu.num > 0 ? base : base + bu.num);
 			const quad = `${n(bx(i))},${n(yTop)} ${n(bx(i + 1))},${n(yTop)} ${n(bx(i + 1))},${n(yBot)} ${n(bx(i))},${n(yBot)}`;
-			polys.push(hov(`<polygon class="cx-s${slots.get(name)} seg" points="${quad}"/>`, `${name} ${pctVal(parseFloat(bu.raw ?? bu.num))}`));
+			polys.push(`<polygon class="cx-s${slots.get(name)} seg" points="${quad}"/>`);
 		});
 	});
 	b += polys.join('');
@@ -211,6 +211,21 @@ export function stackArea(points, W = 1000, h = 260, lab = (x) => x.slice(0, 7))
 		lastLabX = x;
 		lastHw = hw;
 		b += txt(x, h - 12, t, 'cx-tx', 'middle');
+	});
+	// One hover card per BAR (native <title>, multiline), painted last so
+	// it wins over the segments beneath: header is the period the bar
+	// stands for — a RANGE when the level folds days into weeks/months —
+	// then every non-zero bucket with its shipped literal pct.
+	pts.forEach((p, i) => {
+		const r0 = p.x0 ?? p.x, r1 = p.x1 ?? p.x;
+		const lines = [r0 === r1 ? r0 : `${r0} → ${r1}`];
+		if (p.x !== r0 && p.x !== r1) lines.push(`as of ${p.x}`);
+		for (const bu of p.buckets.filter((b) => b.num))
+			lines.push(`${bu.name}  ${pctVal(parseFloat(bu.raw ?? bu.num))}`);
+		b += hov(
+			`<rect x="${n(bx(i))}" y="${PT}" width="${n(step)}" height="${n(h - PT - PB)}" fill="#000" fill-opacity="0"/>`,
+			lines.join('\n'),
+		);
 	});
 	return svg(W, h, b + ln(PL, h - PB, W - PR, h - PB, 'cx-axis'));
 }
