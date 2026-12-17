@@ -463,6 +463,16 @@ td:has(.dv){ vertical-align:middle; }
             letter-spacing:0; text-transform:none; font-family:var(--fui);
             box-shadow:0 6px 18px -6px var(--cast); white-space:normal; }
 .term:hover .tip, .term:focus .tip{ display:block; }
+/* Chart hover card (allocation band): the .term .tip card recipe,
+   JS-anchored to the bar under the cursor (see ReportGrid). */
+.chartwrap{ position:relative; }
+.chart-tip{ position:absolute; transform:translate(-50%,calc(-100% - 10px)); z-index:5; pointer-events:none;
+            width:max-content; max-width:30ch; background-color:var(--panel);
+            border:1px solid var(--edge); border-radius:8px; padding:8px 10px;
+            font-size:.82rem; line-height:1.45; color:var(--text-1);
+            letter-spacing:0; font-family:var(--fui);
+            box-shadow:0 6px 18px -6px var(--cast); white-space:pre-line; }
+.chart-tip.below{ transform:translate(-50%,10px); }
 /* Provenance: the engineering layer, collapsed by default. */
 .prov{ margin:22px 0 0; font-size:.84rem; color:var(--text-2); }
 .prov summary{ cursor:pointer; }

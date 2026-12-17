@@ -468,6 +468,27 @@ import { packLeads } from '$lib/laws.js';
 	let cwHour = $state(0), cwWash = $state(0), cwHold = $state(0), cwCcy = $state(0), cwAlloc = $state(0);
 	const svgAlloc = $derived(stackArea(allocPts, cwAlloc || 1000, 260, allocLabel));
 	const allocLegend = $derived(stackLegend(allocPts));
+	// Hover card (no tooltip library): the bar's data-tip rect under the
+	// cursor anchors a .term .tip-style card above the bar top, flipping
+	// below when the bar leaves no headroom.
+	let allocTip = $state(null); // {t, x, y, below} | null
+	function allocChartTip(e) {
+		const hit = e.target instanceof Element ? e.target.closest('rect[data-tip]') : null;
+		if (!hit) {
+			allocTip = null;
+			return;
+		}
+		const hr = e.currentTarget.getBoundingClientRect();
+		const rr = hit.getBoundingClientRect();
+		const y = rr.top - hr.top;
+		const half = 120; // half max-width: keep the card inside the slot
+		allocTip = {
+			t: hit.getAttribute('data-tip') ?? '',
+			x: Math.min(Math.max((rr.left + rr.right) / 2 - hr.left, half), hr.width - half),
+			y,
+			below: y < 150,
+		};
+	}
 	// the band pairs allocation snapshots with same-period NAV rows: it can
 	// only be judged once BOTH series settled (a job page without a series
 	// space has no fetches to wait for — the Table fallback is immediate)
@@ -635,7 +656,12 @@ import { packLeads } from '$lib/laws.js';
 					{allocLabel(allocPts[0].x)} → {allocLabel(allocLast.x)}
 					{#if allocBand.skipped > 0}· {allocBand.skipped} {allocBand.level}{allocBand.skipped === 1 ? '' : 's'} without a usable snapshot{/if}
 				</div>
-				<div bind:clientWidth={cwAlloc}>{@html svgAlloc}</div>
+				<div class="chartwrap" bind:clientWidth={cwAlloc} onmousemove={allocChartTip} onmouseleave={() => (allocTip = null)}>
+					{@html svgAlloc}
+					{#if allocTip}
+						<div class="chart-tip{allocTip.below ? ' below' : ''}" style={`left:${allocTip.x}px; top:${allocTip.y}px`}>{@html allocTip.t}</div>
+					{/if}
+				</div>
 				<span class="cstrip" style="margin-left:0">
 					{#each [...allocLegend].reverse() as L (L.name)}
 						<span class="cs"><i class="cs-mark" style={`--cls:var(--cx-s${L.slot})`}></i>{L.name}</span>

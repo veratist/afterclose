@@ -212,20 +212,20 @@ export function stackArea(points, W = 1000, h = 260, lab = (x) => x.slice(0, 7))
 		lastHw = hw;
 		b += txt(x, h - 12, t, 'cx-tx', 'middle');
 	});
-	// One hover card per BAR (native <title>, multiline), painted last so
-	// it wins over the segments beneath: header is the period the bar
-	// stands for — a RANGE when the level folds days into weeks/months —
-	// then every non-zero bucket with its shipped literal pct.
+	// One hover card per BAR: a transparent rect (default-painted fill so
+	// it hit-tests) carries data-tip; ReportGrid renders the card (the
+	// .term .tip recipe). Header is the period the bar stands for — a
+	// RANGE when the level folds days into weeks/months — then every
+	// non-zero bucket as its legend chip (.cs) plus the shipped literal pct.
 	pts.forEach((p, i) => {
 		const r0 = p.x0 ?? p.x, r1 = p.x1 ?? p.x;
 		const lines = [r0 === r1 ? r0 : `${r0} → ${r1}`];
 		if (p.x !== r0 && p.x !== r1) lines.push(`as of ${p.x}`);
 		for (const bu of p.buckets.filter((b) => b.num))
-			lines.push(`${bu.name}  ${pctVal(parseFloat(bu.raw ?? bu.num))}`);
-		b += hov(
-			`<rect x="${n(bx(i))}" y="${PT}" width="${n(step)}" height="${n(h - PT - PB)}" fill="#000" fill-opacity="0"/>`,
-			lines.join('\n'),
-		);
+			lines.push(
+				`<span class="cs"><i class="cs-mark" style="--cls:var(--cx-s${slots.get(bu.name)})"></i>${esc(bu.name)}</span>  ${pctVal(parseFloat(bu.raw ?? bu.num))}`,
+			);
+		b += `<rect x="${n(bx(i))}" y="${PT}" width="${n(step)}" height="${n(h - PT - PB)}" fill="#000" fill-opacity="0" data-tip="${esc(lines.join('\n'))}"/>`;
 	});
 	return svg(W, h, b + ln(PL, h - PB, W - PR, h - PB, 'cx-axis'));
 }
