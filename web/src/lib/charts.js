@@ -147,7 +147,7 @@ export function stackLegend(points) {
 	const slots = slotsOf(names);
 	return names.map((name) => ({ name, slot: slots.get(name) }));
 }
-export function stackArea(points, W = 1000, h = 260) {
+export function stackArea(points, W = 1000, h = 260, lab = (x) => x.slice(0, 7)) {
 	if (!points || !points.length) return '';
 	const pts = chron(points);
 	const names = stackNames(pts);
@@ -160,12 +160,17 @@ export function stackArea(points, W = 1000, h = 260) {
 		lo = Math.min(lo, neg);
 	}
 	const span = W - PL - PR;
-	const xAt = (i) => (pts.length === 1 ? PL + span / 2 : PL + (i * span) / (pts.length - 1));
+	// Band axis: bar i tiles [PL + i*step, PL + (i+1)*step] — every bar the
+	// same width, labels centered UNDER their bar. (An interval axis with
+	// half-width end padding made the first bar 1.5x wide and left labels
+	// on bar boundaries, ambiguous once the level is coarse.)
+	const step = span / pts.length;
+	const bx = (i) => PL + i * step;
+	const cx = (i) => PL + (i + 0.5) * step;
 	const Y = (v) => PT + ((hi - v) * (h - PT - PB)) / (hi - lo);
 	const share = (p, name) => p.buckets.find((x) => x.name === name)?.num ?? 0;
 	let b = '';
 	const polys = [];
-	const half = pts.length === 1 ? span * 0.3 : span / (pts.length - 1) / 2;
 	names.forEach((name) => {
 		pts.forEach((p, i) => {
 			const bu = p.buckets.find((x) => x.name === name);
@@ -179,9 +184,7 @@ export function stackArea(points, W = 1000, h = 260) {
 			}
 			const yTop = Y(bu.num > 0 ? base + bu.num : base);
 			const yBot = Y(bu.num > 0 ? base : base + bu.num);
-			const x1 = Math.max(PL, i === 0 ? xAt(0) - half : xAt(i));
-			const x2 = Math.min(W - PR, i === pts.length - 1 ? xAt(i) + half : xAt(i + 1));
-			const quad = `${n(x1)},${n(yTop)} ${n(x2)},${n(yTop)} ${n(x2)},${n(yBot)} ${n(x1)},${n(yBot)}`;
+			const quad = `${n(bx(i))},${n(yTop)} ${n(bx(i + 1))},${n(yTop)} ${n(bx(i + 1))},${n(yBot)} ${n(bx(i))},${n(yBot)}`;
 			polys.push(hov(`<polygon class="cx-s${slots.get(name)} seg" points="${quad}"/>`, `${name} ${pctVal(parseFloat(bu.raw ?? bu.num))}`));
 		});
 	});
@@ -194,17 +197,20 @@ export function stackArea(points, W = 1000, h = 260) {
 	b += gl(0, lo < 0 ? 'cx-axis' : 'cx-grid') + gl(50, 'cx-grid') + gl(100, 'cx-grid');
 	if (lo < 0 && Y(lo) - Y(0) >= 8) b += gl(lo, 'cx-grid');
 	if (hi > 100 && Y(100) - Y(hi) >= 8) b += gl(hi, 'cx-grid');
-	// Middle-anchored labels clamped into the plot rect: never clipped at
-	// the viewBox. A 7-char "YYYY-MM" month is ~62px at 16px and ~70px at
-	// large scale, so a label draws only once its clamped centre clears
-	// the last drawn one by 72 — the stride alone breaks where the end
-	// clamp shifts a label off its slot grid.
-	let lastLabX = -1e4;
+	// Middle-anchored labels: clearance is TEXT-EDGE based (half-width
+	// ~4.5px/char at 16px + padding), so a 5-char "MM-DD" fits where a
+	// 7-char "YYYY-MM" would not. The end label is pulled in by its own
+	// half-width, never a fixed inset that leaves it starving for room
+	// against the neighbor it just cleared.
+	let lastLabX = -1e4, lastHw = 0;
 	pts.forEach((p, i) => {
-		const x = Math.min(Math.max(xAt(i), PL + 32), W - PR - 32);
-		if (x - lastLabX < 72) return;
+		const t = lab(p.x);
+		const hw = t.length * 4.5 + 4;
+		const x = Math.min(cx(i), W - hw - 2);
+		if (x - lastLabX < hw + lastHw + 6) return;
 		lastLabX = x;
-		b += txt(x, h - 12, p.x.slice(0, 7), 'cx-tx', 'middle');
+		lastHw = hw;
+		b += txt(x, h - 12, t, 'cx-tx', 'middle');
 	});
 	return svg(W, h, b + ln(PL, h - PB, W - PR, h - PB, 'cx-axis'));
 }

@@ -319,27 +319,31 @@ import { packLeads } from '$lib/laws.js';
 		return r == null ? 'n/a' : pctVal(parseFloat(r));
 	});
 	const groHead = $derived.by(() => (groLast ? litFmt(lit(groLast.rec, 'vami')) : 'n/a'));
-	// allocation-series months carry weights_pct objects; the instrument dim
-	// is ignored in v1 (owner Q2), asset_class feeds the stacked band.
-	// Grain law: flex pulls stamp daily points beside the monthly ones, so
-	// the coarsest frequency present drives the band. A daily-only book
-	// folds to month-end — the last daily record of each month, a shipped
-	// literal, never an averaged weight.
-	const GRAIN_ORDER = ['annual', 'quarterly', 'monthly', 'weekly'];
+	// Grain law: the FINEST frequency the book ships is the source (flex
+	// pulls stamp daily points beside the monthly ones), then fold it to
+	// the finest level whose bars clear ALLOC_MIN_BAR px at the real plot
+	// width — a narrow window (≤ YTD) reads weekly/daily, a 4-year window
+	// still reads monthly. A fold selects a shipped literal — the LAST
+	// valid snapshot in the bucket — never an averaged weight.
+	const ALLOC_MIN_BAR = 6;
 	const ALLOC_MAX = 200; // snapshot gross past 2x NAV: composition is undefined there
+	const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+	// Monday-start week key; local parse (toISOString would shift by TZ)
+	const weekKey = (s) => {
+		const d = new Date(s + 'T00:00:00');
+		d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+		return ymd(d);
+	};
 	const allocBand = $derived.by(() => {
 		const pts = chrono(per(ser['allocation-series'] ?? [], w)).filter((p) => p.dim === 'asset_class');
 		const navs = new Map(per(flat(ser['nav-series'] ?? []), w).map((p) => [p.period_from, p]));
-		let grain = pts; // daily (fallback) — month-folded below
-		for (const g of GRAIN_ORDER) {
-			const f = pts.filter((p) => p.frequency === g);
-			if (f.length) {
-				grain = f;
-				break;
-			}
+		let src = [];
+		for (const g of ['daily', 'weekly', 'monthly', 'quarterly', 'annual']) {
+			src = pts.filter((p) => p.frequency === g);
+			if (src.length) break;
 		}
-		const byMonth = new Map();
-		for (const p of grain) {
+		const snaps = [];
+		for (const p of src) {
 			const buckets = weightsPct(p.rec);
 			const nv = navs.get(p.period_from);
 			const nav = nv && lit(nv.rec, 'closing_nav');
@@ -347,11 +351,29 @@ import { packLeads } from '$lib/laws.js';
 			// stay within gross bounds to read as a composition
 			if (!buckets.length || nav == null || parseFloat(nav) <= 0) continue;
 			if (buckets.reduce((s, bu) => s + Math.abs(bu.num), 0) > ALLOC_MAX) continue;
-			byMonth.set(p.period_from.slice(0, 7), { x: p.period_from, buckets, nav });
+			snaps.push({ x: p.period_from, buckets, nav });
 		}
-		const pts2 = [...byMonth.values()];
-		return { pts: pts2, skipped: new Set(grain.map((p) => p.period_from.slice(0, 7))).size - pts2.length };
+		if (!snaps.length) return { pts: [], skipped: 0, level: 'month' };
+		const foldKey = { day: (x) => x, week: weekKey, month: (x) => x.slice(0, 7) };
+		const srcFreq = src[0]?.frequency;
+		const levels = srcFreq === 'daily' ? ['day', 'week', 'month'] : srcFreq === 'weekly' ? ['week', 'month'] : ['month'];
+		const maxBars = Math.max(2, Math.floor(((cwAlloc || 1000) - 86) / ALLOC_MIN_BAR));
+		const level = levels.find((L) => new Set(snaps.map((s) => foldKey[L](s.x))).size <= maxBars) ?? levels.at(-1);
+		const byBucket = new Map();
+		for (const s of snaps) byBucket.set(foldKey[level](s.x), s); // last valid wins
+		const pts2 = [...byBucket.values()];
+		// expected buckets between first and last kept date (skipped alarm)
+		const DAY = 86400000;
+		const first = snaps[0].x, last = snaps.at(-1).x;
+		const exp =
+			level === 'day'
+				? Math.round((+new Date(last + 'T00:00:00') - +new Date(first + 'T00:00:00')) / DAY) + 1
+				: level === 'week'
+					? Math.round((+new Date(last + 'T00:00:00') - +new Date(first + 'T00:00:00')) / (7 * DAY)) + 1
+					: +last.slice(0, 4) * 12 + +last.slice(5, 7) - (+first.slice(0, 4) * 12 + +first.slice(5, 7)) + 1;
+		return { pts: pts2, skipped: exp - pts2.length, level };
 	});
+	const allocLabel = $derived(allocBand.level === 'month' ? (x) => x.slice(0, 7) : (x) => x.slice(5));
 	const allocPts = $derived(allocBand.pts);
 	const allocLast = $derived(allocPts.at(-1));
 	// v0.6.0: allocation-series lost its nav key — NAV ships only in
@@ -426,7 +448,7 @@ import { packLeads } from '$lib/laws.js';
 	// cover the first paint before measurement).
 	let cwWf = $state(0);
 	let cwHour = $state(0), cwWash = $state(0), cwHold = $state(0), cwCcy = $state(0), cwAlloc = $state(0);
-	const svgAlloc = $derived(stackArea(allocPts, cwAlloc || 1000, 260));
+	const svgAlloc = $derived(stackArea(allocPts, cwAlloc || 1000, 260, allocLabel));
 	const allocLegend = $derived(stackLegend(allocPts));
 	// the band pairs allocation snapshots with same-period NAV rows: it can
 	// only be judged once BOTH series settled (a job page without a series
@@ -592,8 +614,8 @@ import { packLeads } from '$lib/laws.js';
 			{:else if svgAlloc}
 				<div class="big">{allocHead}</div>
 				<div class="sub">
-					{allocPts[0].x.slice(0, 7)} → {allocLast.x.slice(0, 7)}
-					{#if allocBand.skipped > 0}· {allocBand.skipped} month{allocBand.skipped === 1 ? '' : 's'} without a usable snapshot{/if}
+					{allocLabel(allocPts[0].x)} → {allocLabel(allocLast.x)}
+					{#if allocBand.skipped > 0}· {allocBand.skipped} {allocBand.level}{allocBand.skipped === 1 ? '' : 's'} without a usable snapshot{/if}
 				</div>
 				<div bind:clientWidth={cwAlloc}>{@html svgAlloc}</div>
 				<span class="cstrip" style="margin-left:0">
