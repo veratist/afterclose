@@ -4,7 +4,8 @@
 	// else the upstream-derived NAV delta (implied_pnl), else the analysis
 	// return; heat reads the return when it exists (flow-safe), else the
 	// dollar. Nothing computed in the view is called P&L — a derived dollar
-	// comes from the report and is labelled as derived in the tooltip.
+	// comes from the report, carries a † mark, and the footer note explains
+	// the mark (shown only while marks are on screen).
 	// Heat geometry uses a percentile scale so one
 	// garbage TWR (nav-chain on a ~0 base) cannot flatten the view; the
 	// printed figures stay verbatim.
@@ -286,6 +287,11 @@
 	// Month dollars: printed period P&L (or Σ of members' printed P&L),
 	// else the attribution sum (entity's, or Σ of members').
 	const dlrOf = (v) => (v?.pnl ? v.pnl.n : v?.sumPnl ?? v?.attr ?? v?.sumAttr ?? null);
+	// A month value whose $ is a REPORTED figure (printed P&L, Σ of
+	// members' printed P&L, or attribution dollars).
+	const repDlr = (v) => !!((v?.pnl && !v.pnl.d) || v?.attr != null || v?.sumAttr != null || v?.sumPnl != null);
+	// Months containing at least one ΔNAV-derived day cell.
+	const derM = $derived(new Set([...days.values()].filter((d) => d.pnl?.d).map((d) => d.d.slice(0, 7))));
 	// Last resort when no monthly record covers the month: Σ of the
 	// daily cells (derived).
 	const daySum = (m) => {
@@ -307,17 +313,17 @@
 		const rows = [];
 		for (let i = 0; i < lead + len; i += 7) {
 			const cs = [];
-			let wk = null, wkHas = false;
+			let wk = null, wkHas = false, wkImp = false;
 			for (let j = 0; j < 7; j++) {
 				const off = j >= 5;
 				const dn = i + j - lead + 1;
 				if (dn < 1) { cs.push({ blank: true, off, pn: dn + prevLen }); continue; }
 				if (dn > len) { cs.push({ blank: true, off, pn: dn - len }); continue; }
 				const d = ds[dn - 1];
-				if (d?.pnl) { wk = (wk ?? 0) + d.pnl.n; wkHas = true; }
+				if (d?.pnl) { wk = (wk ?? 0) + d.pnl.n; wkHas = true; wkImp = wkImp || !!d.pnl.d; }
 				cs.push({ dn, d, off, heat: heat(dayHeatVal(d), s), bar: barStyle(dayHeatVal(d), bmax) });
 			}
-			rows.push({ cs, wk: wkHas ? wk : null });
+			rows.push({ cs, wk: wkHas ? wk : null, wkImp });
 		}
 		const got = ds.filter(Boolean);
 		// Weekend columns shrink when no weekend session landed in view.
@@ -331,6 +337,7 @@
 			rows,
 			tight: wkData.map((has) => (has ? '1fr' : '0.55fr')),
 			hasDollar: got.some((d) => d.pnl),
+			implied: got.some((d) => d.pnl?.d),
 			hasRet: got.some((d) => d.ret || d.frate),
 			ret: months.get(m)?.ret ?? null,
 		chg: (() => { const v = months.get(m); return v?.open != null && v?.close != null ? v.close - v.open : null; })(),
@@ -358,7 +365,11 @@
 			const chg = v?.open != null && v?.close != null ? v.close - v.open : null;
 			const ds = dlrOf(v) == null && chg == null ? daySum(m) : null;
 			const d = dlrOf(v) ?? chg ?? ds; // one-line tile: dollar first, then return
+			// † mark: the tile's $ is not a reported figure (implied pnl,
+			// NAV-change fallback, or a Σ-daily covering derived days).
+			const dM = d != null && (v ? !repDlr(v) : derM.has(m));
 			return { s, m, v, bars, live: !!v || got.length > 0, dlr: dlrOf(v) ?? chg ?? ds, ds, chg,
+				dM,
 				dS: d != null ? sgn(d, money) : null, pS: v?.ret ? sgn(v.ret.n, pct) : null };
 		});
 		const s = scale(list.map((x) => monHeatVal(x.v)));
@@ -367,6 +378,7 @@
 		return {
 			list: list.map((x) => ({ ...x, heat: heat(monHeatVal(x.v), s) })),
 			empty: !bounds.list.some((m) => m.startsWith(cur)),
+			implied: list.some((x) => x.dM),
 			chain: withOpen && withClose ? withClose.v.close - withOpen.v.open : null
 		};
 	});
@@ -379,11 +391,21 @@
 			const ms = SHORT.map((s2, i) => months.get(y + '-' + pad(i + 1)) ?? null);
 			const withOpen = ms.find((v) => v?.open != null);
 			const withClose = [...ms].reverse().find((v) => v?.close != null);
-			return { y, ms, heat: ms.map((v) => heat(monHeatVal(v), s)),
-				dlrs: ms.map((v) => dlrOf(v) ?? (v?.open != null && v?.close != null ? v.close - v.open : null) ?? (v ? null : daySum(y + '-' + pad(mi + 1)))),
+			const dlrs = ms.map((v, mi) => dlrOf(v) ?? (v?.open != null && v?.close != null ? v.close - v.open : null) ?? (v ? null : daySum(y + '-' + pad(mi + 1))));
+			return { y, ms, heat: ms.map((v) => heat(monHeatVal(v), s)), dlrs,
+				imps: ms.map((v, mi) => dlrs[mi] != null && (v ? !repDlr(v) : derM.has(y + '-' + pad(mi + 1)))),
 				chg: withOpen && withClose ? withClose.close - withOpen.open : null };
 		});
 	});
+
+	// † marks exist iff a $ in view is not a reported figure: an
+	// implied_pnl print, a NAV-change fallback dollar, or a Σ covering
+	// derived days. The footer explains the marks and hides with them.
+	const impliedNote = $derived(
+		mode === 'm' ? !!mrows && (mrows.implied || (mrows.sum == null && mrows.chg != null))
+			: mode === 'y' ? !!ymonths && (ymonths.implied || ymonths.chain != null)
+			: !!grid && grid.some((r) => r.chg != null || r.imps.some(Boolean))
+	);
 
 	// --- navigation ---
 
@@ -507,7 +529,7 @@
 								{@const dl = c.d.pnl ? sgn(c.d.pnl.n, money) : null}
 								{@const pc = c.d.ret ? sgn(c.d.ret.n, pctVal) : c.d.frate ? sgn(c.d.frate.n * 100, pctVal) : null}
 								{#if dl || pc}<span class="v"
-									>{#if dl}<i class="{dl.c}">{dl.g}</i>{dl.t}{/if}
+									>{#if dl}<i class="{dl.c}">{dl.g}</i>{dl.t}{#if c.d.pnl?.d}<i class="dm" aria-hidden="true">†</i>{/if}{/if}
 									{#if pc}<span class="sub" class:lead={!dl}><i class="{pc.c}">{pc.g}</i>{pc.t}</span>{/if}</span>{/if}
 							{/if}
 							{#if c.bar}<i class="bar" style="width:{c.bar.w}%;background-color:{c.bar.hc}"></i>{/if}
@@ -516,7 +538,7 @@
 				{/each}
 				{#if mrows.hasDollar}
 					{@const wk = r.wk == null ? null : sgn(r.wk, money)}
-					<div class="wk" class:null={wk == null}>{#if wk}<i class="{wk.c}">{wk.g}</i>{wk.t}{/if}</div>
+					<div class="wk" class:null={wk == null}>{#if wk}<i class="{wk.c}">{wk.g}</i>{wk.t}{#if r.wkImp}<i class="dm" aria-hidden="true">†</i>{/if}{/if}</div>
 				{/if}
 			</div>
 		{/each}
@@ -530,7 +552,7 @@
 		{#if !mrows.hasDollar && !mrows.hasRet}<span>No daily records cover {label}.</span>{/if}
 		{#if mrows.sum != null}
 			{@const v = sgn(mrows.sum, money)}
-			<span class="tot">Month <i class="{v.c}">{v.g}</i>{v.t}</span>
+			<span class="tot">Month <i class="{v.c}">{v.g}</i>{v.t}{#if mrows.implied}<i class="dm" aria-hidden="true">†</i>{/if}</span>
 			{#if mrows.ret}
 				{@const r = sgn(mrows.ret.n, pct)}
 				<span class="tot">· Return <i class="{r.c}">{r.g}</i>{r.t}</span>
@@ -539,7 +561,7 @@
 		{:else}
 			{#if mrows.chg != null}
 				{@const c = sgn(mrows.chg, money)}
-				<span class="tot">Month change <i class="{c.c}">{c.g}</i>{c.t}</span>
+				<span class="tot">Month change <i class="{c.c}">{c.g}</i>{c.t}<i class="dm" aria-hidden="true">†</i></span>
 			{/if}
 			{#if mrows.ret}
 				{@const r = sgn(mrows.ret.n, pct)}
@@ -566,7 +588,7 @@
 			>
 				<span class="mn">{x.s}</span>
 				{#if x.dS || x.pS}
-					<span class="v">{#if x.dS}<i class="{x.dS.c}">{x.dS.g}</i>{x.dS.t}{/if}
+					<span class="v">{#if x.dS}<i class="{x.dS.c}">{x.dS.g}</i>{x.dS.t}{#if x.dM}<i class="dm" aria-hidden="true">†</i>{/if}{/if}
 						{#if x.pS}<span class="sub" class:lead={!x.dS}><i class="{x.pS.c}">{x.pS.g}</i>{x.pS.t}</span>{/if}</span>
 				{/if}
 				{#if !x.dS && !x.pS && (x.v?.flows ?? x.v?.sumFlows)}
@@ -589,7 +611,7 @@
 		</span>
 		{#if ymonths.chain != null}
 			{@const v = sgn(ymonths.chain, money)}
-			<span class="tot">{cur} change <i class="{v.c}">{v.g}</i>{v.t}</span>
+			<span class="tot">{cur} change <i class="{v.c}">{v.g}</i>{v.t}<i class="dm" aria-hidden="true">†</i></span>
 		{/if}
 	</p>
 {:else if mode === 'g' && grid}
@@ -618,7 +640,7 @@
 								{:else}<span class="v dim-na">—</span>{/if}
 								{#if r.dlrs[mi] != null}
 									{@const d = sgn(r.dlrs[mi], money)}
-									<span class="v2"><i class="{d.c}">{d.g}</i>{d.t}</span>
+									<span class="v2"><i class="{d.c}">{d.g}</i>{d.t}{#if r.imps[mi]}<i class="dm" aria-hidden="true">†</i>{/if}</span>
 								{/if}
 							</button>
 						{:else}
@@ -626,7 +648,7 @@
 						{/if}
 					{/each}
 					<span class="ych">
-						{#if r.chg != null}{@const v = sgn(r.chg, money)}<i class="{v.c}">{v.g}</i>{v.t}{/if}
+						{#if r.chg != null}{@const v = sgn(r.chg, money)}<i class="{v.c}">{v.g}</i>{v.t}<i class="dm" aria-hidden="true">†</i>{/if}
 					</span>
 				</div>
 			{/each}
@@ -642,6 +664,9 @@
 {/if}
 {#if days.size}
 	<p class="sub">Daily TWR series unavailable pending statementkit; days with no printed return chain from the prior-day NAV.</p>
+{/if}
+{#if impliedNote}
+	<p class="sub"><i class="dm">†</i> implied from NAV change, not reported.</p>
 {/if}
 </div>
 
@@ -691,6 +716,9 @@
 	/* same-row pair: dollar leads at row size, percent rides along smaller */
 	.v .sub { margin-left:3px; font-size:.66rem; font-weight:550;
 		color:color-mix(in srgb, var(--text-1) 68%, transparent); }
+	/* dagger on implied $: state-neutral, sits by the number */
+	.dm { font-style:normal; vertical-align:super; font-size:.62em; margin-left:1px;
+		color:color-mix(in srgb, var(--text-1) 55%, transparent); }
 	.v .sub i { font-style:normal; color:inherit; }
 	.v .sub.lead { font-size:inherit; font-weight:inherit; color:inherit; }
 	.mcell .v .sub { margin-left:6px; font-size:.82rem; }
