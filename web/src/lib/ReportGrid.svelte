@@ -335,7 +335,12 @@ import { packLeads } from '$lib/laws.js';
 		return ymd(d);
 	};
 	const allocBand = $derived.by(() => {
-		const pts = chrono(per(ser['allocation-series'] ?? [], w)).filter((p) => p.dim === 'asset_class');
+		let pts = chrono(per(ser['allocation-series'] ?? [], w)).filter(
+			(p) => p.dim === 'asset_class' || p.dim === 'nav_class'
+		);
+		// PA buckets win any date it covers; nav_class is the XML-only tail
+		const paDates = new Set(pts.filter((p) => p.dim === 'asset_class').map((p) => p.period_from));
+		pts = pts.filter((p) => p.dim === 'asset_class' || !paDates.has(p.period_from));
 		const navs = new Map(per(flat(ser['nav-series'] ?? []), w).map((p) => [p.period_from, p]));
 		let src = [];
 		for (const g of ['daily', 'weekly', 'monthly', 'quarterly', 'annual']) {
