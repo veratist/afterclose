@@ -326,7 +326,6 @@ import { packLeads } from '$lib/laws.js';
 	// still reads monthly. A fold selects a shipped literal — the LAST
 	// valid snapshot in the bucket — never an averaged weight.
 	const ALLOC_MIN_BAR = 6;
-	const ALLOC_MAX = 200; // snapshot gross past 2x NAV: composition is undefined there
 	const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 	// Monday-start week key; local parse (toISOString would shift by TZ)
 	const weekKey = (s) => {
@@ -352,10 +351,9 @@ import { packLeads } from '$lib/laws.js';
 			const buckets = weightsPct(p.rec);
 			const nv = navs.get(p.period_from);
 			const nav = nv && lit(nv.rec, 'closing_nav');
-			// a snapshot needs its same-period NAV (head pairing) and must
-			// stay within gross bounds to read as a composition
+			// a snapshot needs its same-period NAV (head pairing);
+			// levered stacks render as-is — the diverging frame absorbs them
 			if (!buckets.length || nav == null || parseFloat(nav) <= 0) continue;
-			if (buckets.reduce((s, bu) => s + Math.abs(bu.num), 0) > ALLOC_MAX) continue;
 			snaps.push({ x: p.period_from, buckets, nav });
 		}
 		if (!snaps.length) return { pts: [], skipped: 0, level: 'month' };
