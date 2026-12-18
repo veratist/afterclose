@@ -521,11 +521,10 @@ import { packLeads } from '$lib/laws.js';
 	<!-- Change = P&L identity: NAV change net of net flows. A close-based
 	     opening already contains the head record's own flow. -->
 	{@const pnl = open != null && close != null ? close - open - ((flows ?? 0) - lo.headFlow) : null}
-	<!-- Change % is the TWR chain, and only when it covers the pick. -->
-	{@const chain = t('twr')?.chain}
-	{@const pctOk = chain?.cumulative_return != null && rs.length > 0
-		&& chain.from != null && chain.from <= rs[0].period_from
-		&& chain.to != null && chain.to >= rs[rs.length - 1].period_to}
+	<!-- Change % = window P&L over the window opening NAV (owner law
+	     2026-12-18: the start pins to the period pick; the whole-import
+	     TWR chain is the Chain card's story, never this tile's). -->
+	{@const pctR = open != null && open > 0 && pnl != null ? pnl / open : null}
 	<div class="grid g2">
 		<Panel title="Net assets" lead notes={notes('nav-series')}>
 			<div class="big">{close != null ? '$' + money(close) : 'n/a'}</div>
@@ -558,25 +557,16 @@ import { packLeads } from '$lib/laws.js';
 								{pnl < 0 ? '−' : '+'}${money(Math.abs(pnl))}
 							</div>
 						</div>
-						{#if chain}
-							<div>
-								<span class="sub">Change %</span>
-								<div class="big">
-									{pctOk
-										? (chain.cumulative_return < 0 ? '−' : '+') + pct(Math.abs(chain.cumulative_return))
-										: 'n/a'}
-								</div>
+						<div>
+							<span class="sub">Change %</span>
+							<div class="big">
+								{pctR == null
+									? 'n/a'
+									: (pctR < 0 ? '−' : '+') + pct(Math.abs(pctR))}
 							</div>
-						{/if}
+						</div>
 					{/if}
 				</div>
-				{#if pnl != null && chain && !pctOk}
-					<div class="sub" style="margin-top:8px">
-						{chain.cumulative_return == null
-							? `TWR chain incomplete over this import (${chain.periods ?? 0} periods)`
-							: `chain covers only ${chain.from} → ${chain.to}, not this window`}
-					</div>
-				{/if}
 			{/if}
 		</Panel>
 		<Panel title="P&L attribution" notes={notes('attribution')}>
