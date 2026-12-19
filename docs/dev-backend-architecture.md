@@ -139,7 +139,9 @@ and 4 stand; still one SQLite file). The law, as a table keyed by target:
   `wash-sales`, …) are one WHOLE fragment per account, replaced wholesale
   by a newer session's own fragment; they are never re-merged record by
   record.
-- D3 — a Flex pull never replaces an activity upload's whole fragment.
+- D3 — a Flex pull never replaces an activity upload's whole fragment;
+  it may only seed an empty space or refresh its own kind's fragment
+  (newest flex wins), the gate the `flex-seed-v1` law token pins.
 - D4 — records flow across spaces only by their own `account` key: a
   consolidated bundle's keyed records feed each member's space; unkeyed
   records stay in the session's own space.

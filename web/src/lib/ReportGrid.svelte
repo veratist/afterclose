@@ -107,10 +107,10 @@ import { packLeads } from '$lib/laws.js';
 		return f.closing_nav != null ? { open: f.closing_nav, headFlow: f.flows_net ?? 0 } : null;
 	}
 
-	// Net flows over the window's nav records. Flex days carry flows_net;
-	// activity blocks carry the components figure — but a monthly block can
-	// overlap flex days, so its component counts only when no daily record
-	// covers its span (the day already counted the event).
+	// Net flows over the window's nav records. Flex days carry flows_net or
+	// their own D&W component; activity blocks carry the components figure —
+	// the overlap gate stops a MONTHLY block's component from double-counting
+	// a flex day's event, and must never fire on a daily record's own span.
 	function windowFlows(rs) {
 		const daily = rs.filter((r) => r.frequency === 'daily');
 		let s = null;
@@ -118,7 +118,8 @@ import { packLeads } from '$lib/laws.js';
 			let f = r.flows_net;
 			if (f == null) {
 				f = r.components?.['Deposits & Withdrawals'] ?? null;
-				if (f != null && daily.some((d) => d.period_to >= r.period_from && d.period_from <= r.period_to))
+				if (f != null && r.frequency !== 'daily' &&
+					daily.some((d) => d.period_to >= r.period_from && d.period_from <= r.period_to))
 					f = null;
 			}
 			if (f != null) s = (s ?? 0) + f;

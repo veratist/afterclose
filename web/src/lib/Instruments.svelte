@@ -21,6 +21,9 @@
 	const has = (n) => t(n) && Object.keys(t(n)).length > 0;
 
 	const vocab = $derived(vocabOf(frag, w));
+	// Roster under All periods: when a window pick collapses the roster to
+	// zero while the book itself is not empty, explain the evidence law.
+	const vocabAll = $derived(vocabOf(frag, null));
 	const picked = $derived(syms.split(',').filter(Boolean));
 	const isGroup = $derived(picked.length > 1);
 	const one = $derived(isGroup ? '' : picked[0] ?? '');
@@ -30,13 +33,15 @@
 	const stats = (pairs) => pairs.filter((p) => p[2] != null);
 	// Coverage sub, same helper as ReportGrid (wide for undated aggregates).
 	const wsub = (name, wide = false) => windowSub(sources, name, wide);
-	// One status law per symbol for the whole tab: is_open on either the
-	// symbol-pnl or the contribution row (the two books can disagree across
-	// a multi-file session; open in either is open); a symbol in neither
-	// list has no status.
+	// One status law per symbol for the whole tab: the NEWEST holdings
+	// snapshot in the window IS the open book (per-symbol flex/PA rows);
+	// else is_open on the symbol-pnl or contribution row (the two books can
+	// disagree across a multi-file session; open in either is open); a
+	// symbol in none of them has no status.
 	const openSp = $derived(bySymbol(bookRows('symbol-pnl')));
 	const openCo = $derived(rowsByName('contribution'));
 	const statusOf = (sym) => {
+		if (holdBy.has(sym)) return 'open';
 		const p = openSp.get(sym), c = openCo.get(sym);
 		if (!p && !c) return null;
 		return p?.is_open || c?.is_open ? 'open' : 'closed';
@@ -313,7 +318,10 @@
 					{/each}
 				</span>
 			{/snippet}
-			{#if w && !rows.length}
+			{#if w && !rows.length && vocabAll.length}
+				<div class="sub">no dated per-symbol rows in this window — this book’s {vocabAll.length}
+					instruments sit in undated session aggregates, visible under ‘All periods’</div>
+			{:else if w && !rows.length}
 				<div class="sub">no position snapshot in this window</div>
 			{:else}
 				<Table {rows} {cols} classOf={(v) => classOf(v.instrument)} banded/>

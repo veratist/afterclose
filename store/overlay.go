@@ -43,6 +43,9 @@ func lawHash() string {
 			t, l.kind, l.list, l.freq, l.dim, l.date,
 			strings.Join(l.extra, ","), l.probe)
 	}
+	// Merge-gate semantics that live outside the law table (flex-seed
+	// relaxes the wholeFragment isFlex veto) must move the hash too.
+	fmt.Fprint(h, "flex-seed-v1\n")
 	return hex.EncodeToString(h.Sum(nil))
 }
 
@@ -230,22 +233,30 @@ func applyJob(tx *sql.Tx, jobID int64, only string) error {
 
 func mergeFrag(tx *sql.Tx, acct, stamp, target string, l law, raw []byte,
 	jobID int64, source string, isFlex bool, now string) error {
-	upsert := `INSERT INTO overlay(account, target, mkey, pdate, rec,
+	upsertHead := `INSERT INTO overlay(account, target, mkey, pdate, rec,
 	  source_job, source, applied_at) VALUES(?,?,?,?,?,?,?,?)
 	  ON CONFLICT(account, target, mkey) DO UPDATE SET
 	  pdate=excluded.pdate, rec=excluded.rec,
 	  source_job=excluded.source_job, source=excluded.source,
-	  applied_at=excluded.applied_at WHERE overlay.source_job < excluded.source_job`
+	  applied_at=excluded.applied_at`
+	upsert := upsertHead + ` WHERE overlay.source_job < excluded.source_job`
 	if l.kind == wholeFragment {
-		// D3: an auto Flex pull may refresh dated records but never
-		// replaces an uploaded window aggregate wholesale. D4: a session
-		// aggregate describes its own scope — a consolidated upload's
-		// trades table must not replace a member's own; it lands only in
-		// the session space.
-		if isFlex || acct != stamp || !probeNonEmpty(raw, l.probe) {
+		// D1: a stub never writes. D4: a session aggregate describes its
+		// own scope — it lands only in the space the session is stamped
+		// for, never a member's.
+		if acct != stamp || !probeNonEmpty(raw, l.probe) {
 			return nil
 		}
-		_, err := tx.Exec(upsert, acct, target, "", "", string(raw), jobID, source, now)
+		guard := "overlay.source_job < excluded.source_job"
+		if isFlex {
+			// D3 (relaxed at flex-seed-v1): a Flex pull may seed or
+			// refresh its own space's aggregate — newest flex wins —
+			// but never replaces an uploaded fragment (an upload is
+			// explicit user intent; it may replace a flex seed).
+			guard = "overlay.source <> 'upload' AND " + guard
+		}
+		_, err := tx.Exec(upsertHead+" WHERE "+guard,
+			acct, target, "", "", string(raw), jobID, source, now)
 		return err
 	}
 	items, topFreq := elems(raw, l.list)

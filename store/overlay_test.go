@@ -130,6 +130,43 @@ func TestOverlayFlexSparesWholeFragment(t *testing.T) {
 	}
 }
 
+// flex-seed-v1: a Flex job seeds its own space's wholeFragment slot and
+// the NEWEST flex refreshes it; an uploaded fragment then replaces the
+// seed, and flex never overwrites an upload again.
+func TestOverlayFlexSeedsWholeFragment(t *testing.T) {
+	s := open(t)
+	addJob(t, s, "all", `{"files":[],"accounts":[]}`, map[string]string{
+		"trades": `{"fills":5,"blocks":[{"a":1}]}`}, true)
+	addJob(t, s, "all", `{"files":[],"accounts":[]}`, map[string]string{
+		"trades": `{"fills":8,"blocks":[{"a":2}]}`}, true)
+	if err := s.BackfillOverlay(); err != nil {
+		t.Fatal(err)
+	}
+	if got, _, _ := s.OverlayReport("all"); !strings.Contains(string(got["trades"]), `"fills":8`) {
+		t.Fatalf("newest flex did not refresh its own seed: %s", got["trades"])
+	}
+	addJob(t, s, "all", `{"files":[],"accounts":[]}`, map[string]string{
+		"trades": `{"fills":3,"blocks":[{"a":3}]}`}, false)
+	addJob(t, s, "all", `{"files":[],"accounts":[]}`, map[string]string{
+		"trades": `{"fills":9,"blocks":[{"a":4}]}`}, true)
+	if err := s.BackfillOverlay(); err != nil {
+		t.Fatal(err)
+	}
+	if n := overlayCount(t, s, "all", "trades"); n != 0 {
+		t.Fatalf("trades mkey rows %d, want 0 (the seed is the mkey='' whole row)", n)
+	}
+	targets, sources, err := s.OverlayReport("all")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := string(targets["trades"]); !strings.Contains(got, `"fills":3`) {
+		t.Errorf("post-upload flex pull overwrote the upload: %s", got)
+	}
+	if sources["trades"].Kind != "upload" || sources["trades"].Job != 3 {
+		t.Errorf("trades source %+v, want upload job 3", sources["trades"])
+	}
+}
+
 // D4: records from another session enter a member overlay only when
 // they carry their own account key naming that member.
 func TestOverlayKeyedCrossFeed(t *testing.T) {
