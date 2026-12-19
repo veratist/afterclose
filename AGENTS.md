@@ -36,7 +36,7 @@
    `scripts/sanitize.py`. Before any release or push, run the leak gate
    kept under `internal/` (real account ids, history scan).
 3. All statement parsing goes through the statementkit Go binding
-   (public module `github.com/heshiming/statementkit/bindings/go`). No
+   (public module `github.com/grossrisk/statementkit/bindings/go`). No
    parsing or statement math is re-implemented in Go; the backend stores
    and serves report JSON verbatim.
 4. Statement report JSON keeps exact decimals: never round-trip report

@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	sk "github.com/heshiming/statementkit/bindings/go"
+	sk "github.com/grossrisk/statementkit/bindings/go"
 	_ "github.com/heshiming/tapehouse/native" // keys the link to the native lib stamp
 	"github.com/heshiming/tapehouse/pull"
 	"github.com/heshiming/tapehouse/server"

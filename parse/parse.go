@@ -6,7 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 
-	sk "github.com/heshiming/statementkit/bindings/go"
+	sk "github.com/grossrisk/statementkit/bindings/go"
 )
 
 // Targets lists every named statementkit target (statementkit v0.7.4).

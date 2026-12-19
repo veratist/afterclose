@@ -2,7 +2,7 @@
 
 Turn Interactive Brokers activity-statement CSVs into readable account
 reports. Parsing is done entirely by
-[statementkit](https://github.com/heshiming/statementkit) (Rust core, C
+[statementkit](https://github.com/grossrisk/statementkit) (Rust core, C
 ABI) through its Go binding; Tapehouse stores the standardized reports in
 one SQLite file and serves a web UI over them.
 

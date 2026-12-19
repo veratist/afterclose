@@ -5,7 +5,7 @@
 #   web/package.json's dev:go) works as-is.
 
 GO ?= go
-SK_TAG := v0.7.5
+SK_TAG := v0.7.7
 ENV := . native/env.sh &&
 
 native: native/statementkit/target/release/libstatementkit_c.a
@@ -18,7 +18,7 @@ native: native/statementkit/target/release/libstatementkit_c.a
 native/statementkit:
 	mkdir -p native
 	git clone --depth 1 --branch $(SK_TAG) \
-	  https://github.com/heshiming/statementkit native/statementkit
+	  https://github.com/grossrisk/statementkit native/statementkit
 
 native/statementkit/target/release/libstatementkit_c.a: native/statementkit
 	cd native/statementkit && cargo build --release -p statementkit-c
