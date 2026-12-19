@@ -1,9 +1,9 @@
-# Tapehouse
+# Afterclose
 
 Turn Interactive Brokers activity-statement CSVs into readable account
 reports. Parsing is done entirely by
 [statementkit](https://github.com/grossrisk/statementkit) (Rust core, C
-ABI) through its Go binding; Tapehouse stores the standardized reports in
+ABI) through its Go binding; Afterclose stores the standardized reports in
 one SQLite file and serves a web UI over them.
 
 Not affiliated with or endorsed by Interactive Brokers LLC.
@@ -24,8 +24,8 @@ make build       # single binary in bin/, frontend embedded
 
 ## Usage
 
-`bin/tapehouse serve` opens the UI + API at `127.0.0.1:8172` (override
-with `TAPEHOUSE_BIND`); data lives in `./data/`. Upload IBKR activity
+`bin/afterclose serve` opens the UI + API at `127.0.0.1:8172` (override
+with `AFTERCLOSE_BIND`); data lives in `./data/`. Upload IBKR activity
 statement CSVs from the web UI; every import runs one statementkit
 session and the report pages read the stored results. Import
 PortfolioAnalyst CSVs for full-history timeseries charts; Flex XML keeps

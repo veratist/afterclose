@@ -4,8 +4,8 @@ root = "."
 tmp_dir = "tmp"
 
 [build]
-  cmd = "go build -o ./tmp/tapehouse-dev ./cmd/tapehouse"
-  entrypoint = ["./tmp/tapehouse-dev", "serve"]
+  cmd = "go build -o ./tmp/afterclose-dev ./cmd/afterclose"
+  entrypoint = ["./tmp/afterclose-dev", "serve"]
   include_ext = ["go"]
   # data dirs churn the SQLite WAL (restart storm); web has its own HMR;
   # native/ holds the statementkit checkout + static lib.
@@ -18,5 +18,5 @@ tmp_dir = "tmp"
   stop_on_error = false # a broken edit keeps the last working server up
 
 [env]
-  TAPEHOUSE_DATA_DIR = "data-dev"
-  TAPEHOUSE_BIND = "127.0.0.1:8172"
+  AFTERCLOSE_DATA_DIR = "data-dev"
+  AFTERCLOSE_BIND = "127.0.0.1:8172"

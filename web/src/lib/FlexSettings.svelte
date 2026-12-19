@@ -86,7 +86,7 @@
 	<li>Enable Flex Web Service and generate a token —
 		<a href="https://www.interactivebrokers.com/docs/web-api/flex-web-service/client-portal-configuration/enable-and-create-access-token"
 			target="_blank" rel="noreferrer">Enable + token</a></li>
-	<li>Paste the token and Query ID here; tapehouse pulls hourly and parses each statement into a job.</li>
+	<li>Paste the token and Query ID here; afterclose pulls hourly and parses each statement into a job.</li>
 </ol>
 <div class="fx">
 <table class="flex">

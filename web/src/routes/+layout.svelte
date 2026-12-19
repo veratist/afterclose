@@ -75,7 +75,7 @@
 
 	// Draggable rail width (vertical mode only; top mode overrides the grid).
 	// The saved px is pre-applied to --rail-w by the boot script in app.html.
-	const RAIL_MIN = 180, RAIL_MAX = 480, RAIL_DEF = 236, RAIL_KEY = 'tapehouse.railw';
+	const RAIL_MIN = 180, RAIL_MAX = 480, RAIL_DEF = 236, RAIL_KEY = 'afterclose.railw';
 	let railW = $state(RAIL_DEF);
 	let dragging = $state(false);
 

@@ -19,8 +19,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/heshiming/tapehouse/parse"
-	"github.com/heshiming/tapehouse/store"
+	"github.com/heshiming/afterclose/parse"
+	"github.com/heshiming/afterclose/store"
 )
 
 const (
@@ -61,7 +61,7 @@ type Engine struct {
 
 func New(st *store.Store, spoolDir string) *Engine {
 	base := baseURL
-	if v := os.Getenv("TAPEHOUSE_FLEX_URL"); v != "" {
+	if v := os.Getenv("AFTERCLOSE_FLEX_URL"); v != "" {
 		base = v
 	}
 	return &Engine{st: st, spool: spoolDir, base: base,

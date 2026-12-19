@@ -16,7 +16,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/heshiming/tapehouse/parse"
+	"github.com/heshiming/afterclose/parse"
 	_ "modernc.org/sqlite"
 )
 
@@ -254,7 +254,7 @@ func periodFromName(name string) (kind, start, end string) {
 }
 
 // isXML routes on the first content byte (BOM/whitespace skipped): `<` is
-// Flex XML. That byte is the ONLY content tapehouse reads from an XML report
+// Flex XML. That byte is the ONLY content afterclose reads from an XML report
 // — everything inside belongs to statementkit (plan ruling D1).
 func isXML(b []byte) bool {
 	for len(b) > 0 && (b[0] == ' ' || b[0] == '	' || b[0] == '\r' ||

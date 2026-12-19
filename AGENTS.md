@@ -1,4 +1,4 @@
-# Tapehouse Project
+# Afterclose Project
 
 ## Project Philosophy
 
@@ -23,7 +23,7 @@
 14. Keep commit message concise, and use bullet points whenever appropriate.
 15. Reuse as much existing code and logic as possible.
 
-## Tapehouse Specifics
+## Afterclose Specifics
 
 1. This repo is published open source. Nothing under `internal/` is ever
    committed, and no tracked file, comment, doc, or commit message may
@@ -51,4 +51,4 @@
 8. Dev entry is `cd web && npm run dev2` (concurrently: vite HMR on 8171
    + air-hot-reloaded backend on 127.0.0.1:8172, dev DB in `data-dev/`) —
    never plain `npm run dev` or bare `go run`. Ports 8171/8172 are
-   tapehouse's; 8099 seeker, 8145/8146 herald stay clear.
+   afterclose's; 8099 seeker, 8145/8146 herald stay clear.

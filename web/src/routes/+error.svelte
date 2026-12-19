@@ -10,7 +10,7 @@
 <Title v="home" label="Not found" />
 <div class="panel">
 	{#if page.status === 404}
-		<p>{unknownView() ? 'There is no report tab by that name.' : 'No such page on this Tapehouse.'}</p>
+		<p>{unknownView() ? 'There is no report tab by that name.' : 'No such page on this Afterclose.'}</p>
 	{:else}
 		<p>Something went wrong: {page.error?.message ?? `server said ${page.status}`}.</p>
 	{/if}

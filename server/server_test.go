@@ -13,7 +13,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/heshiming/tapehouse/store"
+	"github.com/heshiming/afterclose/store"
 )
 
 func newTest(t *testing.T) *httptest.Server {

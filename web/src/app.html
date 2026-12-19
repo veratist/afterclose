@@ -6,19 +6,19 @@
 			// Saved theme (light|dark; unset = follow system) and type-scale
 			// before first paint (written by Controls).
 			try {
-				var p = localStorage.getItem('tapehouse.theme');
+				var p = localStorage.getItem('afterclose.theme');
 				document.documentElement.setAttribute('data-theme',
 					(p === 'light' || p === 'dark') ? p :
 					(matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'));
-				if (localStorage.getItem('tapehouse.scale') === 'lg') document.documentElement.setAttribute('data-scale', 'lg');
+				if (localStorage.getItem('afterclose.scale') === 'lg') document.documentElement.setAttribute('data-scale', 'lg');
 				// Saved rail width; bounds must match the clamp in +layout.svelte.
-				var w = parseInt(localStorage.getItem('tapehouse.railw'), 10);
+				var w = parseInt(localStorage.getItem('afterclose.railw'), 10);
 				if (w >= 180 && w <= 480) document.documentElement.style.setProperty('--rail-w', w + 'px');
 			} catch (e) {}
 		</script>
 		<link rel="icon" href="%sveltekit.assets%/favicon.svg" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
-		<title>Tapehouse</title>
+		<title>Afterclose</title>
 		%sveltekit.head%
 	</head>
 	<body data-sveltekit-preload-data="hover">

@@ -34,11 +34,11 @@ Condensed + IBM Plex Sans, absolute `/fonts/…` `@font-face` srcs).
 
 | localStorage key | Written by | Effect |
 |---|---|---|
-| `tapehouse.theme` | `Controls.svelte` | `html[data-theme]` = `light` (Sand) / `dark` (Hearth); unset follows OS |
-| `tapehouse.scale` | `Controls.svelte` | `html[data-scale=lg]` large type |
-| `tapehouse.railw` | `+layout.svelte` | rail width px (clamped 180–480) |
-| `tapehouse.acct` | `account.svelte.js` | selected rail account |
-| `tapehouse.analysis` | `settings.svelte.js` | analysis knobs fed to every import |
+| `afterclose.theme` | `Controls.svelte` | `html[data-theme]` = `light` (Sand) / `dark` (Hearth); unset follows OS |
+| `afterclose.scale` | `Controls.svelte` | `html[data-scale=lg]` large type |
+| `afterclose.railw` | `+layout.svelte` | rail width px (clamped 180–480) |
+| `afterclose.acct` | `account.svelte.js` | selected rail account |
+| `afterclose.analysis` | `settings.svelte.js` | analysis knobs fed to every import |
 
 ## Routes
 
@@ -189,7 +189,7 @@ so the rail deep-links) from a fragment dict. Rules that shape them:
 - The `instruments` tab is a RE-SLICE, never consumer math: the same
   fragments plus the `holdings`/`weights` series (per-`dim`). The pick
   rides `?syms=` (rewritten with `replaceState`) and persists to
-  `localStorage['tapehouse.syms']`, restored on load; `SymbolPicker`
+  `localStorage['afterclose.syms']`, restored on load; `SymbolPicker`
   lives in `Title .tools`. Sums run over additive rows only —
   non-additive values (weights, ratios, returns) are group-summed only
   when the fragment's own rows add up, otherwise nothing prints; a

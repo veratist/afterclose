@@ -5,7 +5,7 @@ import (
 	"errors"
 	"log"
 
-	"github.com/heshiming/tapehouse/parse"
+	"github.com/heshiming/afterclose/parse"
 )
 
 // BackfillStatus describes the background re-parse that serve starts when

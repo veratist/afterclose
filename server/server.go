@@ -9,8 +9,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/heshiming/tapehouse/parse"
-	"github.com/heshiming/tapehouse/store"
+	"github.com/heshiming/afterclose/parse"
+	"github.com/heshiming/afterclose/store"
 )
 
 const maxImport = 64 << 20 // per file

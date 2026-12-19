@@ -1,9 +1,9 @@
 # Dev backend architecture
 
-One Go binary (`cmd/tapehouse`) embeds the built SvelteKit frontend,
+One Go binary (`cmd/afterclose`) embeds the built SvelteKit frontend,
 serves a JSON API under `/api`, and owns one SQLite file as its only
 durable state. All statement parsing goes through the statementkit Go
-binding — tapehouse never parses or does statement math in Go
+binding — afterclose never parses or does statement math in Go
 (`AGENTS.md` rule 3), and report JSON reaches the browser byte-verbatim.
 
 Related docs: [dev-database.md](dev-database.md) (schema + mock rows),
@@ -13,7 +13,7 @@ Related docs: [dev-database.md](dev-database.md) (schema + mock rows),
 
 | Package | Files | Responsibility |
 |---|---|---|
-| `cmd/tapehouse` | `main.go` | CLI (`serve`, `version`); boot order; embedded static file server with SPA fallback |
+| `cmd/afterclose` | `main.go` | CLI (`serve`, `version`); boot order; embedded static file server with SPA fallback |
 | `server/` | `server.go` `rows.go` `zip.go` `series.go` `flex.go` | HTTP routes, rows endpoints, import handler, zip unpack, error bodies (always JSON `{"err":…}`) |
 | `store/` | `store.go` `series.go` `rows.go` `overlay.go` `flex.go` | SQLite migrations, the import transaction, all queries, series snapshots, the rows page helper, the per-account overlay merge, Flex config/ledger rows |
 | `parse/` | `parse.go` | the ONLY statementkit caller: one session → per-target JSON + meta |
@@ -25,9 +25,9 @@ The Go build cache does not track `-L` archives, so `make native` writes
 `native/libstamp.go` (const = hash of the `.a`) and `main.go` blank-imports
 it — any lib rebuild busts the cache and forces a real relink.
 
-## Boot sequence (`tapehouse serve`)
+## Boot sequence (`afterclose serve`)
 
-1. `store.Open(<TAPEHOUSE_DATA_DIR>/tapehouse.db)` — WAL, busy_timeout,
+1. `store.Open(<AFTERCLOSE_DATA_DIR>/afterclose.db)` — WAL, busy_timeout,
    pending migrations (`PRAGMA user_version`). Migration DDL is fully
    synchronous here, so no other writer ever sees a mid-migration schema.
 2. `store.BackfillOverlay()` — synchronous materialization of the
@@ -38,15 +38,15 @@ it — any lib rebuild busts the cache and forces a real relink.
    Running after Open is the contract: the goroutine only ever parses
    against the post-migration schema.
 4. `server.New(st)` — the `/api` mux.
-5. unless `TAPEHOUSE_FLEX_OFF=1`: `go pull.New(st, <data>/flex).Loop(ctx)`
+5. unless `AFTERCLOSE_FLEX_OFF=1`: `go pull.New(st, <data>/flex).Loop(ctx)`
    — Flex engine on a 5-minute tick.
-6. `http.ListenAndServe(TAPEHOUSE_BIND)` (default `127.0.0.1:8172`) over
+6. `http.ListenAndServe(AFTERCLOSE_BIND)` (default `127.0.0.1:8172`) over
    a root mux: `/api/` → API, `/` → embedded `frontend_dist` with SPA
    fallback (unknown paths serve `index.html`; `/api/*` misses 404).
 
-Env vars: `TAPEHOUSE_DATA_DIR` (default `data`), `TAPEHOUSE_BIND`,
-`TAPEHOUSE_FLEX_OFF=1` (silence the puller for drills),
-`TAPEHOUSE_FLEX_URL` (Flex base-URL override, test-only).
+Env vars: `AFTERCLOSE_DATA_DIR` (default `data`), `AFTERCLOSE_BIND`,
+`AFTERCLOSE_FLEX_OFF=1` (silence the puller for drills),
+`AFTERCLOSE_FLEX_URL` (Flex base-URL override, test-only).
 
 ## Data flow
 
@@ -102,7 +102,7 @@ How bytes become database rows. Two ingest doors, one import path.
 - Numeric literals never round-trip a Go/JS float on a path that reaches
   a displayed value: `reports.report` and `series.rec` hold raw text.
   Format detection is statementkit's job (`meta.files[].format`); the
-  only byte tapehouse itself reads from an XML body is its first
+  only byte afterclose itself reads from an XML body is its first
   non-whitespace character (routing, `isXML`).
 
 ### Output into the database
@@ -263,7 +263,7 @@ a fixed clock (`e.now`), spool under `t.TempDir()`.
 ```sh
 make native   # clone statementkit @ v0.7.4, cargo build the static lib, write env.sh
 make test     # go vet + go test (sources native/env.sh first)
-make build    # web: npm run build  →  go build -o bin/tapehouse ./cmd/tapehouse
+make build    # web: npm run build  →  go build -o bin/afterclose ./cmd/afterclose
 ```
 
 Dev loop: `cd web && npm run dev2` — air hot-reloads the backend on

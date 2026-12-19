@@ -1,5 +1,5 @@
 ---
-name: Tapehouse
+name: Afterclose
 description: Local IBKR statement reports, kept by the hearth.
 colors:
   bg: "#242019"
@@ -130,13 +130,13 @@ components:
     padding: "9px 12px"
 ---
 
-# Design System: Tapehouse
+# Design System: Afterclose
 
 ## Overview
 
 **Creative North Star: "The Hearth Ledger"**
 
-Tapehouse is the accounting desk set by the fire. The ground is a warm,
+Afterclose is the accounting desk set by the fire. The ground is a warm,
 near-black sand; panels sit on it like fitted tiles, raised just enough
 to catch lamplight along their top lip. Light falls from above — a
 select is a tile lifted out of the surface, never a hole pressed into
@@ -348,7 +348,7 @@ so an icon never adds a new ink to a line of text.
 - **Face:** the panel token with the 1px seam, 8px corner, the panels' pool cast and top catch-lip; an 11px rotated-square notch points at its trigger. Anchored top-right, 8px below the trigger.
 - **Trigger:** the control family's well (`--inset`), micro-caps count badge.
 - **Internals:** instrument-type groups as flab micro-caps headers; rows hover to the groove; a carved popfoot carries the picked count and a `tiny` clear control (26px, the family's geometry at one step down).
-- **Selection law:** the pick lives in `?syms=` + `localStorage['tapehouse.syms']`, never component-private state.
+- **Selection law:** the pick lives in `?syms=` + `localStorage['afterclose.syms']`, never component-private state.
 
 ### Panels (cards)
 - **Corner style:** 8px. **Background:** panel token. **Border:** 1px seam.

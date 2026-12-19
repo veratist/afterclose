@@ -8,7 +8,7 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/heshiming/tapehouse/store"
+	"github.com/heshiming/afterclose/store"
 )
 
 func rowsErr(w http.ResponseWriter, code int, msg string) {

@@ -35,6 +35,6 @@ dev2: native
 
 build: native
 	cd web && npm run build
-	$(ENV) $(GO) build -o bin/tapehouse ./cmd/tapehouse
+	$(ENV) $(GO) build -o bin/afterclose ./cmd/afterclose
 
 .PHONY: native test vet dev2 build

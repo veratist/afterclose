@@ -80,12 +80,12 @@
 		return () => window.removeEventListener('resize', meas);
 	});
 	try {
-		const saved = localStorage.getItem('tapehouse.cal');
+		const saved = localStorage.getItem('afterclose.cal');
 		if (saved === 'y' || saved === 'g') mode = saved;
 	} catch { /* private mode: default month */ }
 	function setMode(m) {
 		mode = m;
-		try { localStorage.setItem('tapehouse.cal', m); } catch {}
+		try { localStorage.setItem('afterclose.cal', m); } catch {}
 	}
 
 	// --- data build: day cells, month rows, snapshot position marks ---

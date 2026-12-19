@@ -4,14 +4,14 @@ import { account } from './account.svelte.js';
 
 export const privacy = $state({ on: false });
 try {
-	privacy.on = localStorage.getItem('tapehouse.privacy') === '1';
+	privacy.on = localStorage.getItem('afterclose.privacy') === '1';
 } catch {}
 
 export function togglePrivacy() {
 	privacy.on = !privacy.on;
 	try {
-		if (privacy.on) localStorage.setItem('tapehouse.privacy', '1');
-		else localStorage.removeItem('tapehouse.privacy');
+		if (privacy.on) localStorage.setItem('afterclose.privacy', '1');
+		else localStorage.removeItem('afterclose.privacy');
 	} catch {}
 }
 

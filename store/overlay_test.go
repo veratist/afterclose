@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/heshiming/tapehouse/parse"
+	"github.com/heshiming/afterclose/parse"
 )
 
 // addJob plants a minimal done job with hand-written report fragments so

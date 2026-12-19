@@ -42,10 +42,10 @@ share.
 ## Capabilities and Constraints
 
 - All statement parsing goes through statementkit (public Go binding);
-  Tapehouse never reimplements parsing or statement math. A missing
+  Afterclose never reimplements parsing or statement math. A missing
   parse capability is specced as a document for upstream statementkit,
   not hacked locally.
-- Work outside statements is in Tapehouse's own scope: external
+- Work outside statements is in Afterclose's own scope: external
   reference data (e.g. FRED series for benchmark charts and performance
   math) may be fetched and computed here.
 - Report JSON keeps exact decimals; numbers on a path that reaches a
@@ -60,7 +60,7 @@ share.
 
 ## Brand Commitments
 
-- Name: Tapehouse. SVG wordmark (web/src/lib/logo.svg) rides the theme
+- Name: Afterclose. SVG wordmark (web/src/lib/logo.svg) rides the theme
   ink; favicon.svg on every page.
 - Self-hosted webfonts, no CDN dependency: IBM Plex Sans, Barlow Semi
   Condensed (OFL; licenses in web/static/fonts/LICENSE.md).
@@ -86,7 +86,7 @@ share.
    losses went.
 2. Clear, elegant, concise beats exhaustive.
 3. A report is done when it is worth screenshotting.
-4. Parsing is statementkit's job; Tapehouse owns storage, external
+4. Parsing is statementkit's job; Afterclose owns storage, external
    reference data, analysis, and presentation.
 5. Design-spec mockups are the bar; deviation requires a clearly better
    idea.

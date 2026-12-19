@@ -1,8 +1,8 @@
 # Dev database
 
 One SQLite file is the single durable store. Production default
-`data/tapehouse.db`; the `npm run dev2` loop uses `data-dev/tapehouse.db`
-(override with `TAPEHOUSE_DATA_DIR`). Opened WAL with `busy_timeout=5000`
+`data/afterclose.db`; the `npm run dev2` loop uses `data-dev/afterclose.db`
+(override with `AFTERCLOSE_DATA_DIR`). Opened WAL with `busy_timeout=5000`
 and `synchronous=NORMAL` (`store.Open`). The DDL lives in `store/store.go`
 (`migrations`); batch *i* lands `PRAGMA user_version = i+1` and replays as
 a no-op on an upgraded database (current version: 7). `reports` and

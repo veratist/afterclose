@@ -69,14 +69,14 @@
 		const q = page.url.searchParams.get('syms');
 		if (q != null) return q.split(',').filter(Boolean);
 		try {
-			return (localStorage.getItem('tapehouse.syms') ?? '').split(',').filter(Boolean);
+			return (localStorage.getItem('afterclose.syms') ?? '').split(',').filter(Boolean);
 		} catch {
 			return [];
 		}
 	});
 	function setSyms(list) {
 		try {
-			localStorage.setItem('tapehouse.syms', list.join(','));
+			localStorage.setItem('afterclose.syms', list.join(','));
 		} catch { /* private mode: the URL still carries the pick */ }
 		const q = new URLSearchParams(page.url.searchParams);
 		if (list.length) q.set('syms', list.join(','));

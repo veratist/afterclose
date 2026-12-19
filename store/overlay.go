@@ -17,7 +17,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/heshiming/tapehouse/parse"
+	"github.com/heshiming/afterclose/parse"
 )
 
 // lawKey is the settings row storing the law version below. lawVersion

@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/heshiming/tapehouse/parse"
+	"github.com/heshiming/afterclose/parse"
 )
 
 func imported(t *testing.T) (*Store, int64) {

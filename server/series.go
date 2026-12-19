@@ -4,8 +4,8 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/heshiming/tapehouse/parse"
-	"github.com/heshiming/tapehouse/store"
+	"github.com/heshiming/afterclose/parse"
+	"github.com/heshiming/afterclose/store"
 )
 
 func knownTarget(t string) bool {

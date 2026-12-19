@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/heshiming/tapehouse/parse"
+	"github.com/heshiming/afterclose/parse"
 )
 
 func fixture(t *testing.T, names ...string) []File {
@@ -191,7 +191,7 @@ func TestImportFlexXML(t *testing.T) {
 		t.Errorf("trades report %s", tr)
 	}
 	// malformed XML inside: statementkit's FSM tolerates it (counts bad
-	// elements, reports empty) — tapehouse stays content-blind and stores
+	// elements, reports empty) — afterclose stays content-blind and stores
 	// the honest empty report rather than rejecting.
 	bad := []File{{Name: "broken.xml", Data: []byte("<x not xml")}}
 	bj, err := s.Import(bad, []string{"trades"}, nil, "all")

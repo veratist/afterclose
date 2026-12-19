@@ -12,7 +12,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/heshiming/tapehouse/store"
+	"github.com/heshiming/afterclose/store"
 )
 
 func postAcct(t *testing.T, srv *httptest.Server, account string, files ...string) int {

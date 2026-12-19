@@ -1,4 +1,4 @@
-module github.com/heshiming/tapehouse
+module github.com/heshiming/afterclose
 
 go 1.26.0
 

@@ -1,7 +1,7 @@
 {
  "schemaVersion": 2,
- "generatedAt": "2026-12-15T08:00:12Z",
- "title": "Design System: Tapehouse",
+ "generatedAt": "2026-12-19T10:42:41Z",
+ "title": "Design System: Afterclose",
  "extensions": {
   "colorMeta": {
    "bg": {
@@ -530,7 +530,7 @@
  ],
  "narrative": {
   "northStar": "The Hearth Ledger",
-  "overview": "Tapehouse is the accounting desk set by the fire. The ground is a warm, near-black sand; panels sit on it like fitted tiles, raised just enough to catch lamplight along their top lip. Light falls from above — a select is a tile lifted out of the surface, never a hole pressed into it, and pressing one pushes it back down flush with the material. Every destination owns one bright section hue inherited from the rainbow rail; a screen wears exactly one hue. Depth is a physical vocabulary: groove, well, cut, raised tile, catch-lip. Nothing floats that hasn't earned it.",
+  "overview": "Afterclose is the accounting desk set by the fire. The ground is a warm, near-black sand; panels sit on it like fitted tiles, raised just enough to catch lamplight along their top lip. Light falls from above — a select is a tile lifted out of the surface, never a hole pressed into it, and pressing one pushes it back down flush with the material. Every destination owns one bright section hue inherited from the rainbow rail; a screen wears exactly one hue. Depth is a physical vocabulary: groove, well, cut, raised tile, catch-lip. Nothing floats that hasn't earned it.",
   "keyCharacteristics": [
    "Warm sand ground with cool teal lamplight accent; two named editions — Hearth (dark, default) and Sand (light).",
    "One destination hue per screen, inherited via [data-v] from the rail.",

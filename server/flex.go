@@ -7,7 +7,7 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/heshiming/tapehouse/store"
+	"github.com/heshiming/afterclose/store"
 )
 
 // flexRoutes exposes Flex report setups. Token is write-only: every reply

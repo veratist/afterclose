@@ -97,7 +97,7 @@ export function say(e) {
 	const raw = String(e?.message ?? e);
 	if (e?.name === 'AbortError') return 'Import cancelled.';
 	if (/failed to fetch|networkerror|err_connection/i.test(raw))
-		return "Can't reach the Tapehouse server — is it running?";
+		return "Can't reach the Afterclose server — is it running?";
 	return raw;
 }
 

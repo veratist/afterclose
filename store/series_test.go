@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/heshiming/tapehouse/parse"
+	"github.com/heshiming/afterclose/parse"
 )
 
 func seriesRows(t *testing.T, s *Store, jobID int64, target string) []string {

@@ -10,11 +10,11 @@ import (
 	"strings"
 
 	sk "github.com/grossrisk/statementkit/bindings/go"
-	_ "github.com/heshiming/tapehouse/native" // keys the link to the native lib stamp
-	"github.com/heshiming/tapehouse/pull"
-	"github.com/heshiming/tapehouse/server"
-	"github.com/heshiming/tapehouse/store"
-	"github.com/heshiming/tapehouse/web"
+	_ "github.com/heshiming/afterclose/native" // keys the link to the native lib stamp
+	"github.com/heshiming/afterclose/pull"
+	"github.com/heshiming/afterclose/server"
+	"github.com/heshiming/afterclose/store"
+	"github.com/heshiming/afterclose/web"
 )
 
 func env(key, def string) string {
@@ -50,8 +50,8 @@ func static() http.Handler {
 }
 
 func serve() error {
-	dir := env("TAPEHOUSE_DATA_DIR", "data")
-	st, err := store.Open(filepath.Join(dir, "tapehouse.db"))
+	dir := env("AFTERCLOSE_DATA_DIR", "data")
+	st, err := store.Open(filepath.Join(dir, "afterclose.db"))
 	if err != nil {
 		return err
 	}
@@ -69,14 +69,14 @@ func serve() error {
 		fmt.Fprintln(os.Stderr, "library backfill:", err)
 	}
 	m := server.New(st)
-	if os.Getenv("TAPEHOUSE_FLEX_OFF") != "1" {
+	if os.Getenv("AFTERCLOSE_FLEX_OFF") != "1" {
 		go pull.New(st, filepath.Join(dir, "flex")).Loop(context.Background())
 	}
 	root := http.NewServeMux()
 	root.Handle("/api/", m)
 	root.Handle("/", static())
-	bind := env("TAPEHOUSE_BIND", "127.0.0.1:8172")
-	fmt.Println("tapehouse serving", bind, "data:", dir, "lib:", sk.Version())
+	bind := env("AFTERCLOSE_BIND", "127.0.0.1:8172")
+	fmt.Println("afterclose serving", bind, "data:", dir, "lib:", sk.Version())
 	return http.ListenAndServe(bind, root)
 }
 
@@ -92,6 +92,6 @@ func main() {
 		fmt.Println("statementkit lib:", sk.Version())
 		return
 	}
-	fmt.Fprintln(os.Stderr, "usage: tapehouse version | serve")
+	fmt.Fprintln(os.Stderr, "usage: afterclose version | serve")
 	os.Exit(2)
 }

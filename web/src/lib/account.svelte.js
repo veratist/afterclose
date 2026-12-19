@@ -3,7 +3,7 @@
 // (GET /api/accounts/{id}/report) and is persisted in the browser.
 import { jget } from '$lib/api.js';
 
-const KEY = 'tapehouse.acct';
+const KEY = 'afterclose.acct';
 
 export const account = $state({
 	sel: 'all',

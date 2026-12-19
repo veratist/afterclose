@@ -8,7 +8,7 @@ import (
 	"path"
 	"strings"
 
-	"github.com/heshiming/tapehouse/store"
+	"github.com/heshiming/afterclose/store"
 )
 
 const maxUnzip = 256 << 20 // summed unzipped bytes per archive

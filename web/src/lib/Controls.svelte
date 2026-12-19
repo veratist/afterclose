@@ -8,7 +8,7 @@
 	// the token CSS keys on; System re-resolves live on OS flips.
 	const mq = matchMedia('(prefers-color-scheme: light)');
 	const read = () => {
-		try { const v = localStorage.getItem('tapehouse.theme'); return v === 'light' || v === 'dark' ? v : 'auto'; }
+		try { const v = localStorage.getItem('afterclose.theme'); return v === 'light' || v === 'dark' ? v : 'auto'; }
 		catch { return 'auto'; }
 	};
 
@@ -24,13 +24,13 @@
 	function scale() {
 		large = !large;
 		document.documentElement.setAttribute('data-scale', large ? 'lg' : '');
-		try { localStorage.setItem('tapehouse.scale', large ? 'lg' : 'regular'); } catch {}
+		try { localStorage.setItem('afterclose.scale', large ? 'lg' : 'regular'); } catch {}
 	}
 	function theme() {
 		mode = mode === 'auto' ? 'light' : mode === 'light' ? 'dark' : 'auto';
 		try {
-			if (mode === 'auto') localStorage.removeItem('tapehouse.theme');
-			else localStorage.setItem('tapehouse.theme', mode);
+			if (mode === 'auto') localStorage.removeItem('afterclose.theme');
+			else localStorage.setItem('afterclose.theme', mode);
 		} catch {}
 		apply();
 	}

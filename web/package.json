@@ -1,12 +1,12 @@
 {
-	"name": "tapehouse-web",
+	"name": "afterclose-web",
 	"private": true,
 	"version": "0.1.0",
 	"type": "module",
 	"scripts": {
 		"dev": "vite dev",
 		"dev2": "concurrently -k -n go,vite -c blue,green \"npm run dev:go\" \"vite dev\"",
-		"dev:go": "cd .. && . native/env.sh && TAPEHOUSE_DATA_DIR=data-dev TAPEHOUSE_BIND=127.0.0.1:8172 air -c .air.toml",
+		"dev:go": "cd .. && . native/env.sh && AFTERCLOSE_DATA_DIR=data-dev AFTERCLOSE_BIND=127.0.0.1:8172 air -c .air.toml",
 		"build": "vite build",
 		"preview": "vite preview"
 	},
