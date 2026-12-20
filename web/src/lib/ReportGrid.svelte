@@ -6,7 +6,7 @@
 	import Skel from '$lib/Skel.svelte';
 	import Table from '$lib/Table.svelte';
 	import Term from '$lib/Term.svelte';
-	import { money, cell, label, pct, pctVal, litFmt, openFlag } from '$lib/fmt.js';
+	import { money, cell, label, pct, pctVal, litFmt, openFlag, signOf } from '$lib/fmt.js';
 	import { monthsOf, windowOf, per, windowSub } from '$lib/period.js';
 	import { mask } from '$lib/privacy.svelte.js';
 	import { fetchFor } from '$lib/rows.js';
@@ -526,6 +526,8 @@ import { packLeads } from '$lib/laws.js';
 	     2026-12-18: the start pins to the period pick; the whole-import
 	     TWR chain is the Chain card's story, never this tile's). -->
 	{@const pctR = open != null && open > 0 && pnl != null ? pnl / open : null}
+	{@const sFlows = flows == null ? null : signOf(flows, money)}
+	{@const sPnl = pnl == null ? null : signOf(pnl, money)}
 	<div class="grid g2">
 		<Panel title="Net assets" lead notes={notes('nav-series')}>
 			<div class="big">{close != null ? '$' + money(close) : 'n/a'}</div>
@@ -539,13 +541,10 @@ import { packLeads } from '$lib/laws.js';
 						<div>
 							<span class="sub">Deposits & withdrawals</span>
 							<div class="big">
-								{#if flows == null}
+								{#if sFlows == null}
 									n/a
-								{:else if flows !== 0}
-									<span class="sg {flows < 0 ? 'bad' : 'ok'}">{flows < 0 ? '▼' : '▲'}</span>
-									{flows < 0 ? '−' : '+'}${money(Math.abs(flows))}
 								{:else}
-									{money(0)}
+									{#if sFlows.mark}<span class="sg {sFlows.cls}">{sFlows.mark}</span>{/if}{sFlows.sign}${sFlows.text}
 								{/if}
 							</div>
 						</div>
@@ -554,8 +553,7 @@ import { packLeads } from '$lib/laws.js';
 						<div>
 							<span class="sub">Change</span>
 							<div class="big">
-								<span class="sg {pnl < 0 ? 'bad' : 'ok'}">{pnl < 0 ? '▼' : '▲'}</span>
-								{pnl < 0 ? '−' : '+'}${money(Math.abs(pnl))}
+								{#if sPnl.mark}<span class="sg {sPnl.cls}">{sPnl.mark}</span>{/if}{sPnl.sign}${sPnl.text}
 							</div>
 						</div>
 						<div>

@@ -10,7 +10,7 @@
 	// garbage TWR (nav-chain on a ~0 base) cannot flatten the view; the
 	// printed figures stay verbatim.
 	import { lit, num } from '$lib/series.js';
-	import { money, pct, pctVal } from '$lib/fmt.js';
+	import { money, pct, pctVal, signOf } from '$lib/fmt.js';
 	import { mask } from '$lib/privacy.svelte.js';
 
 	let { nav = [], ret = [], twr = [], attr = [], hold = [] } = $props();
@@ -41,15 +41,6 @@
 	};
 	const dim = (m) => new Date(Date.UTC(+m.slice(0, 4), +m.slice(5, 7), 0)).getUTCDate();
 	const pad = (n) => String(n).padStart(2, '0');
-	// Sign glyph carries state colour on neutral surfaces; on heat surfaces
-	// the tint and bar carry it, so the glyph stays ink there. A value that
-	// ROUNDS to zero prints neutral — no ghost minus on −0.00.
-	const sgn = (n, f) => {
-		if (n === 0) return { c: '', g: '', t: f(0) };
-		const t = f(Math.abs(n));
-		if (/^0(\.0+)?(%|K|M|B)?$/.test(t)) return { c: '', g: '', t };
-		return { c: n < 0 ? 'bad' : 'ok', g: n < 0 ? '−' : '+', t };
-	};
 
 	// Robust heat scale: p75 of magnitudes; outliers clamp at 1.4x.
 	const scale = (arr) => {
@@ -370,7 +361,7 @@
 			const dM = d != null && (v ? !repDlr(v) : derM.has(m));
 			return { s, m, v, bars, live: !!v || got.length > 0, dlr: dlrOf(v) ?? chg ?? ds, ds, chg,
 				dM,
-				dS: d != null ? sgn(d, money) : null, pS: v?.ret ? sgn(v.ret.n, pct) : null };
+				dS: d != null ? signOf(d, money) : null, pS: v?.ret ? signOf(v.ret.n, pct) : null };
 		});
 		const s = scale(list.map((x) => monHeatVal(x.v)));
 		const withOpen = list.find((x) => x.v?.open != null);
@@ -526,19 +517,19 @@
 								{/if}
 							</span>
 							{#if c.d}
-								{@const dl = c.d.pnl ? sgn(c.d.pnl.n, money) : null}
-								{@const pc = c.d.ret ? sgn(c.d.ret.n, pctVal) : c.d.frate ? sgn(c.d.frate.n * 100, pctVal) : null}
+								{@const dl = c.d.pnl ? signOf(c.d.pnl.n, money) : null}
+								{@const pc = c.d.ret ? signOf(c.d.ret.n, pctVal) : c.d.frate ? signOf(c.d.frate.n * 100, pctVal) : null}
 								{#if dl || pc}<span class="v"
-									>{#if dl}<i class="{dl.c}">{dl.g}</i>{dl.t}{#if c.d.pnl?.d}<i class="dm" aria-hidden="true">†</i>{/if}{/if}
-									{#if pc}<span class="sub" class:lead={!dl}><i class="{pc.c}">{pc.g}</i>{pc.t}</span>{/if}</span>{/if}
+									>{#if dl}<i class="{dl.cls}">{dl.sign}</i>{dl.text}{#if c.d.pnl?.d}<i class="dm" aria-hidden="true">†</i>{/if}{/if}
+									{#if pc}<span class="sub" class:lead={!dl}><i class="{pc.cls}">{pc.sign}</i>{pc.text}</span>{/if}</span>{/if}
 							{/if}
 							{#if c.bar}<i class="bar" style="width:{c.bar.w}%;background-color:{c.bar.hc}"></i>{/if}
 						</div>
 					{/if}
 				{/each}
 				{#if mrows.hasDollar}
-					{@const wk = r.wk == null ? null : sgn(r.wk, money)}
-					<div class="wk" class:null={wk == null}>{#if wk}<i class="{wk.c}">{wk.g}</i>{wk.t}{#if r.wkImp}<i class="dm" aria-hidden="true">†</i>{/if}{/if}</div>
+					{@const wk = r.wk == null ? null : signOf(r.wk, money)}
+					<div class="wk" class:null={wk == null}>{#if wk}<i class="{wk.cls}">{wk.sign}</i>{wk.text}{#if r.wkImp}<i class="dm" aria-hidden="true">†</i>{/if}{/if}</div>
 				{/if}
 			</div>
 		{/each}
@@ -551,25 +542,25 @@
 		</span>
 		{#if !mrows.hasDollar && !mrows.hasRet}<span>No daily records cover {label}.</span>{/if}
 		{#if mrows.sum != null}
-			{@const v = sgn(mrows.sum, money)}
-			<span class="tot">Month <i class="{v.c}">{v.g}</i>{v.t}{#if mrows.implied}<i class="dm" aria-hidden="true">†</i>{/if}</span>
+			{@const v = signOf(mrows.sum, money)}
+			<span class="tot">Month <i class="{v.cls}">{v.sign}</i>{v.text}{#if mrows.implied}<i class="dm" aria-hidden="true">†</i>{/if}</span>
 			{#if mrows.ret}
-				{@const r = sgn(mrows.ret.n, pct)}
-				<span class="tot">· Return <i class="{r.c}">{r.g}</i>{r.t}</span>
+				{@const r = signOf(mrows.ret.n, pct)}
+				<span class="tot">· Return <i class="{r.cls}">{r.sign}</i>{r.text}</span>
 			{/if}
 			· {mrows.printed} sessions printed
 		{:else}
 			{#if mrows.chg != null}
-				{@const c = sgn(mrows.chg, money)}
-				<span class="tot">Month change <i class="{c.c}">{c.g}</i>{c.t}<i class="dm" aria-hidden="true">†</i></span>
+				{@const c = signOf(mrows.chg, money)}
+				<span class="tot">Month change <i class="{c.cls}">{c.sign}</i>{c.text}<i class="dm" aria-hidden="true">†</i></span>
 			{/if}
 			{#if mrows.ret}
-				{@const r = sgn(mrows.ret.n, pct)}
-				<span class="tot">{#if mrows.chg != null}{' · '}{/if}{#if mrows.chg == null}Month {/if}Return <i class="{r.c}">{r.g}</i>{r.t}</span>
+				{@const r = signOf(mrows.ret.n, pct)}
+				<span class="tot">{#if mrows.chg != null}{' · '}{/if}{#if mrows.chg == null}Month {/if}Return <i class="{r.cls}">{r.sign}</i>{r.text}</span>
 			{/if}
 			{#if mrows.flows != null}
-				{@const v = sgn(mrows.flows, money)}
-				<span class="tot">{#if mrows.chg != null || mrows.ret}{' · '}{/if}flows <i class="{v.c}">{v.g}</i>{v.t}</span>
+				{@const v = signOf(mrows.flows, money)}
+				<span class="tot">{#if mrows.chg != null || mrows.ret}{' · '}{/if}flows <i class="{v.cls}">{v.sign}</i>{v.text}</span>
 			{/if}
 		{/if}
 	</p>
@@ -588,12 +579,12 @@
 			>
 				<span class="mn">{x.s}</span>
 				{#if x.dS || x.pS}
-					<span class="v">{#if x.dS}<i class="{x.dS.c}">{x.dS.g}</i>{x.dS.t}{#if x.dM}<i class="dm" aria-hidden="true">†</i>{/if}{/if}
-						{#if x.pS}<span class="sub" class:lead={!x.dS}><i class="{x.pS.c}">{x.pS.g}</i>{x.pS.t}</span>{/if}</span>
+					<span class="v">{#if x.dS}<i class="{x.dS.cls}">{x.dS.sign}</i>{x.dS.text}{#if x.dM}<i class="dm" aria-hidden="true">†</i>{/if}{/if}
+						{#if x.pS}<span class="sub" class:lead={!x.dS}><i class="{x.pS.cls}">{x.pS.sign}</i>{x.pS.text}</span>{/if}</span>
 				{/if}
 				{#if !x.dS && !x.pS && (x.v?.flows ?? x.v?.sumFlows)}
-					{@const v = sgn(x.v.flows ?? x.v.sumFlows, money)}
-					<span class="v2">flows <i class="{v.c}">{v.g}</i>{v.t}</span>
+					{@const v = signOf(x.v.flows ?? x.v.sumFlows, money)}
+					<span class="v2">flows <i class="{v.cls}">{v.sign}</i>{v.text}</span>
 				{/if}
 				<span class="strip" aria-hidden="true">
 					{#each x.bars as b, di (di)}
@@ -610,8 +601,8 @@
 			<span class="lgb">Gain</span>
 		</span>
 		{#if ymonths.chain != null}
-			{@const v = sgn(ymonths.chain, money)}
-			<span class="tot">{cur} change <i class="{v.c}">{v.g}</i>{v.t}<i class="dm" aria-hidden="true">†</i></span>
+			{@const v = signOf(ymonths.chain, money)}
+			<span class="tot">{cur} change <i class="{v.cls}">{v.sign}</i>{v.text}<i class="dm" aria-hidden="true">†</i></span>
 		{/if}
 	</p>
 {:else if mode === 'g' && grid}
@@ -635,12 +626,12 @@
 								aria-label={`${SHORT[mi]} ${r.y}${v?.ret ? ': ' + pct(v.ret.n) : ': no return'}`}
 							>
 								{#if v?.ret}
-									{@const val = sgn(v.ret.n, pct)}
-									<span class="v"><i class="{val.c}">{val.g}</i>{val.t}</span>
+									{@const val = signOf(v.ret.n, pct)}
+									<span class="v"><i class="{val.cls}">{val.sign}</i>{val.text}</span>
 								{:else}<span class="v dim-na">—</span>{/if}
 								{#if r.dlrs[mi] != null}
-									{@const d = sgn(r.dlrs[mi], money)}
-									<span class="v2"><i class="{d.c}">{d.g}</i>{d.t}{#if r.imps[mi]}<i class="dm" aria-hidden="true">†</i>{/if}</span>
+									{@const d = signOf(r.dlrs[mi], money)}
+									<span class="v2"><i class="{d.cls}">{d.sign}</i>{d.text}{#if r.imps[mi]}<i class="dm" aria-hidden="true">†</i>{/if}</span>
 								{/if}
 							</button>
 						{:else}
@@ -648,7 +639,7 @@
 						{/if}
 					{/each}
 					<span class="ych">
-						{#if r.chg != null}{@const v = sgn(r.chg, money)}<i class="{v.c}">{v.g}</i>{v.t}<i class="dm" aria-hidden="true">†</i>{/if}
+						{#if r.chg != null}{@const v = signOf(r.chg, money)}<i class="{v.cls}">{v.sign}</i>{v.text}<i class="dm" aria-hidden="true">†</i>{/if}
 					</span>
 				</div>
 			{/each}

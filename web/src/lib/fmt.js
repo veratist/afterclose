@@ -58,10 +58,16 @@ function ratio(v) {
 	return ghost(Number(v).toFixed(3));
 }
 
-// The ▲/▼ mark law: sign follows the DISPLAYED text — -0.001 prints 0.00
-// and earns no mark.
-export const signOf = (t) => {
-	const n = parseFloat(t.replace(/,/g, '').replace(/%$/, ''));
+// Sign display law, one helper. signOf(text): the ▲/▼ mark for a printed
+// cell. signOf(n, fmt): calendar/lead form — text = fmt(|n|), and a value
+// that ROUNDS to zero prints neutral (no ghost minus on −0.00).
+export const signOf = (v, fmt) => {
+	if (typeof fmt === 'function') {
+		const text = fmt(Math.abs(v));
+		if (!v || /^0(\.0+)?(%|K|M|B)?$/.test(text)) return { mark: '', cls: '', sign: '', text };
+		return { mark: v < 0 ? '▼' : '▲', cls: v < 0 ? 'bad' : 'ok', sign: v < 0 ? '−' : '+', text };
+	}
+	const n = parseFloat(String(v).replace(/,/g, '').replace(/%$/, ''));
 	return { mark: n ? (n < 0 ? '▼' : '▲') : '', cls: n < 0 ? 'bad' : 'ok' };
 };
 
