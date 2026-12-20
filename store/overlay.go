@@ -395,15 +395,9 @@ func accountJobs(tx *sql.Tx, account string) ([]int64, error) {
 	return queryIDs(rows)
 }
 
-// BuildOverlay rebuilds one account space from scratch: every done job
-// that touches it, oldest→newest (the same replay applyJob powers at
-// import; DeleteJob re-computes through here).
-func (s *Store) BuildOverlay(account string) error {
-	tx, err := s.db.Begin()
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback()
+// rebuildOverlay replays a space: delete it, apply its done jobs in id
+// order. Callers own the tx.
+func rebuildOverlay(tx *sql.Tx, account string) error {
 	ids, err := accountJobs(tx, account)
 	if err != nil {
 		return err
@@ -415,6 +409,21 @@ func (s *Store) BuildOverlay(account string) error {
 		if err := applyJob(tx, id, account); err != nil {
 			return err
 		}
+	}
+	return nil
+}
+
+// BuildOverlay rebuilds one account space from scratch: every done job
+// that touches it, oldest→newest (the same replay applyJob powers at
+// import; DeleteJob re-computes through here).
+func (s *Store) BuildOverlay(account string) error {
+	tx, err := s.db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if err := rebuildOverlay(tx, account); err != nil {
+		return err
 	}
 	return tx.Commit()
 }
@@ -442,17 +451,8 @@ func sweepOrphans(tx *sql.Tx) (int, error) {
 		return 0, err
 	}
 	for _, a := range orph {
-		ids, err := accountJobs(tx, a)
-		if err != nil {
+		if err := rebuildOverlay(tx, a); err != nil {
 			return 0, err
-		}
-		if _, err := tx.Exec(`DELETE FROM overlay WHERE account=?`, a); err != nil {
-			return 0, err
-		}
-		for _, id := range ids {
-			if err := applyJob(tx, id, a); err != nil {
-				return 0, err
-			}
 		}
 	}
 	return len(orph), nil
