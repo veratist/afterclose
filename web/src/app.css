@@ -452,24 +452,24 @@ td:has(.dv){ vertical-align:middle; }
    figure is dashed-outlined and names its source. It never sums into a
    posted total. */
 .flag.fetch{ border:1px dashed var(--accent); color:var(--accent); }
-/* CSS-only glossary: a dotted term reveals its one-sentence tip on hover
-   or keyboard focus (markup carries tabindex="0"). No tooltip library. */
+/* Floating-card face: the glossary tip, the chart hover card and the
+   picker popover share one recipe; offsets, widths and shadows stay per
+   rule (markup carries tabindex="0" for the tip). No tooltip library. */
 .term{ border-bottom:1px dotted var(--text-2); position:relative; cursor:help; }
-.term .tip{ display:none; position:absolute; left:0; bottom:calc(100% + 6px); z-index:5;
-            width:max-content; max-width:34ch; background-color:var(--panel);
+.term .tip, .chart-tip, .pop{ position:absolute; background-color:var(--panel);
             border:1px solid var(--edge); border-radius:8px; padding:8px 10px;
-            font-size:.82rem; font-weight:400; line-height:1.45; color:var(--text-1);
-            letter-spacing:0; text-transform:none; font-family:var(--fui);
+            color:var(--text-1); font-family:var(--fui); font-size:.82rem;
+            line-height:1.45; }
+.term .tip{ display:none; left:0; bottom:calc(100% + 6px); z-index:5;
+            width:max-content; max-width:34ch; font-weight:400;
+            letter-spacing:0; text-transform:none;
             box-shadow:0 6px 18px -6px var(--cast); white-space:normal; }
 .term:hover .tip, .term:focus .tip{ display:block; }
-/* Chart hover card (allocation band): the .term .tip card recipe,
-   JS-anchored to the bar under the cursor (see ReportGrid). */
+/* Chart hover card (allocation band): JS-anchored to the bar under the
+   cursor (see ReportGrid). */
 .chartwrap{ position:relative; }
-.chart-tip{ position:absolute; transform:translate(-50%,calc(-100% - 10px)); z-index:5; pointer-events:none;
-            width:max-content; max-width:30ch; background-color:var(--panel);
-            border:1px solid var(--edge); border-radius:8px; padding:8px 10px;
-            font-size:.82rem; line-height:1.45; color:var(--text-1);
-            letter-spacing:0; font-family:var(--fui);
+.chart-tip{ transform:translate(-50%,calc(-100% - 10px)); z-index:5; pointer-events:none;
+            width:max-content; max-width:30ch; letter-spacing:0;
             box-shadow:0 6px 18px -6px var(--cast); white-space:pre-line; }
 .chart-tip.below{ transform:translate(-50%,10px); }
 /* Provenance: the engineering layer, collapsed by default. */

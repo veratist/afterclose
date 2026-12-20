@@ -62,13 +62,14 @@
 	.pickwrap{ position:relative; }
 	.pcnt{ display:inline-flex; justify-content:center; min-width:18px; padding:0 4px;
 		border-radius:9px; background:var(--inset); font-size:.78rem; font-style:normal; }
-	.pop{ position:absolute; right:0; top:calc(100% + 8px); z-index:30; width:230px;
-		background:var(--panel); border:1px solid var(--edge); border-radius:8px;
+	/* Card face lives in app.css (shared with .term .tip / .chart-tip);
+	   this rule carries geometry and the lifted shadow only. */
+	.pop{ right:0; top:calc(100% + 8px); z-index:30; width:230px;
 		box-shadow:0 14px 24px -12px var(--bleed, rgba(0,0,0,.9)), inset 0 1px 0 var(--rule); }
 	.pop::before{ content:""; position:absolute; top:-6px; right:16px; width:11px; height:11px;
 		background:var(--panel); border-left:1px solid var(--edge); border-top:1px solid var(--edge);
 		transform:rotate(45deg); }
-	.poplist{ max-height:300px; overflow:auto; padding:8px; }
+	.poplist{ max-height:300px; overflow:auto; }
 	.pop .pg{ font-family:var(--flab); font-size:.78rem; font-weight:650; text-transform:uppercase;
 		letter-spacing:.05em; color:var(--text-3); padding:8px 8px 3px; }
 	.pop .pi{ display:flex; gap:8px; align-items:center; padding:5px 8px; border-radius:5px;

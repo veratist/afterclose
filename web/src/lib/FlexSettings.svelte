@@ -155,11 +155,9 @@
 		overflow-x: auto;
 	}
 	table.flex {
-		width: 100%;
 		/* 50rem floor keeps the card scroll-free down to a 1280px window */
 		min-width: 50rem;
 		table-layout: fixed;
-		border-collapse: collapse;
 	}
 	table.flex td {
 		padding: 6px 8px 6px 0;
