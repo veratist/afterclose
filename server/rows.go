@@ -23,11 +23,11 @@ func rowsRoutes(m *http.ServeMux, st *store.Store) {
 			return
 		}
 		var err error
-		if rq.Offset, err = num(q.Get("offset")); err != nil {
+		if rq.Offset, err = queryInt(q.Get("offset")); err != nil {
 			jsonErr(w, 400, "bad offset")
 			return
 		}
-		if rq.Limit, err = num(q.Get("limit")); err != nil {
+		if rq.Limit, err = queryInt(q.Get("limit")); err != nil {
 			jsonErr(w, 400, "bad limit")
 			return
 		}
@@ -54,7 +54,8 @@ func rowsRoutes(m *http.ServeMux, st *store.Store) {
 	})
 }
 
-func num(s string) (int, error) {
+// queryInt parses a non-negative query int ('' = 0).
+func queryInt(s string) (int, error) {
 	if s == "" {
 		return 0, nil
 	}

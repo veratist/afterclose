@@ -200,6 +200,8 @@ func putSeries(tx *sql.Tx, jobID int64, account, target, freq, dim, from, to str
 	return err
 }
 
+// keyStr turns a fragment scalar into its key: quotes are trimmed, so
+// an unquoted number (a year token) reads the same as its quoted form.
 func keyStr(v json.RawMessage) string {
 	s := string(v)
 	return strings.Trim(s, `"`)

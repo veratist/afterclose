@@ -33,9 +33,9 @@ const (
 
 var ny, _ = time.LoadLocation("America/New_York")
 
-// Error-code advice (all failures answer HTTP 200; the
+// codeAdvice maps error codes to advice (all failures answer HTTP 200; the
 // code is the only verdict).
-var codeErr = map[string]string{
+var codeAdvice = map[string]string{
 	"1011": "IB service account is inactive — enable Flex Web Service in Client Portal",
 	"1012": "IB token has expired — regenerate it in Client Portal (Flex Web Service Configuration)",
 	"1013": "IB token is restricted to another IP address",
@@ -90,12 +90,12 @@ func (e *Engine) Tick() {
 		return
 	}
 	for _, a := range rows {
-		e.do(a)
+		e.attempt(a)
 	}
 }
 
-func (e *Engine) do(a store.FlexAuth) {
-	if f := e.staged(a.ID); f != "" {
+func (e *Engine) attempt(a store.FlexAuth) {
+	if f := e.nextStaged(a.ID); f != "" {
 		e.ingest(a, f) // a staged file must reach the database first
 		return
 	}
@@ -202,7 +202,7 @@ func (e *Engine) ingest(a store.FlexAuth, path string) {
 }
 
 func (e *Engine) fail(a store.FlexAuth, code, msg string) {
-	hint := codeErr[code]
+	hint := codeAdvice[code]
 	if hint == "" {
 		hint = "IB error " + code + ": " + msg
 	}
@@ -225,8 +225,8 @@ func (e *Engine) stage(cfgID int64, body string) (string, error) {
 	return p, nil
 }
 
-// staged returns the oldest not-yet-imported spool file, if any.
-func (e *Engine) staged(cfgID int64) string {
+// nextStaged returns the oldest not-yet-imported spool file, if any.
+func (e *Engine) nextStaged(cfgID int64) string {
 	fs, err := os.ReadDir(filepath.Join(e.spool, fmt.Sprint(cfgID)))
 	if err != nil || len(fs) == 0 {
 		return ""
