@@ -56,8 +56,6 @@ type Engine struct {
 	http     *http.Client
 	ps       *pacer
 	now      func() time.Time
-	mu       sync.Mutex // one request per token at a time
-	inflight map[string]bool
 }
 
 func New(st *store.Store, spoolDir string) *Engine {
@@ -67,7 +65,7 @@ func New(st *store.Store, spoolDir string) *Engine {
 	}
 	return &Engine{st: st, spool: spoolDir, base: base,
 		http: &http.Client{Timeout: 30 * time.Second},
-		ps:   newPacer(), now: time.Now, inflight: map[string]bool{}}
+		ps:   newPacer(), now: time.Now}
 }
 
 // Loop pulls on a five-minute tick: hourly cadence plus 1019 polls.
@@ -238,22 +236,10 @@ func (e *Engine) staged(cfgID int64) string {
 }
 
 // get paces requests per token (1 req/s, 10 req/min — polls included)
-// and never logs URL content.
+// and never logs URL content. Tick drives one sequential loop, so no
+// request ever overlaps another.
 func (e *Engine) get(token, path string, q url.Values) string {
 	e.ps.wait(token)
-	e.mu.Lock()
-	for e.inflight[token] {
-		e.mu.Unlock()
-		time.Sleep(200 * time.Millisecond)
-		e.mu.Lock()
-	}
-	e.inflight[token] = true
-	e.mu.Unlock()
-	defer func() {
-		e.mu.Lock()
-		delete(e.inflight, token)
-		e.mu.Unlock()
-	}()
 	resp, err := e.http.Get(e.base + path + "?" + q.Encode())
 	if err != nil {
 		return "<FlexStatementResponse><Status>Fail</Status>" +
