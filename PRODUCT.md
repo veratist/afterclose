@@ -11,16 +11,15 @@ web
 Individual investors who hold a brokerage account — Interactive Brokers
 today — and want reports their official statements do not provide:
 portfolio, trading activity, performance metrics, PnL. They open the app
-daily and want a quick, plain answer to where the losses went and where
-the profit came from.
+daily for a plain answer.
 
 ## Product Purpose
 
 Turn IBKR activity-statement CSVs into readable account reports —
 Summary, Holdings, Performance, Income & cash, Costs & financing, Tax,
 Trading. Success means the app earns daily use: the attribution question
-is answered in seconds, clearly, and the reports are beautiful enough
-that users want to screenshot and share them with others.
+is answered in seconds, clearly, and the reports are
+beautiful enough to screenshot.
 
 ## Positioning
 
@@ -34,8 +33,8 @@ selling point, not a headline: state it plainly, never emphasize it.
 
 Daily-ritual use on a desktop browser. Drop IBKR CSVs on the Data tab;
 each import is one statementkit parsing session; report tabs read the
-latest import per account. PortfolioAnalyst CSVs feed the full-history
-timeseries charts; Flex XML keeps activity current. Account and period
+latest import per account. PortfolioAnalyst CSVs feed the history charts;
+Flex XML keeps activity current. Account and period
 picks persist across tab navigation. Users screenshot report views to
 share.
 
@@ -52,9 +51,9 @@ share.
   displayed value never round-trip through floats.
 - Single SQLite file is the source database; reports are a rebuildable
   cache. `make build` embeds the frontend into a single binary.
-- The frontend matches pinned design-spec mockups the owner keeps
-  outside this repo (never committed); depart from a mockup only when
-  the new idea is clearly better, not merely different.
+- The frontend matches pinned design-spec mockups kept outside this
+  repo (never committed); depart from a mockup only when the new idea is
+  clearly better, not merely different.
 - IBKR only today; multi-broker support is not promised. No pricing or
   hosted service exists.
 
@@ -74,9 +73,9 @@ share.
   stored targets, analysis settings (risk-free rate, tail confidence and
   horizon, ticker filter, account mode), resizable rail, theme and
   text-scale toggles.
-- Sanitized IBKR CSV fixtures under testdata/ for drills.
-- The owner's real statements exist on their machine and are never in
-  this repo or any UI fixture.
+- Sanitized IBKR CSV fixtures under testdata/ for manual tests.
+- Real statements exist only on the user's machine — never in this repo
+  or any UI fixture.
 - No testimonials, customer logos, benchmarks, press, or pricing exist;
   future work must not fabricate any.
 
