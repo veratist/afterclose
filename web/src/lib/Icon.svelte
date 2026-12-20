@@ -1,5 +1,5 @@
 <script>
-	// Lucide glyphs for the rail destinations (same strokes as the mockup).
+	// Lucide glyphs for the rail destinations.
 	let { name } = $props();
 </script>
 

@@ -1,6 +1,6 @@
 <script>
 	// Instruments picker in the page tools: a checklist popover grouped by
-	// instrument type (the mockup's .pop). Selection is lifted through
+	// instrument type. Selection is lifted through
 	// onpick; the page owns the ?syms= / localStorage law.
 	import Icon from './Icon.svelte';
 

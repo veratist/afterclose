@@ -1,8 +1,8 @@
 
-/* Fonts: latin-subset woff2 webfonts served from /fonts (web/static/fonts),
-   the same faces the design-spec mockups use. Body Plex Sans; table headers
-   and card captions Barlow Semi Condensed. Paths are absolute: built CSS
-   lives under /_app/immutable/assets, so relative urls would 404. */
+/* Fonts: latin-subset woff2 webfonts served from /fonts (web/static/fonts).
+   Body Plex Sans; table headers and card captions Barlow Semi Condensed.
+   Paths are absolute: built CSS lives under /_app/immutable/assets, so
+   relative urls would 404. */
 @font-face {
   font-family: 'IBM Plex Sans';
   font-style: normal;
@@ -38,7 +38,7 @@
   --text-1:#EDE6D7; --text-2:#A89E8B; --text-3:#9E9481;
   --edge:#3F3A30;
   --accent:#3FC7B8;
-  /* Categorical ramp for the 100% stacked allocation band (step 13) and the
+  /* Categorical ramp for the 100% stacked allocation band and the
      instrument-class inks; slots are SEMANTIC (see charts.js CLASS_SLOT).
      Legible on --bg because the lead band wears no panel wash. */
   --cx-s1:#3FC7B8; --cx-s2:#A3B85B; --cx-s3:#7FA6D9;
@@ -58,8 +58,8 @@
      gives the depth back with the cut colour. */
   --tile:0 0 0 1px var(--cast), 0 3px 8px -3px var(--cast), inset 0 1px 0 var(--rule);
   --tile-hi:0 0 0 1px var(--cast), 0 5px 12px -4px var(--cast), inset 0 1px 0 var(--rule);
-  /* Hover is a half-step dip from rest toward the well, never a plunge
-     (fix6 owner ruling). --sink: the same half-step base under tint faces. */
+  /* Hover is a half-step dip from rest toward the well, never a plunge.
+     --sink: the same half-step base under tint faces. */
   --hov:#302C22; --sink:#232018;
   --fui:'IBM Plex Sans','Segoe UI','Noto Sans',sans-serif;
   --flab:'Barlow Semi Condensed','Segoe UI','Noto Sans',sans-serif;
@@ -75,22 +75,21 @@ html[data-theme="light"]{
   --edge:#E3D9C6;
   --accent:#0F766E;
   --cx-s1:#0F766E; --cx-s2:#6C7A2C; --cx-s3:#3B5B8C;
-  /* s4 sienna (Real Estate): the old brown-gold went muddy on cream.
-     s7 warm taupe is Cash's band-only sibling — s6 stays the text-safe
-     stone because the instrument chips paint s1..s6 into text (mixed 85%
-     toward ink, which still fails AA if the token is lightened). */
+  /* s4 sienna (Real Estate). s7 warm taupe is Cash's band-only sibling —
+     s6 is the text-safe stone: instrument chips paint s1..s6 mixed 85%
+     toward ink. */
   --cx-s4:#9C5A33; --cx-s5:#6E4F7E; --cx-s6:#6B675E; --cx-s7:#A89476;
   --ok:#0F6B52; --warn:#8A4A06; --bad:#B3261E;
-  /* The calendar's light-edition vivid siblings: the dark text inks read
-     muddy on small marks and fills, so every gain/loss indicator — ▲▼
-     marks, diverging bars, chart columns — wears this pair in Sand. */
+  /* The calendar's light-edition vivid pair: the dark text inks lack
+     weight at small marks, so every gain/loss indicator — ▲▼ marks,
+     diverging bars, chart columns — wears this pair in Sand. */
   --ok-vivid:#0A9E76; --bad-vivid:#E5443C;
   --fill-ok:rgba(15,107,82,.12); --fill-warn:rgba(138,74,6,.12); --fill-bad:rgba(179,38,30,.12);
   --rule:rgba(255,255,255,.95);
   --cast:rgba(66,54,34,.28);
   --carve:rgba(66,54,34,.16);
   /* Sand raise is warm buttermilk, never paper-white; hover keeps the
-     absolute dip the owner accepted (Δ≈4 below rest). */
+     absolute dip below rest. */
   --hov:#F0E7D7;
 }
 html[data-scale="lg"]{ --scale:18px; }
@@ -136,7 +135,7 @@ a{ color:var(--accent); }
    Data as a magenta sibling of the same family. The hue rides on the
    entry's front bar (which glows) and on the cards' shadow bleed; entry
    washes and labels wear fixed neutral ink in both themes. Light also
-   derives an ink (--ink = 40% hue + 60% warm black, D1) for caption and
+   derives an ink (--ink = 40% hue + 60% warm black) for caption and
    slab text, where the raw hues would be too light. */
 [data-v="home"]{ --hue:#5289F4; }
 [data-v="positions"]{ --hue:#52F4C3; }
@@ -156,7 +155,7 @@ html[data-theme="light"] [data-v="cost"]{ --ink:#2D6C2A; }
 html[data-theme="light"] [data-v="tax"]{ --ink:#6E382A; }
 html[data-theme="light"] [data-v="trades"]{ --ink:#6E592A; }
 html[data-theme="light"] [data-v="data"]{ --ink:#6E2C58; }
-/* Glow-ladder nav (approved Broadsheet Mix · N2): square entries, and the
+/* Glow-ladder nav: square entries, and the
    hue ladder carries selection by GLOW LEVEL — idle = dim 3px tick,
    hover = half glow, selected = full: 6px bar, hue-tinted face, lit label. */
 .nav a{ display:flex; align-items:center; gap:9px; width:100%; text-align:left;
@@ -216,7 +215,7 @@ select:focus{ outline:none; }
          border:1px solid transparent; cursor:pointer; border-radius:8px;
          background-color:var(--raise); color:var(--text-1); box-shadow:var(--tile); }
 .icobtn .i{ width:1.2em; height:1.2em; }
-/* The hover dip / press law every raised tile obeys (fix6 half-step):
+/* The hover dip / press law every raised tile obeys:
    written once for select, button and icon button. */
 select:hover, .ctl:hover, .icobtn:hover{ background-color:var(--hov); box-shadow:var(--tile-hi); }
 select:active, .ctl:active, .icobtn:active{ background-color:var(--cut); color:var(--text-1);
@@ -227,7 +226,7 @@ input[type='number'], input[type='text'], .well{
   color:var(--text-1); font:inherit; padding:0 10px;
   box-shadow:inset 0 1px 3px var(--cast); }
 
-/* The control family (fix6-B): every button wears the select's tile —
+/* The control family: every button wears the select's tile —
    36px, 8px corner, Plex 550; hover dips the face a half-step, press
    returns it to the cut. Intent members carry their hue in --c. */
 .ctl{ height:var(--ctl-h); display:inline-flex; align-items:center; justify-content:center;
@@ -548,7 +547,7 @@ h2 .i{ opacity:.5; margin-right:7px; }
 }
 
 
-/* Broadsheet law (owner-approved style round): the LEAD card steps out of
+/* Broadsheet law: the LEAD card steps out of
    its card — a hairline rule above, a condensed uppercase kicker with a hue
    dash, and its headline figure on a 6px hue underline. --hue/--ink come from
    the [data-v] table above: +layout sets data-v on <main>, so it cascades
@@ -608,9 +607,8 @@ h2 .i{ opacity:.5; margin-right:7px; }
                                color-mix(in srgb, var(--hue) 42%, #F4C352));
     box-shadow:0 0 0 1px color-mix(in srgb, var(--hue) 40%, transparent),
                0 12px 30px -12px color-mix(in srgb, var(--hue) 45%, transparent); }
-  /* Sweep is transform-only (compositor, no layout/paint per frame) and
-     quantized to ~30fps: steps(56) across the 1.87s sweep leg (1.87x56
-     = 29.9 updates/s); the 55%→100% hold has no value change to step. */
+  /* Sweep is transform-only (~30fps, no per-frame paint); the 55%→100%
+     hold has no value change to step. */
   .slab::after{ content:""; position:absolute; top:0; bottom:0; width:42%; left:-60%;
     background:linear-gradient(105deg, transparent, rgba(255,255,255,.25), transparent);
     animation:slab-sweep 3.4s steps(56, end) infinite; }
@@ -629,8 +627,8 @@ h2 .i{ opacity:.5; margin-right:7px; }
 
 /* Skeleton: loading placeholders (Skel/Skeleton.svelte, rail coverage line).
    A neutral ink mix — no hue, it is absence of data, not a statement about
-   it. Same sweep law as .slab: transform-only, quantized ~30fps
-   (steps(32) over the 1.08s sweep leg), hidden under reduced motion. */
+   it. Same sweep law as .slab: transform-only, ~30fps, hidden under
+   reduced motion. */
 @media screen{
   .skel{ position:relative; overflow:hidden; border-radius:5px;
     background-color:color-mix(in srgb, var(--text-1) 13%, transparent); }

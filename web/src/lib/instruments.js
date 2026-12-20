@@ -1,10 +1,10 @@
-// Instruments-page reading of a report fragment (see D3/D9 in the plan).
+// Instruments-page reading of a report fragment.
 // vocabOf is the per-symbol vocabulary with identity; identityOf resolves
 // one symbol for the ledger pages.
 import { per } from './period.js';
 
 // Identity + ledger content per symbol; undated, so they join the roster
-// under All periods only (Q1 collapse law).
+// under All periods only.
 const LISTS = [
 	'symbol-pnl',
 	'contribution',
@@ -16,7 +16,7 @@ const LISTS = [
 	'stock-loan'
 ];
 
-// First row wins in the D3 order holdings > contribution > trade-summary.
+// First row wins: holdings > contribution > trade-summary.
 function identityIndex(frag) {
 	const t = (n) => frag?.[n] ?? {};
 	const m = new Map();
@@ -34,8 +34,8 @@ function identityIndex(frag) {
 
 // [{sym, description, instrument, sector, currency}] sorted; a symbol
 // whose identity says instrument 'Cash' is a currency, not an
-// instrument (D9), and never enters the vocabulary.
-// Q1 collapse: under a window pick a symbol exists only via a DATED
+// instrument, and never enters the vocabulary.
+// Under a window pick a symbol exists only via a DATED
 // per-symbol row overlapping it — holdings as_of, weights snapshot date,
 // loan-window start. Roll rows name a contract root, not a symbol: not
 // evidence. Undated aggregates contribute under All only.

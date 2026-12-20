@@ -1,12 +1,8 @@
-// Display formats. Values arrive as JSON numbers; rounding happens only
-// here, at render — stored report JSON keeps statementkit's exact decimals.
-// Tables right-align with class "r". Dollar law: |v| under 10,000 prints
-// 2dp; |v| from 10,000 up prints whole dollars; the numeral carries at most
-// one thousands separator, so |v| from 1,000,000 up scales down with a
-// K/M/B/T suffix (1,000,000 -> 1,000K). Counts print exact integers (audit
-// lists stay exact, no scaling); percentages 2dp, or integer-only once
-// |value| >= 100%; Sharpe-class ratios print 3dp. Missing values print a
-// single muted 'n/a'; a real 0 prints as 0.
+// Display formats — rounding happens only here; stored report JSON keeps
+// statementkit's exact decimals. Money: |v|<10,000 2dp; >=10,000 whole
+// dollars; >=1,000,000 a K/M/B/T suffix (a numeral carries one separator max).
+// Counts exact integers; percents 2dp (integer-only >=100%); ratios 3dp.
+// Missing prints 'n/a'; a real 0 prints 0. Tables right-align with class "r".
 import { mask } from './privacy.svelte.js';
 
 // HTML-escape for injected markup (chart labels, search highlight).

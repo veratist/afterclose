@@ -1,7 +1,7 @@
 // Chart builders: the categorical survivors (waterfall, hbars, hourHist,
 // stackArea). Time-axis series ride lightweight-charts via
-// lib/AnalysisCharts.svelte — see D5 in the portfolio-CSV plan. Geometry
-// may be float; hover LABELS take the page-formatted value per point.
+// lib/AnalysisCharts.svelte. Geometry may be float; hover LABELS take the
+// page-formatted value per point.
 import { money, litFmt, esc } from '$lib/fmt.js';
 const n = (x) => Math.round(x * 100) / 100;
 const svg = (w, h, b) => `<svg viewBox="0 0 ${w} ${h}" role="img">${b}</svg>`;
@@ -101,18 +101,10 @@ export function hourHist(hours, W = 1000, h = 210) {
 	return svg(W, h, b);
 }
 
-// points: [{x, buckets:[{name, raw, num}]}] — stacked weights (% of NAV),
-// one segment polygon per bucket-period (Q2: SVG-only; a crosshair engine
-// would ride the top series and kill per-bucket hover). Bucket order is
-// first-seen across months. Long legs stack up from the 0 line, short legs
-// down from it; the frame stretches to the worst point so margin months
-// stay inside the plot (an all-long book keeps the plain 0–100% band).
-
-// Asset classes wear FIXED ramp slots (semantic ink, mirroring the
-// instrument-class map in instruments.js), so a class is the same color in
-// every book regardless of which appears first; unknown names take the
-// lowest free slot, then cycle. The legend (stackLegend) draws from here,
-// so band and key can never disagree.
+// Stacked weights (% of NAV): long legs up, short down, the frame stretches
+// to the worst point. Classes wear fixed slots (CLASS_SLOT — the same map
+// the legend reads, so band and key cannot disagree); unknown names take
+// the lowest free slot, then cycle.
 const CLASS_SLOT = { 'Fixed Income': 1, Commodities: 2, Equities: 3, 'Real Estate': 4, Alternatives: 5, Cash: 7 };
 const stackNames = (pts) => {
 	const names = [];
@@ -159,9 +151,7 @@ export function stackArea(points, W = 1000, h = 260, lab = (x) => x.slice(0, 7))
 	}
 	const span = W - PL - PR;
 	// Band axis: bar i tiles [PL + i*step, PL + (i+1)*step] — every bar the
-	// same width, labels centered UNDER their bar. (An interval axis with
-	// half-width end padding made the first bar 1.5x wide and left labels
-	// on bar boundaries, ambiguous once the level is coarse.)
+	// same width, labels centered UNDER their bar.
 	const step = span / pts.length;
 	const bx = (i) => PL + i * step;
 	const cx = (i) => PL + (i + 0.5) * step;
@@ -195,11 +185,8 @@ export function stackArea(points, W = 1000, h = 260, lab = (x) => x.slice(0, 7))
 	b += gl(0, lo < 0 ? 'cx-axis' : 'cx-grid') + gl(50, 'cx-grid') + gl(100, 'cx-grid');
 	if (lo < 0 && Y(lo) - Y(0) >= 8) b += gl(lo, 'cx-grid');
 	if (hi > 100 && Y(100) - Y(hi) >= 8) b += gl(hi, 'cx-grid');
-	// Middle-anchored labels: clearance is TEXT-EDGE based (half-width
-	// ~4.5px/char at 16px + padding), so a 5-char "MM-DD" fits where a
-	// 7-char "YYYY-MM" would not. The end label is pulled in by its own
-	// half-width, never a fixed inset that leaves it starving for room
-	// against the neighbor it just cleared.
+	// Label skip is text-edge based: keep 6px clear of the previous label;
+	// the end label pulls in by its own half-width.
 	let lastLabX = -1e4, lastHw = 0;
 	pts.forEach((p, i) => {
 		const t = lab(p.x);

@@ -1,6 +1,6 @@
 // Report-period window for the .tools period selector. The statement
 // corpus is monthly files, so a day pick backs onto no series (empty
-// window on purpose, with the mockup's "no breakdown" note).
+// window on purpose, with a "no breakdown" note).
 
 // Months the corpus actually covers, from NAV records and pay months.
 export function monthsOf(view) {
@@ -49,7 +49,7 @@ function span(r) {
 export const dayOnly = (w) => !!w && w.from == null && w.to == null;
 
 // Rows overlapping the window. Rows carrying no date stay visible: they
-// are session-level facts (the mockup's static cards). A day pick (null
+// are session-level facts (static cards). A day pick (null
 // window) drops every row, dated or not — no daily files exist.
 export function per(arr, w) {
 	if (!Array.isArray(arr)) return [];
@@ -64,7 +64,7 @@ export function per(arr, w) {
 
 // windowSub reads sources[name].window: the span the overlay's rows for
 // that target cover. wide=true skips the whole gate so undated aggregate
-// cards state their coverage too (PLAN20261213 D1).
+// cards state their coverage too.
 export function windowSub(sources, name, wide = false) {
 	const s = sources?.[name];
 	if (!s || !(wide || s.whole)) return null;

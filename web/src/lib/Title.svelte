@@ -1,6 +1,6 @@
 <script>
-	// Page caption in the mockup's .top style: glyph + name in the hue of the
-	// matching nav item (shared [data-v] hue table in app.css).
+	// Page caption: glyph + name in the hue of the matching nav item
+	// (shared [data-v] hue table in app.css).
 	import Icon from '$lib/Icon.svelte';
 	import Controls from '$lib/Controls.svelte';
 

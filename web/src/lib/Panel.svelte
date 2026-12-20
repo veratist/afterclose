@@ -1,6 +1,5 @@
 <script>
-	// notes renders statementkit's own notes list under the card body
-	// (the mockup's ul.notes provenance lines).
+	// notes renders statementkit's own notes list under the card body.
 	// 'panel-head' is the head-search contract: a descendant Table (the
 	// one with search on) registers onq and prints its count into count;
 	// the field activates whenever onq is set.

@@ -3,23 +3,15 @@
 	import { cell, kind, label, isAlloc, isPnl, negable, prevOf, esc, signOf } from '$lib/fmt.js';
 	import { dayOnly } from '$lib/period.js';
 
-	// rows: array of plain objects (or scalars under `key`); cols:
-	// optional [{k, label, right?, bar?, sign?}] — default = keys of first row.
-	// Values format by column key through fmt.js cell() (money/pct/ratio).
-	// Allocation-style keys (fmt isAlloc) get a progress bar by default,
-	// like the bar:true flag: fill |v|/max with the exact number beside it.
-	// The track centres on 0 when the column can go negative (fmt negable
-	// or a negative in the data); otherwise the leftmost position is 0.
-	// P&L-direction keys (fmt isPnl) get the ▲/▼ mark by default, like the
-	// sign:true flag: the mark follows the DISPLAYED number; the number's
-	// ink stays text-1.
-	// cap:true tightens the scroll box for tall ledger-class cards.
-	// foot: optional totals row (values aligned to cols), pinned to the box bottom.
+	// rows: plain objects (or scalars under `key`); cols: optional
+	// [{k, label, right?, bar?, sign?}] — default = keys of first row.
+	// Values format through fmt.js cell() by column key.
+	// bar: fill |v|/max beside the exact number (isAlloc keys default on;
+	// the track centres on 0 when the column can go negative).
+	// sign: ▲/▼ mark following the DISPLAYED number (isPnl keys default on).
+	// cap: tighten the scroll box. foot: totals row pinned to the bottom.
 	// The body virtualizes: spacer rows carry the full scroll height and
-	// only the visible slice (+overscan) mounts, so a thousands-row book
-	// costs one page of DOM. Cells are nowrap with fixed padding, so one
-	// measured row height holds the list (re-measured on scroll and
-	// resize: webfont and data-scale changes self-correct).
+	// only the visible slice (+overscan) mounts on one measured row height.
 	let {
 		rows = [], cols = null, cap = false, foot = null,
 		fetchRows = null, count = null, win = undefined, search = true,
@@ -41,7 +33,7 @@
 	let all = $derived(Array.isArray(rows) ? rows : []);
 
 	// First click on a money column reads top-down (desc), anything else
-	// asc; same column toggles (D10). A banded table gets one more state:
+	// asc; same column toggles. A banded table gets one more state:
 	// the third click releases the sort and the class bands return.
 	let sort = $state({ k: '', dir: 'asc' });
 	function clickSort(c) {
@@ -54,7 +46,7 @@
 		else sort.dir = 'desc';
 	}
 
-	// Comparator law (D5): both-sides numeric on the raw value, else
+	// Comparator law: both-sides numeric on the raw value, else
 	// case-folded string; missing values sit last in BOTH directions;
 	// ties keep fragment order (V8 sort is stable).
 	const missing = (v) => v === '' || v == null;
@@ -69,7 +61,7 @@
 		sort.k ? [...all].sort((p, q) => cmp(p?.[sort.k], q?.[sort.k], sort.dir)) : all
 	);
 
-	// Head search (R1): the card head — Panel's 'panel-head' context —
+	// Head search: the card head — Panel's 'panel-head' context —
 	// carries the single field and the count. One input for the whole
 	// table; setq paints at once and applies 200ms later. Predicate law:
 	// the needle (case-folded, comma-stripped) matches the cell() text OR

@@ -9,13 +9,8 @@ function figNeed(g) {
 }
 
 export function packLeads() {
-	// Masthead lead: only TILE-LESS scroller leads ride their figure in a
-	// left rail (CSS: .panel.lead.bandlead), and only when wide. Leads with
-	// a figure-tile grid never band: any rail budget near the 2-up threshold
-	// squeezes tiles into a cramped rail+grid hybrid that reads as neither
-	// arrangement, so those leads always keep hero-over-grid (owner,
-	// Dec 2026). The predicate reads no rail-state measurement, so it can
-	// never oscillate under the layout's MutationObserver.
+	// Wide (>700px) leads without a tile grid ride their figure in a left
+	// rail (CSS: .panel.lead.bandlead); leads with tiles keep hero-over-grid.
 	for (const p of document.querySelectorAll('.panel.lead')) {
 		const big = p.querySelector(':scope > .big');
 		const tiles = !!p.querySelector(':scope > .grid > div > .big');
@@ -23,11 +18,8 @@ export function packLeads() {
 		const keep = !!big && !tiles && p.getBoundingClientRect().width > 700;
 		if (keep !== on) p.classList.toggle('bandlead', keep);
 	}
-	// g2 rows are left to CSS: .g2's 420 floor gates the split for every
-	// row, tiled leads included — the owner accepts a half-width lead card
-	// with stacked tiles (verified clean at 388px tracks). Do NOT add a
-	// per-row track floor or '1fr' toggle here: JS column decisions fight
-	// auto-fit mid-drag and flicker at 60ms per resize event.
+	// g2 rows are left to CSS: .g2's 420px floor owns the split for every
+	// row; JS column decisions oscillate against auto-fit mid-drag.
 	// Densest tile columns that fit every figure AND leave no singleton row.
 	// A lead's own (non-g4) tile grid caps at 2-up: >2 columns only fit a
 	// full-width lead, so 3/4-up would make the lead a different arrangement
