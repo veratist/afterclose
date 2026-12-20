@@ -104,17 +104,7 @@ func (s *Store) staleJobIDs() ([]int64, error) {
 	if err != nil {
 		return nil, err
 	}
-	var ids []int64
-	for rows.Next() {
-		var id int64
-		if err := rows.Scan(&id); err != nil {
-			rows.Close()
-			return nil, err
-		}
-		ids = append(ids, id)
-	}
-	rows.Close()
-	return ids, rows.Err()
+	return queryIDs(rows)
 }
 
 // stillStale re-checks one job after a failed re-parse: a concurrent

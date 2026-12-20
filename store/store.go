@@ -504,6 +504,20 @@ func metaFormat(m parse.Meta) string {
 	return ""
 }
 
+// queryIDs collects a single int64 column from rows and closes them.
+func queryIDs(rows *sql.Rows) ([]int64, error) {
+	defer rows.Close()
+	var ids []int64
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		ids = append(ids, id)
+	}
+	return ids, rows.Err()
+}
+
 // BackfillLibrary re-runs statementkit over the stored files of done jobs
 // whose reports were parsed by a different library version: reports, meta
 // and the series cache are rebuildable, so a re-parse rewrites every job

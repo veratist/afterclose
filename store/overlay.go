@@ -392,17 +392,7 @@ func accountJobs(tx *sql.Tx, account string) ([]int64, error) {
 	if err != nil {
 		return nil, err
 	}
-	var ids []int64
-	for rows.Next() {
-		var id int64
-		if err := rows.Scan(&id); err != nil {
-			rows.Close()
-			return nil, err
-		}
-		ids = append(ids, id)
-	}
-	rows.Close()
-	return ids, rows.Err()
+	return queryIDs(rows)
 }
 
 // BuildOverlay rebuilds one account space from scratch: every done job
@@ -502,17 +492,8 @@ func (s *Store) BackfillOverlay() error {
 	if err != nil {
 		return err
 	}
-	var ids []int64
-	for rows.Next() {
-		var id int64
-		if err := rows.Scan(&id); err != nil {
-			rows.Close()
-			return err
-		}
-		ids = append(ids, id)
-	}
-	rows.Close()
-	if err := rows.Err(); err != nil {
+	ids, err := queryIDs(rows)
+	if err != nil {
 		return err
 	}
 	if len(ids) == 0 && v == lawVersion && swept == 0 {
