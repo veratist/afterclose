@@ -12,6 +12,11 @@ export const num = (rec, key) => {
 	return s == null ? null : parseFloat(s);
 };
 
+// Net-flow read: flows_net wins over the components D&W literal.
+// Summation and daily-overlap gates stay with the surfaces.
+export const flowLit = (rec) => lit(rec, 'flows_net') ?? lit(rec, 'Deposits & Withdrawals');
+export const flowNum = (rec) => num(rec, 'flows_net') ?? num(rec, 'Deposits & Withdrawals');
+
 export async function series(target, account) {
 	const r = await jget(`/api/series/${target}?account=${encodeURIComponent(account ?? '')}`);
 	return r.points ?? [];

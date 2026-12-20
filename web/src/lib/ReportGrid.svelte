@@ -12,7 +12,7 @@ import Term from '$lib/Term.svelte';
 	import { mask } from '$lib/privacy.svelte.js';
 	import { notesOf } from '$lib/notes.js';
 	import { fetchFor } from '$lib/rows.js';
-	import { series, ownSeries, lit, num, weightsPct } from '$lib/series.js';
+	import { series, ownSeries, lit, num, weightsPct, flowLit } from '$lib/series.js';
 import { packLeads } from '$lib/laws.js';
 	import { waterfall, hbars, hourHist, stackArea, stackLegend } from '$lib/charts.js';
 
@@ -185,7 +185,7 @@ import { packLeads } from '$lib/laws.js';
 		// carry flows_net — one record, one family, never summed.
 		const rows = per(flat(ser['nav-series'] ?? []), w)
 			.map((p) => {
-				const raw = lit(p.rec, 'Deposits & Withdrawals') ?? lit(p.rec, 'flows_net');
+				const raw = flowLit(p.rec);
 				const n = raw == null ? null : parseFloat(raw);
 				return { x: p.period_to, num: n, raw: n == null ? null : money(n) };
 			})

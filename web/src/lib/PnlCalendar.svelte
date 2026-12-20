@@ -9,7 +9,7 @@
 	// Heat geometry uses a percentile scale so one
 	// garbage TWR (nav-chain on a ~0 base) cannot flatten the view; the
 	// printed figures stay verbatim.
-	import { lit, num } from '$lib/series.js';
+	import { lit, num, flowLit, flowNum } from '$lib/series.js';
 	import { money, pct, pctVal, signOf } from '$lib/fmt.js';
 	import { mask } from '$lib/privacy.svelte.js';
 
@@ -89,7 +89,7 @@
 			const raw = lit(p.rec, 'period_pnl');
 			const imp = raw == null ? lit(p.rec, 'implied_pnl') : null; // upstream ΔNAV derivation
 			const pn = raw ?? imp;
-			const fr = lit(p.rec, 'Deposits & Withdrawals') ?? lit(p.rec, 'flows_net');
+			const fr = flowLit(p.rec);
 			if (p.dim) {
 				const l = books.get(p.period_to) ?? [];
 				l.push({ acct: p.dim, pnl: pn, flow: fr });
@@ -177,14 +177,14 @@
 			if (p.dim) {
 				const r = num(p.rec, 'period_pnl') ?? num(p.rec, 'implied_pnl');
 				if (r != null) v.sumPnl = (v.sumPnl ?? 0) + r;
-				const f = num(p.rec, 'flows_net') ?? num(p.rec, 'Deposits & Withdrawals');
+				const f = flowNum(p.rec);
 				if (f != null && f !== 0) v.sumFlows = (v.sumFlows ?? 0) + f;
 				continue;
 			}
 			const r = lit(p.rec, 'period_pnl');
 			const imp = r == null ? lit(p.rec, 'implied_pnl') : null;
 			if (r != null || imp != null) v.pnl = { raw: r ?? imp, n: parseFloat(r ?? imp), d: imp != null };
-			const f = lit(p.rec, 'Deposits & Withdrawals') ?? lit(p.rec, 'flows_net');
+			const f = flowLit(p.rec);
 			if (f != null && parseFloat(f) !== 0) v.flows = parseFloat(f);
 		}
 		for (const p of attr) {
