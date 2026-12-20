@@ -16,10 +16,9 @@
 	const SPECS = {
 		bars: { pkey: 'return_pct', bkey: 'return_pct', type: 'HistogramSeries' },
 		lines: { pkey: 'vami', bkey: 'level', type: 'LineSeries' },
-		navgrowth: { pkey: 'vami', bkey: 'level', nkey: 'nav', type: 'LineSeries' },
-		nav: { pkey: 'closing_nav', bkey: null, type: 'AreaSeries' }
+		navgrowth: { pkey: 'vami', bkey: 'level', nkey: 'nav', type: 'LineSeries' }
 	};
-	const KINDS = { line: 'LineSeries', area: 'AreaSeries', bars: 'HistogramSeries' };
+	const KINDS = { line: 'LineSeries', bars: 'HistogramSeries' };
 
 	$effect(() => {
 		if (!points.length || !box) return;
@@ -75,10 +74,7 @@
 				(lineVals.length * 2 >= pts.length && (!indexed || lineVals.every((o) => Math.abs(o.value) <= 1e5)))
 				? chart.addSeries(
 						lwc[type],
-						{
-							...(type === 'AreaSeries' ? { lineColor: c.accent, topColor: c.accent + '55', bottomColor: c.accent + '00' } : {}),
-							...pfOpts
-						}
+						{ ...pfOpts }
 				  )
 				: null;
 			// Signed bars keep the honesty of the old .dv cells and flow
@@ -121,7 +117,7 @@
 				primary.setData(barData(c));
 			} else if (primary) {
 				primary.setData(mode === 'navgrowth' ? chain(lineVals) : lineVals);
-				if (type !== 'AreaSeries') primary.applyOptions({ color: pc(c) });
+				primary.applyOptions({ color: pc(c) });
 			}
 			// NAV raw on the shared dollar scale, negatives included.
 			let navS = null;
@@ -165,9 +161,9 @@
 				const lf = (raw, key) => (raw == null ? '—' : litFmt(raw, key));
 				const raw = lit(p.rec, spec.pkey);
 				tip =
-					(mode === 'nav' ? `${p.period_from} → ${p.period_to}` : t) +
+					t +
 					(spec?.nkey ? ` · NAV ${lf(lit(p.rec, spec.nkey), spec.nkey)}` : '') +
-					` · ${mode === 'nav' ? '' : 'portfolio '}${lf(raw, spec.pkey)}` +
+					` · portfolio ${lf(raw, spec.pkey)}` +
 					benches(p.rec, spec)
 						.map((b) => ` · ${b.name} ${lf(lit(segOf(p.rec, b.name), spec.bkey), spec.bkey)}`)
 						.join('');
@@ -179,7 +175,6 @@
 				chart.applyOptions(chrome(c));
 				if (primary) {
 					if ((generic && signed) || mode === 'bars') primary.setData(generic ? genData(c) : barData(c));
-					else if (type === 'AreaSeries') primary.applyOptions({ lineColor: c.accent, topColor: c.accent + '55', bottomColor: c.accent + '00' });
 					else primary.applyOptions({ color: pc(c) });
 				}
 				navS?.applyOptions({ color: c.accent });
