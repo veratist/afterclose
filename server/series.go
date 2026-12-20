@@ -35,19 +35,24 @@ func seriesRoutes(m *http.ServeMux, st *store.Store) {
 			jsonErr(w, http.StatusInternalServerError, err.Error())
 			return
 		}
-		// rec ships as an escaped STRING: JS JSON.parse would turn the
-		// exact decimals into floats before any label could show them.
-		out := make([]map[string]any, 0, len(pts))
+		out := make([]seriesPoint, 0, len(pts))
 		for _, p := range pts {
-			pt := map[string]any{"frequency": p.Frequency,
-				"period_from": p.PeriodFrom, "period_to": p.PeriodTo,
-				"rec": string(p.Rec)}
-			if p.Dim != "" {
-				pt["dim"] = p.Dim
-			}
-			out = append(out, pt)
+			out = append(out, seriesPoint{p.Frequency, p.Dim,
+				p.PeriodFrom, p.PeriodTo, string(p.Rec)})
 		}
 		writeJSON(w, map[string]any{"target": target,
 			"account_used": used, "points": out}, nil)
 	})
+}
+
+// seriesPoint is the wire shape of a snapshot; field order is the
+// response key order.
+type seriesPoint struct {
+	Frequency  string `json:"frequency"`
+	Dim        string `json:"dim,omitempty"`
+	PeriodFrom string `json:"period_from"`
+	PeriodTo   string `json:"period_to"`
+	// Rec ships as an escaped STRING: JS JSON.parse would turn the
+	// exact decimals into floats before any label could show them.
+	Rec string `json:"rec"`
 }
