@@ -5,7 +5,8 @@
 	// the field activates whenever onq is set.
 	import { setContext } from 'svelte';
 	// tag: optional snippet printed right after the card title (a legend).
-let { title, src = '', lead = false, tile = false, klass = '', notes = [], tag = null, children } = $props();
+// sub: window-coverage caption line rendered above the card body.
+let { title, src = '', lead = false, tile = false, klass = '', notes = [], tag = null, sub = '', children } = $props();
 	const head = $state({ q: '', count: '', onq: null });
 	setContext('panel-head', head);
 </script>
@@ -32,6 +33,7 @@ let { title, src = '', lead = false, tile = false, klass = '', notes = [], tag =
 		{/if}
 		{#if head.count}<span class="hcount">{head.count}</span>{/if}
 	</div>
+	{#if sub}<div class="sub">{sub}</div>{/if}
 	{@render children()}
 	{#if notes.length}
 		<ul class="notes">

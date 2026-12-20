@@ -372,8 +372,7 @@
 
 	{#if has('symbol-pnl')}
 		<Panel title={isGroup ? 'Period P&L · book' : 'Period P&L'} klass="span"
-			notes={notesFor('symbol-pnl', ['only the all_in column', 'borrow fee kept'])}>
-			{#if wsub('symbol-pnl')}<div class="sub">{wsub('symbol-pnl')}</div>{/if}
+			notes={notesFor('symbol-pnl', ['only the all_in column', 'borrow fee kept'])} sub={wsub('symbol-pnl')}>
 			{#if isGroup && pnlBook.length}
 				<Table rows={pnlBook} cols={pnlCols} classOf={symClass}/>
 			{:else if pnlOwn.length}
@@ -389,8 +388,7 @@
 	<div class="grid g2">
 		{#if has('contribution')}
 			<Panel title={isGroup ? 'Contribution · picked symbols' : 'Contribution'}
-				notes={notesFor('contribution', ['Total subtotal rows excluded'])}>
-				{#if wsub('contribution', true)}<div class="sub">{wsub('contribution', true)}</div>{/if}
+				notes={notesFor('contribution', ['Total subtotal rows excluded'])} sub={wsub('contribution', true)}>
 				{#if isGroup}
 					<div class="grid g4">
 						{#each stats([['Combined avg weight', 'avg_weight_pct', sumOf(rowsByName('contribution'), 'avg_weight_pct')], ['Contribution', 'contribution_pct', sumOf(rowsByName('contribution'), 'contribution_pct')]]) as [lab, k, v]}
@@ -413,8 +411,7 @@
 		{/if}
 		{#if has('dividends')}
 			<Panel title={isGroup ? 'Dividends · book' : 'Dividends'}
-				notes={notesFor('dividends', ['accruals and postings', 'Gross Rate is IB'])}>
-				{#if wsub('dividends')}<div class="sub">{wsub('dividends')}</div>{/if}
+				notes={notesFor('dividends', ['accruals and postings', 'Gross Rate is IB'])} sub={wsub('dividends')}>
 				<div class="big">{isGroup ? (d12.net == null ? '—' : '$' + money(d12.net)) : (divOwn.length ? '$' + money(divOwn.reduce((a, r) => a + (r.net ?? 0), 0)) : '—')}</div>
 				{#if isGroup && d12.net != null}
 					<div class="sub">trailing-12m net{d12.run_rate_monthly != null ? ' · run-rate ' + money(d12.run_rate_monthly) + '/month' : ''}{t('dividends').calendar_view ? ' · calendar: ' + t('dividends').calendar_view : ''}</div>
@@ -433,8 +430,7 @@
 		{#if (has('stock-loan') || has('borrow-fees')) && loanBook.length + borrowBook.length + windowsBook.length > 0}
 			<Panel title={isGroup ? 'Costs · book' : 'Costs'}
 				notes={[...notesFor('stock-loan', ['interest and fee are different']),
-					...notesFor('borrow-fees', ['statement P&L is gross'])]}>
-				{#if wsub('stock-loan')}<div class="sub">{wsub('stock-loan')}</div>{/if}
+					...notesFor('borrow-fees', ['statement P&L is gross'])]} sub={wsub('stock-loan')}>
 				{#if !isGroup && !loanOwn.length && !borrowOwn.length}
 					<div class="sub">no cost rows for {one} · book rows below</div>
 				{/if}
@@ -470,8 +466,7 @@
 		{/if}
 		{#if (has('wash-sales') || has('basis-recon')) && washBook.length + basisBook.length > 0}
 			<Panel title={isGroup ? 'Wash sales & basis · book' : 'Wash sales & basis'}
-				notes={notesFor('wash-sales', ['upper bound on probable'])}>
-				{#if wsub('wash-sales')}<div class="sub">{wsub('wash-sales')}</div>{/if}
+				notes={notesFor('wash-sales', ['upper bound on probable'])} sub={wsub('wash-sales')}>
 				{#if !isGroup && !washOwn.length && !basisOwn.length}
 					<div class="sub">no rows for {one} · book rows below</div>
 				{/if}
@@ -497,8 +492,7 @@
 	<div class="grid g2">
 		{#if showRoll}
 			<Panel title={isGroup ? 'Futures roll · book' : 'Futures roll'} klass={has('trade-summary') ? '' : 'span'}
-				notes={notesFor('roll-yield', ['rolls are inferred'])}>
-				{#if wsub('roll-yield')}<div class="sub">{wsub('roll-yield')}</div>{/if}
+				notes={notesFor('roll-yield', ['rolls are inferred'])} sub={wsub('roll-yield')}>
 				<Table rows={isGroup || !rollOwn.length ? rollBook : rollOwn} cols={rollCols}/>
 				{#if t('roll-yield').total_roll_cost != null}
 					<div class="sub">book total roll cost {money(t('roll-yield').total_roll_cost)}</div>
@@ -506,8 +500,7 @@
 			</Panel>
 		{/if}
 		{#if has('trade-summary')}
-			<Panel title={isGroup ? 'Trades in window · book' : 'Trades in window'} klass={showRoll ? '' : 'span'}>
-				{#if wsub('trade-summary', true)}<div class="sub">{wsub('trade-summary', true)}</div>{/if}
+			<Panel title={isGroup ? 'Trades in window · book' : 'Trades in window'} klass={showRoll ? '' : 'span'} sub={wsub('trade-summary', true)}>
 				{#if isGroup}
 					<Table cap rows={tradesAll} cols={tradeCols} classOf={symClass}/>
 				{:else if tradesOwn.length}

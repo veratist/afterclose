@@ -702,8 +702,7 @@ import { packLeads } from '$lib/laws.js';
 			{#if svgCcy}<div bind:clientWidth={cwCcy}>{@html svgCcy}</div>{/if}
 			<Table rows={per(t('fx-exposure').months ?? [], w)} />
 		</Panel>
-		<Panel title="Symbol P&L" klass="span" notes={notes('symbol-pnl')}>
-			{#if wsub('symbol-pnl')}<div class="sub">{wsub('symbol-pnl')}</div>{/if}
+		<Panel title="Symbol P&L" klass="span" notes={notes('symbol-pnl')} sub={wsub('symbol-pnl')}>
 			<Table
 				cap
 				count={t('symbol-pnl').rows_count}
@@ -718,8 +717,7 @@ import { packLeads } from '$lib/laws.js';
 	{@const x = last(recs('xirr'))}
 	<div class="grid g2">
 		{#if isPA}
-			<Panel title="Analysis summary" klass="span" lead notes={notes('perf-summary')}>
-				{#if wsub('perf-summary')}<div class="sub" style="margin:0 0 10px">{wsub('perf-summary')}</div>{/if}
+			<Panel title="Analysis summary" klass="span" lead notes={notes('perf-summary')} sub={wsub('perf-summary')}>
 				<div class="big">{pctVal(psRec?.return_cumulative_pct)}</div>
 				<div class="grid g4" style="margin:14px 0">
 					<div><span class="sub">Opening NAV</span><div class="big">${money(psRec?.opening_nav)}</div></div>
@@ -735,9 +733,8 @@ import { packLeads } from '$lib/laws.js';
 				</div>
 				<div bind:clientWidth={cwWfPa}>{@html svgWfPa}</div>
 			</Panel>
-			<Panel title="Accounts in analysis" klass="span" notes={notes('account-rollup')}>
+			<Panel title="Accounts in analysis" klass="span" notes={notes('account-rollup')} sub={wsub('account-rollup')}>
 				<div class="sub">{entityName}</div>
-				{#if wsub('account-rollup')}<div class="sub">{wsub('account-rollup')}</div>{/if}
 				<div class="grid g4" style="margin:10px 0 16px">
 					{#each rollupRecs as r}
 						<div>
@@ -761,8 +758,7 @@ import { packLeads } from '$lib/laws.js';
 					]}
 				/>
 			</Panel>
-			<Panel title="Risk measures" klass="span" notes={notes('risk-measures')}>
-				{#if wsub('risk-measures', true)}<div class="sub" style="margin:0 0 10px">{wsub('risk-measures', true)}</div>{/if}
+			<Panel title="Risk measures" klass="span" notes={notes('risk-measures')} sub={wsub('risk-measures', true)}>
 				<Table rows={riskRows} cols={riskCols} />
 			</Panel>
 			<Panel
@@ -809,8 +805,7 @@ import { packLeads } from '$lib/laws.js';
 					<p class="sub">No data in this statement set.</p>
 				{/if}
 			</Panel>
-			<Panel title="Windows" klass="span" notes={notes('window-performance')}>
-				{#if wsub('window-performance', true)}<div class="sub" style="margin:0 0 10px">{wsub('window-performance', true)}</div>{/if}
+			<Panel title="Windows" klass="span" notes={notes('window-performance')} sub={wsub('window-performance', true)}>
 				<Table
 					rows={windowsRecs}
 					count={t('window-performance').rows_count}
@@ -829,8 +824,7 @@ import { packLeads } from '$lib/laws.js';
 				title={`Attribution vs ${attrib.benchmark ?? 'benchmark'}`}
 				klass="span"
 				notes={notes('perf-attribution')}
-			>
-			{#if wsub('perf-attribution')}<div class="sub">{wsub('perf-attribution')}</div>{/if}
+				sub={wsub('perf-attribution')}>
 			<Table
 				rows={per(attrib.effects ?? [], w)}
 				cols={[
@@ -852,8 +846,7 @@ import { packLeads } from '$lib/laws.js';
 					]}
 				/>
 			</Panel>
-			<Panel title="Contribution by symbol" klass="span" notes={notes('contribution')}>
-				{#if wsub('contribution', true)}<div class="sub" style="margin:0 0 10px">{wsub('contribution', true)}</div>{/if}
+			<Panel title="Contribution by symbol" klass="span" notes={notes('contribution')} sub={wsub('contribution', true)}>
 				<Table
 					rows={contribRecs}
 					count={t('contribution').rows_count}
@@ -872,8 +865,7 @@ import { packLeads } from '$lib/laws.js';
 					]}
 				/>
 			</Panel>
-			<Panel title="Trade summary" klass="span" notes={notes('trade-summary')}>
-				{#if wsub('trade-summary', true)}<div class="sub" style="margin:0 0 10px">{wsub('trade-summary', true)}</div>{/if}
+			<Panel title="Trade summary" klass="span" notes={notes('trade-summary')} sub={wsub('trade-summary', true)}>
 				<Table
 					rows={tradeRows}
 					count={t('trade-summary').rows_count}
@@ -1029,12 +1021,10 @@ import { packLeads } from '$lib/laws.js';
 			{/if}
 			<Table rows={per(dv.net_by_pay_month ?? [], w)} />
 		</Panel>
-		<Panel title="Dividend symbols" notes={notes('dividends', ['Gross Rate'])}>
-			{#if wsub('dividends')}<div class="sub">{wsub('dividends')}</div>{/if}
+		<Panel title="Dividend symbols" notes={notes('dividends', ['Gross Rate'])} sub={wsub('dividends')}>
 			<Table cap rows={per(dv.symbols ?? [], w)} />
 		</Panel>
-		<Panel title="Interest" notes={notes('interest')}>
-			{#if wsub('interest')}<div class="sub">{wsub('interest')}</div>{/if}
+		<Panel title="Interest" notes={notes('interest')} sub={wsub('interest')}>
 			<div class="grid g4">
 				{#each stats([['Received', 'received_usd', it.received_usd], ['Paid', 'paid_usd', it.paid_usd], ['Net', 'net', it.net], ['Rows', 'rows', it.rows]]) as [lab, k, v]}
 					<div><span class="sub">{lab}</span><div class="big">{cell(v, k)}</div></div>
@@ -1058,8 +1048,7 @@ import { packLeads } from '$lib/laws.js';
 {:else if tab === 'costs'}
 	{@const bf = t('borrow-fees')}
 	<div class="grid g2">
-		<Panel title="Borrow fees" notes={notes('borrow-fees')}>
-			{#if wsub('borrow-fees')}<div class="sub">{wsub('borrow-fees')}</div>{/if}
+		<Panel title="Borrow fees" notes={notes('borrow-fees')} sub={wsub('borrow-fees')}>
 			<div class="grid g4">
 				{#each stats([['Fee', 'fee', bf.total?.fee], ['Symbol-days', 'symbol_days', bf.total?.symbol_days], ['Symbols', 'symbols', bf.total?.symbols], ['Blocks', 'blocks', bf.blocks]]) as [lab, k, v]}
 					<div><span class="sub">{lab}</span><div class="big">{cell(v, k)}</div></div>
@@ -1067,8 +1056,7 @@ import { packLeads } from '$lib/laws.js';
 			</div>
 			<Table cap rows={per(bf.symbols ?? [], w)} />
 		</Panel>
-		<Panel title="Financing legs" notes={notes('financing-legs')}>
-			{#if wsub('financing-legs', true)}<div class="sub">{wsub('financing-legs', true)}</div>{/if}
+		<Panel title="Financing legs" notes={notes('financing-legs')} sub={wsub('financing-legs', true)}>
 			<Table
 				cap
 				rows={per(t('financing-legs').legs ?? [], w).flatMap((l) =>
@@ -1082,14 +1070,12 @@ import { packLeads } from '$lib/laws.js';
 	</div>
 {:else if tab === 'tax'}
 	<div class="grid g2">
-		<Panel title="Wash sales" lead notes={notes('wash-sales', [], ['duplicate fills dropped'])}>
-			{#if wsub('wash-sales')}<div class="sub">{wsub('wash-sales')}</div>{/if}
+		<Panel title="Wash sales" lead notes={notes('wash-sales', [], ['duplicate fills dropped'])} sub={wsub('wash-sales')}>
 			{#if svgWash}<div bind:clientWidth={cwWash}>{@html svgWash}</div>{/if}
 			<!-- card height rides the shared box cap; the ledger scrolls virtually (owner rule: no dead half-cards) -->
 			<Table rows={per(t('wash-sales').symbols ?? [], w)} />
 		</Panel>
-		<Panel title="Basis reconciliation" notes={notes('basis-recon')}>
-			{#if wsub('basis-recon')}<div class="sub">{wsub('basis-recon')}</div>{/if}
+		<Panel title="Basis reconciliation" notes={notes('basis-recon')} sub={wsub('basis-recon')}>
 			<Table rows={per(t('basis-recon').symbols ?? [], w)} />
 		</Panel>
 	</div>
@@ -1099,8 +1085,7 @@ import { packLeads } from '$lib/laws.js';
 {:else if tab === 'trading'}
 	{@const tr = t('trades')}
 	<div class="grid g2">
-		<Panel title="Fill structure" notes={notes('trades', ['open rows', 'close rows', 'duplicate fills', 'rows with unparsable'])}>
-			{#if wsub('trades')}<div class="sub">{wsub('trades')}</div>{/if}
+		<Panel title="Fill structure" notes={notes('trades', ['open rows', 'close rows', 'duplicate fills', 'rows with unparsable'])} sub={wsub('trades')}>
 			<div class="grid g4">
 				{#each stats([['Fills', 'fills', tr.fills], ['Blocks', 'blocks', tr.blocks], ['Transfers', 'transfers', tr.transfers], ['Closes matched', 'closes_matched', tr.closes_matched]]) as [lab, k, v]}
 					<div><span class="sub">{lab}</span><div class="big">{cell(v, k)}</div></div>
@@ -1117,8 +1102,7 @@ import { packLeads } from '$lib/laws.js';
 		<Panel title="Flow timing" notes={notes('flow-timing')}>
 			<Table rows={per(t('flow-timing').events ?? [], w)} />
 		</Panel>
-		<Panel title="Fills by hour" klass="span" notes={notes('trades', [], ['holds are FIFO', 'censored closes', 'left-censored', 'open rows', 'close rows', 'duplicate fills', 'rows with unparsable'])}>
-			{#if wsub('trades')}<div class="sub">{wsub('trades')}</div>{/if}
+		<Panel title="Fills by hour" klass="span" notes={notes('trades', [], ['holds are FIFO', 'censored closes', 'left-censored', 'open rows', 'close rows', 'duplicate fills', 'rows with unparsable'])} sub={wsub('trades')}>
 			{#if svgHour}<div bind:clientWidth={cwHour}>{@html svgHour}</div>{/if}
 			<Table cap rows={per(tr.hours ?? [], w)} />
 		</Panel>
