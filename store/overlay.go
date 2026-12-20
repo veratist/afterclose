@@ -465,9 +465,8 @@ func sweepOrphans(tx *sql.Tx) (int, error) {
 // overlay_jobs marks applied jobs so an up-to-date database skips all
 // work.
 func (s *Store) BackfillOverlay() error {
-	var v string
-	if err := s.db.QueryRow(`SELECT value FROM settings WHERE key=?`,
-		lawKey).Scan(&v); err != nil && err != sql.ErrNoRows {
+	v, err := getSetting(s.db, lawKey)
+	if err != nil {
 		return err
 	}
 	tx, err := s.db.Begin()
@@ -508,9 +507,7 @@ func (s *Store) BackfillOverlay() error {
 			return err
 		}
 	}
-	_, err = tx.Exec(`INSERT INTO settings(key, value) VALUES(?,?)
-	  ON CONFLICT(key) DO UPDATE SET value=excluded.value`, lawKey, lawVersion)
-	if err != nil {
+	if err := putSetting(tx, lawKey, lawVersion); err != nil {
 		return err
 	}
 	return tx.Commit()

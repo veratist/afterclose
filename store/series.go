@@ -272,10 +272,8 @@ func seriesLawHash() string {
 // re-parses every done job through the existing one-tx-per-job path; a
 // crash mid-run resumes because wiped jobs stay stale.
 func (s *Store) syncSeriesLaw() error {
-	var v string
-	err := s.db.QueryRow(`SELECT value FROM settings WHERE key=?`,
-		seriesLawKey).Scan(&v)
-	if err != nil && err != sql.ErrNoRows {
+	v, err := getSetting(s.db, seriesLawKey)
+	if err != nil {
 		return err
 	}
 	if v == seriesLawVersion {
@@ -289,9 +287,7 @@ func (s *Store) syncSeriesLaw() error {
 	if _, err := tx.Exec(`DELETE FROM series`); err != nil {
 		return err
 	}
-	if _, err := tx.Exec(`INSERT INTO settings(key, value) VALUES(?,?)
-	  ON CONFLICT(key) DO UPDATE SET value=excluded.value`,
-		seriesLawKey, seriesLawVersion); err != nil {
+	if err := putSetting(tx, seriesLawKey, seriesLawVersion); err != nil {
 		return err
 	}
 	return tx.Commit()

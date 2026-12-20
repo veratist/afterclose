@@ -424,11 +424,32 @@ func applyMeta(tx *sql.Tx, jobID int64, acct string, m parse.Meta, now, consolid
 // which id carries them is user configuration.
 const consolidKey = "consolidated"
 
+// execer covers both *sql.DB and *sql.Tx for the settings helpers.
+type execer interface {
+	Exec(query string, args ...any) (sql.Result, error)
+	QueryRow(query string, args ...any) *sql.Row
+}
+
+// getSetting reads one settings key; unset reads as "".
+func getSetting(ex execer, key string) (string, error) {
+	var v string
+	err := ex.QueryRow(`SELECT value FROM settings WHERE key=?`, key).Scan(&v)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", nil
+	}
+	return v, err
+}
+
+// putSetting upserts one settings key.
+func putSetting(ex execer, key, value string) error {
+	_, err := ex.Exec(`INSERT INTO settings(key, value) VALUES(?,?)
+	  ON CONFLICT(key) DO UPDATE SET value=excluded.value`, key, value)
+	return err
+}
+
 // Consolidated returns the configured consolidated account ('' = unset).
 func (s *Store) Consolidated() string {
-	var v string
-	s.db.QueryRow(`SELECT value FROM settings WHERE key=?`,
-		consolidKey).Scan(&v)
+	v, _ := getSetting(s.db, consolidKey)
 	return v
 }
 
@@ -437,9 +458,7 @@ func (s *Store) SetConsolidated(id string) error {
 	if id != "" && !idRe.MatchString(id) {
 		return fmt.Errorf("bad consolidated account")
 	}
-	_, err := s.db.Exec(`INSERT INTO settings(key, value) VALUES(?,?)
-	  ON CONFLICT(key) DO UPDATE SET value=excluded.value`, consolidKey, id)
-	return err
+	return putSetting(s.db, consolidKey, id)
 }
 
 // acctTokens keeps only meta account tokens that can be account ids:
