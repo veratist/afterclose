@@ -62,6 +62,13 @@ export function ratio(v) {
 	return ghost(Number(v).toFixed(3));
 }
 
+// The ▲/▼ mark law: sign follows the DISPLAYED text — -0.001 prints 0.00
+// and earns no mark.
+export const signOf = (t) => {
+	const n = parseFloat(t.replace(/,/g, '').replace(/%$/, ''));
+	return { mark: n ? (n < 0 ? '▼' : '▲') : '', cls: n < 0 ? 'bad' : 'ok' };
+};
+
 export function num(v) {
 	if (v == null) return 'n/a';
 	return String(v);

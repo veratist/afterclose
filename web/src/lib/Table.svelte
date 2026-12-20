@@ -1,6 +1,6 @@
 <script>
 	import { getContext } from 'svelte';
-	import { cell, kind, label, isAlloc, isPnl, negable, prevOf, esc } from '$lib/fmt.js';
+	import { cell, kind, label, isAlloc, isPnl, negable, prevOf, esc, signOf } from '$lib/fmt.js';
 
 	// rows: array of plain objects (or scalars under `key`); cols:
 	// optional [{k, label, right?, bar?, sign?}] — default = keys of first row.
@@ -423,13 +423,9 @@
 												><span>{@html cellHtml(c, v)}</span>
 										{/if}
 									{:else if c.sign || isPnl(c.k)}
-										{@const v = num(item[c.k])}
-										<!-- mark follows the DISPLAYED number: -0.001 prints 0.00 and gets no mark -->
-										{@const d = cell(item[c.k], c.k)}
-										{#if parseFloat(d.replace(/,/g, '').replace(/%$/, ''))}<span
-													class="sg {v < 0 ? 'bad' : 'ok'}"
-												>{v < 0 ? '▼' : '▲'}</span>
-										{/if}
+										{@const s = signOf(cell(item[c.k], c.k))}
+										{#if s.mark}<span class="sg {s.cls}">{s.mark}</span
+											>{/if}
 										{@html cellHtml(c, item[c.k])}
 									{:else}
 										{@html cellHtml(c, item[c.k])}
@@ -454,11 +450,9 @@
 					<tr>
 						{#each columns as c, i}
 							{@const fv = cell(foot[i], c.k)}
-							{@const fn = num(foot[i])}
-							<td class={cls(c) + dimCls(c, foot[i])}
-								>{#if (c.sign || isPnl(c.k)) && parseFloat(fv.replace(/,/g, '').replace(/%$/, ''))}<span
-										class="sg {fn < 0 ? 'bad' : 'ok'}"
-										>{fn < 0 ? '▼' : '▲'}</span
+							{@const s = signOf(fv)}
+							<td class={cls(c) + dimCls(c, foot[i])
+								}>{#if (c.sign || isPnl(c.k)) && s.mark}<span class="sg {s.cls}">{s.mark}</span
 									>{/if}{fv}</td
 							>
 						{/each}
