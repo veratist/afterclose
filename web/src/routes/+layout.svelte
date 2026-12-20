@@ -27,7 +27,7 @@
 		backfill.total ? Math.round((100 * backfill.done) / backfill.total) : 0
 	);
 
-	// Broadsheet laws (bandlead tagging, tile packing): run on mount, after
+	// Broadsheet laws (railed tagging, tile packing): run on mount, after
 	// fonts settle, on resize, and once the DOM quiets after any Svelte update.
 	$effect(() => {
 		packLeads();

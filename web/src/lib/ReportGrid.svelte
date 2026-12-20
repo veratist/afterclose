@@ -132,7 +132,7 @@ import { packLeads } from '$lib/laws.js';
 	// TEXT, so labels print stored literals (lit) while geometry floats (num).
 	let ser = $state({});
 	// packLeads' quiet-observer debounce (60ms) can outlast the skel window
-	// on a warm local API, letting the bandlead rail tag AFTER the chart
+	// on a warm local API, letting the railed rail tag AFTER the chart
 	// mounted and reflow it. packLeads is idempotent and state-free, so the
 	// grid calls it in its own commit (effect runs pre-paint): the rail is
 	// on before the Allocation lead's first frame.
@@ -638,7 +638,7 @@ import { packLeads } from '$lib/laws.js';
 	<div class="grid g2">
 		<Panel title="Allocation" lead klass="span" notes={notes('allocation')}>
 			{#if !allocReady}
-				<!-- .big present while loading too: the bandlead predicate is its
+				<!-- .big present while loading too: the railed predicate is its
 				     PRESENCE, so the rail tags on at mount (pre-paint) and the
 				     chart measures its rail-width slot once, with no reflow when
 				     the real figure and band arrive together -->

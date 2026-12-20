@@ -10,13 +10,13 @@ function figNeed(g) {
 
 export function packLeads() {
 	// Wide (>700px) leads without a tile grid ride their figure in a left
-	// rail (CSS: .panel.lead.bandlead); leads with tiles keep hero-over-grid.
+	// rail (CSS: .panel.lead.railed); leads with tiles keep hero-over-grid.
 	for (const p of document.querySelectorAll('.panel.lead')) {
 		const big = p.querySelector(':scope > .big');
 		const tiles = !!p.querySelector(':scope > .grid > div > .big');
-		const on = p.classList.contains('bandlead');
+		const on = p.classList.contains('railed');
 		const keep = !!big && !tiles && p.getBoundingClientRect().width > 700;
-		if (keep !== on) p.classList.toggle('bandlead', keep);
+		if (keep !== on) p.classList.toggle('railed', keep);
 	}
 	// g2 rows are left to CSS: .g2's 420px floor owns the split for every
 	// row; JS column decisions oscillate against auto-fit mid-drag.
