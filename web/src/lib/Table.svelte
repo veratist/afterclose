@@ -1,6 +1,6 @@
 <script>
 	import { getContext } from 'svelte';
-	import { cell, kind, label, isAlloc, isPnl, negable, prevOf } from '$lib/fmt.js';
+	import { cell, kind, label, isAlloc, isPnl, negable, prevOf, esc } from '$lib/fmt.js';
 
 	// rows: array of plain objects (or scalars under `key`); cols:
 	// optional [{k, label, right?, bar?, sign?}] — default = keys of first row.
@@ -134,7 +134,6 @@
 
 	// Highlight: mark case-folded, comma-stripped needle spans inside the
 	// DISPLAYED text; escaped first, marked second.
-	const esc = (s) => s.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
 	function hlText(t, needle) {
 		const idx = [];
 		for (let j = 0; j < t.length; j++) if (t[j] !== ',') idx.push(j);

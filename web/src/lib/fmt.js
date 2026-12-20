@@ -9,6 +9,10 @@
 // single muted 'n/a'; a real 0 prints as 0.
 import { mask } from './privacy.svelte.js';
 
+// HTML-escape for injected markup (chart labels, search highlight).
+export const esc = (s) =>
+	String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
 const ghost = (s) => s.replace(/^-0\.?0*$/, s.slice(1));
 
 // Smallest suffix keeping the rounded numeral under 1,000,000 (one

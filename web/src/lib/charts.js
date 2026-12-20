@@ -2,9 +2,7 @@
 // stackArea). Time-axis series ride lightweight-charts via
 // lib/AnalysisCharts.svelte — see D5 in the portfolio-CSV plan. Geometry
 // may be float; hover LABELS take the page-formatted value per point.
-import { money, pctVal } from '$lib/fmt.js';
-const esc = (s) =>
-	String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+import { money, pctVal, esc } from '$lib/fmt.js';
 const n = (x) => Math.round(x * 100) / 100;
 const svg = (w, h, b) => `<svg viewBox="0 0 ${w} ${h}" role="img">${b}</svg>`;
 const ln = (x1, y1, x2, y2, c, dash = '') =>
