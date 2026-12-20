@@ -9,6 +9,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"io"
 	"net/http"
 	"net/url"
 	"os"
@@ -260,16 +261,8 @@ func (e *Engine) get(token, path string, q url.Values) string {
 			"</ErrorMessage></FlexStatementResponse>"
 	}
 	defer resp.Body.Close()
-	var b strings.Builder
-	buf := make([]byte, 1<<20)
-	for {
-		n, err := resp.Body.Read(buf)
-		b.Write(buf[:n])
-		if err != nil {
-			break
-		}
-	}
-	return b.String()
+	b, _ := io.ReadAll(resp.Body) // partial body kept, as before
+	return string(b)
 }
 
 func (e *Engine) stamp() string {
@@ -309,11 +302,7 @@ func alreadyPulled(lastOK string, now func() time.Time) bool {
 	if t.Weekday() == time.Saturday || t.Weekday() == time.Sunday {
 		return true
 	}
-	lt, err := time.Parse(time.RFC3339, lastOK)
-	if err != nil {
-		return false
-	}
-	l := lt.In(ny)
+	l := parseTime(lastOK).In(ny) // zero time on junk: year never matches
 	return t.Year() == l.Year() && t.YearDay() == l.YearDay()
 }
 
