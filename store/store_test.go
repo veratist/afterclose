@@ -425,7 +425,7 @@ func TestBackfillLibrary(t *testing.T) {
 	if _, err := s.db.Exec(`DELETE FROM accounts`); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.BackfillLibrary(); err != nil {
+	if err := s.backfillLibrary(); err != nil {
 		t.Fatal(err)
 	}
 	rep := getReport(t, s, cjob.ID, "nav-series")
@@ -454,7 +454,7 @@ func TestBackfillLibrary(t *testing.T) {
 	}
 	// Second pass: version-matched jobs with cached rows are left alone.
 	before := getReport(t, s, cjob.ID, "nav-series")
-	if err := s.BackfillLibrary(); err != nil {
+	if err := s.backfillLibrary(); err != nil {
 		t.Fatal(err)
 	}
 	if getReport(t, s, cjob.ID, "nav-series") != before {
@@ -472,7 +472,7 @@ func TestBackfillLibrary(t *testing.T) {
 	  sk_version='' WHERE id=?`, ujob.ID); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.BackfillLibrary(); err != nil {
+	if err := s.backfillLibrary(); err != nil {
 		t.Fatal(err)
 	}
 	accts, _ := s.Accounts()
@@ -771,7 +771,7 @@ func TestBackfillRestampsDriftedPA(t *testing.T) {
 		job.ID); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.BackfillLibrary(); err != nil {
+	if err := s.backfillLibrary(); err != nil {
 		t.Fatal(err)
 	}
 	jobs, _ := s.Jobs("MASTER001")

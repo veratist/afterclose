@@ -543,7 +543,7 @@ func queryIDs(rows *sql.Rows) ([]int64, error) {
 	return ids, rows.Err()
 }
 
-// BackfillLibrary re-runs statementkit over the stored files of done jobs
+// backfillLibrary re-runs statementkit over the stored files of done jobs
 // whose reports were parsed by a different library version: reports, meta
 // and the series cache are rebuildable, so a re-parse rewrites every job
 // in the current vocabulary. Done jobs left without series rows (the
@@ -554,15 +554,13 @@ func queryIDs(rows *sql.Rows) ([]int64, error) {
 // carry no dated records re-parses every start — one cheap session over
 // its own blobs, nothing to cache. serve uses the async StartBackfill
 // wrapper instead of blocking on this.
-func (s *Store) BackfillLibrary() error {
+func (s *Store) backfillLibrary() error {
 	ids, err := s.staleJobIDs()
 	if err != nil {
 		return err
 	}
 	for _, id := range ids {
-		if err := s.reparse(id); err != nil {
-			log.Printf("library backfill: job %d re-parse failed: %v", id, err)
-		}
+		s.backfillJob(id)
 	}
 	return nil
 }

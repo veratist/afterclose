@@ -432,7 +432,7 @@ func TestSeriesLawWipeAndRefill(t *testing.T) {
 	if err != nil || len(ids) != 2 {
 		t.Fatalf("wiped jobs listed %v err %v", ids, err)
 	}
-	if err := s.BackfillLibrary(); err != nil {
+	if err := s.backfillLibrary(); err != nil {
 		t.Fatal(err)
 	}
 	var n2 int

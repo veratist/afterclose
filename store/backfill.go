@@ -21,7 +21,7 @@ type BackfillStatus struct {
 }
 
 // StartBackfill re-runs staleJobIDs in a background goroutine (see
-// BackfillLibrary for what counts as stale). Call it after store.Open:
+// backfillJob for what counts as converged). Call it after store.Open:
 // the user_version migrations are synchronous there, so the goroutine
 // always parses against the post-migration schema. Each job swaps
 // atomically on a successful re-parse, so a reader only ever sees the old
@@ -47,19 +47,9 @@ func (s *Store) StartBackfill() error {
 	}
 	go func() {
 		for _, id := range ids {
-			done := false
-			switch err := s.reparse(id); {
-			case err == nil:
-				done = true
-			case errors.Is(err, sql.ErrNoRows):
-				done = true // job deleted mid-run: nothing to swap
-			case !s.stillStale(id):
-				done = true // a concurrent reparse converged it first
-			default:
-				log.Printf("library backfill: job %d re-parse failed: %v", id, err)
-			}
+			ok := s.backfillJob(id)
 			s.bfMu.Lock()
-			if done {
+			if ok {
 				st.Done++
 			} else {
 				st.Failed++
@@ -71,6 +61,24 @@ func (s *Store) StartBackfill() error {
 		s.bfMu.Unlock()
 	}()
 	return nil
+}
+
+// backfillJob re-parses one stale job; true = converged. A job deleted
+// mid-run has nothing to swap, and a job a concurrent reparse converged
+// first is a success, not a failure. Other failures are logged and leave
+// the job's rows untouched; the next start retries.
+func (s *Store) backfillJob(id int64) bool {
+	switch err := s.reparse(id); {
+	case err == nil:
+		return true
+	case errors.Is(err, sql.ErrNoRows):
+		return true
+	case !s.stillStale(id):
+		return true
+	default:
+		log.Printf("library backfill: job %d re-parse failed: %v", id, err)
+		return false
+	}
 }
 
 // Backfill reports the current background re-parse status.
@@ -97,7 +105,7 @@ const staleSQL = `status='done' AND (sk_version <> ? OR NOT EXISTS (
       'return-series','growth-series','perf-summary','allocation-series'))))`
 
 // staleJobIDs lists done jobs whose stored reports/series need a re-parse;
-// BackfillLibrary documents the three stale shapes.
+// backfillLibrary documents the three stale shapes.
 func (s *Store) staleJobIDs() ([]int64, error) {
 	rows, err := s.db.Query(`SELECT id FROM jobs WHERE `+staleSQL,
 		parse.Version())

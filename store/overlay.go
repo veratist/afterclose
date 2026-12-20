@@ -458,7 +458,7 @@ func sweepOrphans(tx *sql.Tx) (int, error) {
 	return len(orph), nil
 }
 
-// BackfillOverlay is the startup materialization (a BackfillLibrary
+// BackfillOverlay is the startup materialization (a backfillLibrary
 // sibling): a law_version mismatch wipes the derived
 // cache and replays every done job, and any job never yet applied rides
 // the same replay. No parsing — stored report text plus SQL, ms-scale.
