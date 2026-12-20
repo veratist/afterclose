@@ -333,44 +333,59 @@ func (s *Store) Import(files []File, targets, tickers []string, account string) 
 		}
 		return job, tx.Commit()
 	}
-	for target, raw := range res2.Targets {
-		if _, err := tx.Exec(`INSERT INTO reports(job_id, target, report)
-		  VALUES(?,?,?)`, job.ID, target, string(raw)); err != nil {
-			return nil, err
-		}
-	}
-	// Parsed accounts replace the filename guess: register every one the
-	// report meta names, and when detection saw nothing but the session
-	// parsed a single account, stamp the job with it. "all" stays the
-	// consolidated-session marker.
-	if acct, err = applyMeta(tx, job.ID, acct, res2.Meta, now,
-		s.Consolidated()); err != nil {
-		return nil, err
-	}
-	if err := seedFilePeriods(tx, job.ID, res2.Meta); err != nil {
-		return nil, err
-	}
-	job.AccountID = acct
-	meta, err := json.Marshal(res2.Meta)
+	acct, err = s.writeSession(tx, job.ID, acct, res2, now)
 	if err != nil {
 		return nil, err
 	}
-	if err := snapshots(tx, job.ID, acct, res2.Targets); err != nil {
-		return nil, err
-	}
+	job.AccountID, job.Status = acct, "done"
 	job.Accounts = acctTokens(res2.Meta.Accounts)
-	job.Status = "done"
-	if _, err := tx.Exec(`UPDATE jobs SET status='done', meta=?,
-	  sk_version=? WHERE id=?`, string(meta), parse.Version(), job.ID); err != nil {
-		return nil, err
-	}
-	// The import is the overlay's clock: merge this job into every account
-	// space it touches in the same commit; new info overwrites old, absence
-	// never does.
-	if err := remergeJob(tx, job.ID); err != nil {
-		return nil, err
-	}
 	return job, tx.Commit()
+}
+
+// writeSession lands a parse result as a job's current session: reports
+// replaced, account/meta re-stamped, series snapshots refilled, overlay
+// merged — in the caller's tx, returning the stamped account. The import
+// is the overlay's clock: the merge rides the same commit as the reports,
+// so no reader ever sees one library generation's overlay under the
+// other's reports (v0.7.0's merge-key stamps proved why).
+func (s *Store) writeSession(tx *sql.Tx, jobID int64, acct string,
+	res *parse.Result, now string) (string, error) {
+	if _, err := tx.Exec(`DELETE FROM reports WHERE job_id=?`, jobID); err != nil {
+		return "", err
+	}
+	for target, raw := range res.Targets {
+		if _, err := tx.Exec(`INSERT INTO reports(job_id, target, report)
+		  VALUES(?,?,?)`, jobID, target, string(raw)); err != nil {
+			return "", err
+		}
+	}
+	if _, err := tx.Exec(`DELETE FROM series WHERE job_id=?`, jobID); err != nil {
+		return "", err
+	}
+	var err error
+	if acct, err = applyMeta(tx, jobID, acct, res.Meta, now,
+		s.Consolidated()); err != nil {
+		return "", err
+	}
+	if err := seedFilePeriods(tx, jobID, res.Meta); err != nil {
+		return "", err
+	}
+	meta, err := json.Marshal(res.Meta)
+	if err != nil {
+		return "", err
+	}
+	if err := snapshots(tx, jobID, acct, res.Targets); err != nil {
+		return "", err
+	}
+	if _, err := tx.Exec(`UPDATE jobs SET status='done', meta=?,
+	  sk_version=? WHERE id=?`, string(meta), parse.Version(),
+	  jobID); err != nil {
+		return "", err
+	}
+	if err := remergeJob(tx, jobID); err != nil {
+		return "", err
+	}
+	return acct, nil
 }
 
 func filesToBytes(fs []File) [][]byte {
@@ -646,45 +661,8 @@ func (s *Store) reparse(id int64) error {
 	if !alive {
 		return fmt.Errorf("job %d: %w", id, sql.ErrNoRows)
 	}
-	if _, err := tx.Exec(`DELETE FROM reports WHERE job_id=?`, id); err != nil {
-		return err
-	}
-	for target, raw := range res.Targets {
-		if _, err := tx.Exec(`INSERT INTO reports(job_id, target, report)
-		  VALUES(?,?,?)`, id, target, string(raw)); err != nil {
-			return err
-		}
-	}
-	if _, err := tx.Exec(`DELETE FROM series WHERE job_id=?`, id); err != nil {
-		return err
-	}
-	now := time.Now().UTC().Format(time.RFC3339)
-	if _, err := applyMeta(tx, id, acct, res.Meta, now, s.Consolidated()); err != nil {
-		return err
-	}
-	if err := seedFilePeriods(tx, id, res.Meta); err != nil {
-		return err
-	}
-	meta, err := json.Marshal(res.Meta)
-	if err != nil {
-		return err
-	}
-	// snapshots must see the re-stamped account: read it back inside the tx.
-	if err := tx.QueryRow(`SELECT account_id FROM jobs WHERE id=?`, id).
-		Scan(&acct); err != nil {
-		return err
-	}
-	if err := snapshots(tx, id, acct, res.Targets); err != nil {
-		return err
-	}
-	if _, err := tx.Exec(`UPDATE jobs SET meta=?, sk_version=?
-	  WHERE id=?`, string(meta), parse.Version(), id); err != nil {
-		return err
-	}
-	// The overlay merges from the new bytes in the same tx: a reader never
-	// sees an overlay from one library generation under the other's
-	// reports (v0.7.0's added merge-key stamps proved why).
-	if err := remergeJob(tx, id); err != nil {
+	if _, err := s.writeSession(tx, id, acct, res,
+		time.Now().UTC().Format(time.RFC3339)); err != nil {
 		return err
 	}
 	return tx.Commit()
