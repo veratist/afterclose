@@ -3,6 +3,7 @@
 	import { goto } from '$app/navigation';
 	import { jview, say } from '$lib/api.js';
 	import Panel from '$lib/Panel.svelte';
+	import PeriodPicker from '$lib/PeriodPicker.svelte';
 	import ReportGrid from '$lib/ReportGrid.svelte';
 	import Skeleton from '$lib/Skeleton.svelte';
 	import Table from '$lib/Table.svelte';
@@ -32,16 +33,9 @@ import { notesOf } from '$lib/notes.js';
 	let period = $derived(page.url.searchParams.get('period') ?? '');
 	let months = $derived(monthsOf(view));
 	let daily = $derived(hasDaily(view));
-	let monthGroups = $derived(
-		[...new Set(months.map((m) => m.slice(0, 4)))].map((y) => [
-			y,
-			months.filter((m) => m.startsWith(y))
-		])
-	);
 	function setPeriod(p) {
 		goto(`/jobs/${id}?tab=${tab}${p ? '&period=' + p : ''}`);
 	}
-	const monName = (m) => 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')[m.slice(5, 7) - 1];
 
 	$effect(() => {
 		backfill.gen; // a completed background re-parse swaps this report
@@ -63,30 +57,7 @@ import { notesOf } from '$lib/notes.js';
 </script>
 
 <Title v={cur.v} label={cur.full}>
-	<span class="selw">
-		{#if job}
-		<select aria-label="Report period" value={period} onchange={(e) => setPeriod(e.currentTarget.value)}>
-				<option value="">All periods</option>
-				<optgroup label="Reports">
-					<option value="ytd">YTD</option>
-					<option value="mtd">MTD</option>
-					{#if daily}<option value="day">Day</option>{/if}
-				</optgroup>
-				{#each monthGroups as [yr, ms] (yr)}
-					<optgroup label={'Months · ' + yr}>
-						{#each ms as m (m)}<option value={m}>{monName(m)}</option>{/each}
-					</optgroup>
-				{/each}
-				{#if monthGroups.length}
-					<optgroup label="Years">
-						{#each monthGroups as [yr] (yr)}<option value={yr}>{yr}</option>{/each}
-					</optgroup>
-				{/if}
-			</select>
-		{:else if !err}
-		<span class="skel selp" aria-hidden="true"></span>
-		{/if}
-	</span>
+	<PeriodPicker months={months} {daily} {period} loaded={!!job} pending={!err} onpick={setPeriod}/>
 </Title>
 {#if err}<p class="err">{err}</p>{/if}
 {#if job}

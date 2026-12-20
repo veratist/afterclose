@@ -3,6 +3,7 @@
 	import { goto } from '$app/navigation';
 	import { areport, say } from '$lib/api.js';
 	import Panel from '$lib/Panel.svelte';
+	import PeriodPicker from '$lib/PeriodPicker.svelte';
 	import ReportGrid from '$lib/ReportGrid.svelte';
 	import Skeleton from '$lib/Skeleton.svelte';
 	import SymbolPicker from '$lib/SymbolPicker.svelte';
@@ -48,19 +49,12 @@
 	let months = $derived(monthsOf(targets));
 	let w = $derived(windowOf(period, months));
 	let daily = $derived(hasDaily(targets));
-	let monthGroups = $derived(
-		[...new Set(months.map((m) => m.slice(0, 4)))].map((y) => [
-			y,
-			months.filter((m) => m.startsWith(y))
-		])
-	);
 	function setPeriod(p) {
 		const q = new URLSearchParams(page.url.searchParams);
 		if (p) q.set('period', p);
 		else q.delete('period');
 		goto(`/view/${cur.tab}?${q}`, { replaceState: true });
 	}
-	const monName = (m) => 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')[m.slice(5, 7) - 1];
 
 	// Instrument selection (Instruments page): ?syms= is the truth,
 	// localStorage keeps it across plain navigation (rail links carry no
@@ -90,30 +84,7 @@
 	{#if cur.tab === 'instruments' && rep && !empty}
 		<SymbolPicker items={pickItems} picked={syms} onpick={setSyms}/>
 	{/if}
-	<span class="selw">
-		{#if rep && !empty}
-		<select aria-label="Report period" value={period} onchange={(e) => setPeriod(e.currentTarget.value)}>
-				<option value="">All periods</option>
-				<optgroup label="Reports">
-					<option value="ytd">YTD</option>
-					<option value="mtd">MTD</option>
-					{#if daily}<option value="day">Day</option>{/if}
-				</optgroup>
-				{#each monthGroups as [yr, ms] (yr)}
-					<optgroup label={'Months · ' + yr}>
-						{#each ms as m (m)}<option value={m}>{monName(m)}</option>{/each}
-					</optgroup>
-				{/each}
-				{#if monthGroups.length}
-					<optgroup label="Years">
-						{#each monthGroups as [yr] (yr)}<option value={yr}>{yr}</option>{/each}
-					</optgroup>
-				{/if}
-			</select>
-		{:else if !empty && !err}
-		<span class="skel selp" aria-hidden="true"></span>
-		{/if}
-	</span>
+	<PeriodPicker months={months} {daily} {period} loaded={!!rep && !empty} pending={!empty && !err} onpick={setPeriod}/>
 </Title>
 {#if err}<p class="err">{err}</p>{/if}
 {#if empty && !err}
