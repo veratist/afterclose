@@ -11,6 +11,7 @@ import Term from '$lib/Term.svelte';
 	import { monthsOf, windowOf, per, windowSub } from '$lib/period.js';
 	import { mask } from '$lib/privacy.svelte.js';
 	import { notesOf } from '$lib/notes.js';
+	import { tradeFlat } from '$lib/instruments.js';
 	import { fetchFor } from '$lib/rows.js';
 	import { series, ownSeries, lit, num, weightsPct, flowLit } from '$lib/series.js';
 import { packLeads } from '$lib/laws.js';
@@ -292,19 +293,8 @@ import { packLeads } from '$lib/laws.js';
 	});
 	const windowsRecs = $derived(per(t('window-performance').records ?? [], w));
 	const attrib = $derived(t('perf-attribution'));
-	const tradeMap = (r) => ({
-		symbol: r.symbol,
-		description: r.description,
-		sector: r.sector,
-		bought_qty: r.bought?.quantity,
-		bought_avg_price: r.bought?.avg_price,
-		bought_proceeds: r.bought?.proceeds_base,
-		sold_qty: r.sold?.quantity,
-		sold_avg_price: r.sold?.avg_price,
-		sold_proceeds: r.sold?.proceeds_base
-	});
 	const contribRecs = $derived(per(t('contribution').records ?? [], w).map(openFlag));
-	const tradeRows = $derived(per(t('trade-summary').records ?? [], w).map(tradeMap));
+	const tradeRows = $derived(per(t('trade-summary').records ?? [], w).map(tradeFlat));
 	const retHead = $derived.by(() => {
 		const r = retLast && lit(retLast.rec, 'return_pct');
 		return r == null ? 'n/a' : pctVal(parseFloat(r));
@@ -855,7 +845,7 @@ import { packLeads } from '$lib/laws.js';
 				<Table
 					rows={tradeRows}
 					count={t('trade-summary').rows_count}
-					fetchRows={srv ? fetchFor('trade-summary', seriesAccount, tradeMap) : null}
+					fetchRows={srv ? fetchFor('trade-summary', seriesAccount, tradeFlat) : null}
 					win={w}
 					cols={[
 						{ k: 'symbol', label: 'Symbol', right: false },

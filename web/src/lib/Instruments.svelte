@@ -8,7 +8,7 @@
 	import AnalysisCharts from './AnalysisCharts.svelte';
 	import Panel from './Panel.svelte';
 	import Table from './Table.svelte';
-	import { classCounts, classOf, identityOf, vocabOf } from './instruments.js';
+	import { classCounts, classOf, identityOf, tradeFlat, vocabOf } from './instruments.js';
 	import { per, windowSub } from './period.js';
 	import { notesOf } from './notes.js';
 	import Tiles from './Tiles.svelte';
@@ -202,17 +202,7 @@ import { money, pct } from './fmt.js';
 	const washBook = $derived(bookRows('wash-sales'));
 	const basisOwn = $derived(rowsFor('basis-recon'));
 	const basisBook = $derived(bookRows('basis-recon'));
-	const tradesAll = $derived(
-		per(t('trade-summary').records ?? [], w).map((r) => ({
-			symbol: r.symbol,
-			bought_qty: r.bought?.quantity,
-			bought_avg_price: r.bought?.avg_price,
-			bought_proceeds: r.bought?.proceeds_base,
-			sold_qty: r.sold?.quantity,
-			sold_avg_price: r.sold?.avg_price,
-			sold_proceeds: r.sold?.proceeds_base
-		}))
-	);
+	const tradesAll = $derived(per(t('trade-summary').records ?? [], w).map(tradeFlat));
 	const tradesOwn = $derived(tradesAll.filter((r) => picked.includes(r.symbol)));
 	// Roll rows belong to a contract root (CLU6 → CL); picked futures roots
 	// select them, and the card self-hides when no pick is a future.

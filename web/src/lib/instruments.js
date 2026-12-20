@@ -3,6 +3,20 @@
 // one symbol for the ledger pages.
 import { per } from './period.js';
 
+// A trade-summary record flattened to one row; the Table's cols pick
+// which keys show.
+export const tradeFlat = (r) => ({
+	symbol: r.symbol,
+	description: r.description,
+	sector: r.sector,
+	bought_qty: r.bought?.quantity,
+	bought_avg_price: r.bought?.avg_price,
+	bought_proceeds: r.bought?.proceeds_base,
+	sold_qty: r.sold?.quantity,
+	sold_avg_price: r.sold?.avg_price,
+	sold_proceeds: r.sold?.proceeds_base
+});
+
 // Identity + ledger content per symbol; undated, so they join the roster
 // under All periods only.
 const LISTS = [
