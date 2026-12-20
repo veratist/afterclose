@@ -66,21 +66,23 @@ func New(st *store.Store) http.Handler {
 		if !ok {
 			return
 		}
-		jobs, err := st.Jobs("")
+		j, err := st.Job(id)
+		if err != nil {
+			jsonErr(w, 404, err.Error())
+			return
+		}
+		fs, err := st.Files(id)
 		if err != nil {
 			jsonErr(w, 500, err.Error())
 			return
 		}
-		for _, j := range jobs {
-			if j.ID == id {
-				fs, _ := st.Files(id)
-				per, _ := st.Periods()
-				writeJSON(w, map[string]any{"job": j, "files": fs,
-					"periods": per}, nil)
-				return
-			}
+		per, err := st.Periods()
+		if err != nil {
+			jsonErr(w, 500, err.Error())
+			return
 		}
-		jsonErr(w, 404, "no such job")
+		writeJSON(w, map[string]any{"job": j, "files": fs,
+			"periods": per}, nil)
 	})
 	m.HandleFunc("GET /api/jobs/{id}/report/{target}", func(w http.ResponseWriter, r *http.Request) {
 		id, ok := pathID(w, r)

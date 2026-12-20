@@ -8,6 +8,7 @@ import (
 	"database/sql"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log"
 	"os"
@@ -715,16 +716,39 @@ func (s *Store) Accounts() ([]string, error) {
 	return out, rows.Err()
 }
 
-// Jobs lists import jobs, newest first; empty account lists all. Source
-// comes from the flex_pulls ledger: a job an automatic pull created is
-// "flex", everything else is an "upload".
+// jobsSQL is the shared job projection (the list and the single read).
+const jobsSQL = `SELECT id, account_id, created_at, targets, tickers, status, err,
+        (SELECT COUNT(*) FROM files f WHERE f.job_id = jobs.id),
+        meta,
+        EXISTS(SELECT 1 FROM flex_pulls fp WHERE fp.job_id = jobs.id),
+        sk_version FROM jobs`
+
+// scanJob lands one jobsSQL row: meta is unmarshalled for account
+// tokens and format, and the flex_pulls probe sets Source.
+func scanJob(r scannable) (Job, error) {
+	var j Job
+	var tj, tk, meta string
+	var isFlex bool
+	if err := r.Scan(&j.ID, &j.AccountID, &j.CreatedAt, &tj, &tk,
+		&j.Status, &j.Err, &j.FileCount, &meta, &isFlex, &j.SkVersion); err != nil {
+		return Job{}, err
+	}
+	json.Unmarshal([]byte(tj), &j.Targets)
+	json.Unmarshal([]byte(tk), &j.Tickers)
+	var m parse.Meta
+	json.Unmarshal([]byte(meta), &m)
+	j.Accounts = acctTokens(m.Accounts)
+	j.Format = metaFormat(m)
+	j.Source = "upload"
+	if isFlex {
+		j.Source = "flex"
+	}
+	return j, nil
+}
+
+// Jobs lists import jobs, newest first; empty account lists all.
 func (s *Store) Jobs(account string) ([]Job, error) {
-	q := `SELECT id, account_id, created_at, targets, tickers, status, err,
-	        (SELECT COUNT(*) FROM files f WHERE f.job_id = jobs.id),
-	        meta,
-	        EXISTS(SELECT 1 FROM flex_pulls fp WHERE fp.job_id = jobs.id),
-	        sk_version
-	      FROM jobs`
+	q := jobsSQL
 	args := []any{}
 	if account != "" {
 		q += ` WHERE account_id=?`
@@ -738,26 +762,25 @@ func (s *Store) Jobs(account string) ([]Job, error) {
 	defer rows.Close()
 	var out []Job
 	for rows.Next() {
-		var j Job
-		var tj, tk, meta string
-		var isFlex bool
-		if err := rows.Scan(&j.ID, &j.AccountID, &j.CreatedAt, &tj, &tk,
-			&j.Status, &j.Err, &j.FileCount, &meta, &isFlex, &j.SkVersion); err != nil {
+		j, err := scanJob(rows)
+		if err != nil {
 			return nil, err
-		}
-		json.Unmarshal([]byte(tj), &j.Targets)
-		json.Unmarshal([]byte(tk), &j.Tickers)
-		var m parse.Meta
-		json.Unmarshal([]byte(meta), &m)
-		j.Accounts = acctTokens(m.Accounts)
-		j.Format = metaFormat(m)
-		j.Source = "upload"
-		if isFlex {
-			j.Source = "flex"
 		}
 		out = append(out, j)
 	}
 	return out, rows.Err()
+}
+
+// Job returns one import job by id.
+func (s *Store) Job(id int64) (*Job, error) {
+	j, err := scanJob(s.db.QueryRow(jobsSQL+` WHERE id=?`, id))
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, errors.New("no such job")
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &j, nil
 }
 
 // FileMeta describes one stored file of a job.
