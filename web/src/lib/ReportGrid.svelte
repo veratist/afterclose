@@ -13,7 +13,7 @@ import Term from '$lib/Term.svelte';
 	import { notesOf } from '$lib/notes.js';
 	import { tradeFlat } from '$lib/instruments.js';
 	import { fetchFor } from '$lib/rows.js';
-	import { series, ownSeries, lit, num, weightsPct, flowLit } from '$lib/series.js';
+	import { readSeries, lit, num, weightsPct, flowLit } from '$lib/series.js';
 import { packLeads } from '$lib/laws.js';
 	import { waterfall, hbars, hourHist, stackArea, stackLegend } from '$lib/charts.js';
 
@@ -140,17 +140,11 @@ import { packLeads } from '$lib/laws.js';
 		if (!acct) return;
 		ser = {};
 		serReady = {}; // a new space must not paint the previous account's charts
-		// Audit pages are strict: they show this job's own space only — the
-		// 'all' fallback rows belong to other jobs (an activity job must
-		// not paint the entity's portfolio rows, nor a PA job flex strays).
-		// Account pages take the fallback: their series space is the pick.
-		const read = strict ? ownSeries : series;
-		for (const tg of ['nav-series', 'twr', 'attribution', 'idle-cash',
-			'return-series', 'growth-series', 'perf-summary', 'allocation-series', 'holdings'])
-			read(tg, acct)
-				.then((p) => (ser = { ...ser, [tg]: p }))
-				.catch(() => {})
-				.finally(() => (serReady = { ...serReady, [tg]: true }));
+		readSeries(['nav-series', 'twr', 'attribution', 'idle-cash',
+			'return-series', 'growth-series', 'perf-summary', 'allocation-series', 'holdings'],
+			acct, strict,
+			(tg, p) => (ser = { ...ser, [tg]: p }),
+			(tg) => (serReady = { ...serReady, [tg]: true }));
 	});
 
 	// On nav-series/twr/attribution the dim column carries an account

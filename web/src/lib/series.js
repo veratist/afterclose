@@ -36,3 +36,16 @@ export function weightsPct(rec) {
 	const m = String(rec).match(/"weights_pct":\s*\{([^}]*)\}/);
 	return m ? [...m[1].matchAll(/"([^"]+)":\s*"?(-?[0-9.]+)"?/g)].map(([, name, raw]) => ({ name, raw, num: parseFloat(raw) })) : [];
 }
+
+// Per-target snapshot fetch loop shared by the report surfaces: read(tg)
+// merges into the caller's store; a failed fetch settles without a merge.
+// strict (job audit pages) shows this job's own space only — the 'all'
+// fallback rows belong to other jobs; account pages take the fallback.
+export function readSeries(targets, acct, strict, merge, ready) {
+	const read = strict ? ownSeries : series;
+	for (const tg of targets)
+		read(tg, acct)
+			.then((p) => merge(tg, p))
+			.catch(() => {})
+			.finally(() => ready?.(tg));
+}

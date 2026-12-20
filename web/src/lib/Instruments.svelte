@@ -13,7 +13,7 @@
 	import { notesOf } from './notes.js';
 	import Tiles from './Tiles.svelte';
 import { money, pct } from './fmt.js';
-	import { series, ownSeries, lit, num } from './series.js';
+	import { readSeries, lit, num } from './series.js';
 
 	let {
 		syms = '', frag = {}, sources = null, w = null, setsyms = null,
@@ -145,9 +145,7 @@ import { money, pct } from './fmt.js';
 	$effect(() => {
 		const acct = seriesAccount;
 		if (!acct || !picked.length) return;
-		const read = strict ? ownSeries : series;
-		for (const tg of ['holdings', 'weights'])
-			read(tg, acct).then((p) => (ser = { ...ser, [tg]: p })).catch(() => {});
+		readSeries(['holdings', 'weights'], acct, strict, (tg, p) => (ser = { ...ser, [tg]: p }));
 	});
 	// A group line sums a date only when EVERY picked symbol reported it —
 	// a partial book is not a group total. Labels join the stored literals.
