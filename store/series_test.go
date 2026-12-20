@@ -439,9 +439,7 @@ func TestSeriesLawWipeAndRefill(t *testing.T) {
 	if err := s.db.QueryRow(`SELECT COUNT(*) FROM series`).Scan(&n2); err != nil || n2 == 0 {
 		t.Fatalf("refill rows %d err %v", n2, err)
 	}
-	var v string
-	s.db.QueryRow(`SELECT value FROM settings WHERE key='series_law'`).Scan(&v)
-	if v != seriesLawVersion {
+	if v := setting(t, s, "series_law"); v != seriesLawVersion {
 		t.Errorf("law hash not restamped: %s", v)
 	}
 	if ids, err := s.staleJobIDs(); err != nil || len(ids) != 0 {

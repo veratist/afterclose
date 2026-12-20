@@ -166,8 +166,8 @@ func TestRowsPagingAndRawBytes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got, _, _ := rowsAll(t, clamped, "symbols"); len(got) != total && len(got) > rowsLimitMax {
-		t.Errorf("clamp len %d", len(got))
+	if got, _, _ := rowsAll(t, clamped, "symbols"); len(got) != min(total, rowsLimitMax) {
+		t.Errorf("clamp len %d, want %d", len(got), min(total, rowsLimitMax))
 	}
 }
 

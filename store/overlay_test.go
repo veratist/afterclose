@@ -45,6 +45,14 @@ func overlayCount(t *testing.T, s *Store, account, target string) int {
 	return n
 }
 
+// setting reads one settings row (law stamps and the consolidated key).
+func setting(t *testing.T, s *Store, key string) string {
+	t.Helper()
+	var v string
+	s.db.QueryRow(`SELECT value FROM settings WHERE key=?`, key).Scan(&v)
+	return v
+}
+
 // reapplyOverlay swaps one job's contributions in its own tx, outside
 // the re-parse path. Production re-merges inside the caller's tx
 // (remergeJob via reparseJob); this exercises the merge on its own.
@@ -323,10 +331,8 @@ func TestOverlayBackfillIncremental(t *testing.T) {
 	if err := s.BackfillOverlay(); err != nil {
 		t.Fatal(err)
 	}
-	var law string
-	s.db.QueryRow(`SELECT value FROM settings WHERE key=?`, lawKey).Scan(&law)
-	if law != lawVersion {
-		t.Errorf("law %q, want %q", law, lawVersion)
+	if v := setting(t, s, lawKey); v != lawVersion {
+		t.Errorf("law %q, want %q", v, lawVersion)
 	}
 	j2 := addJob(t, s, "U88611452", `{"files":[],"accounts":[]}`, map[string]string{
 		"twr": `{"records":[{"frequency":"monthly","period_from":"2022-02-01","twr":0.02}]}`}, false)
@@ -459,9 +465,7 @@ func TestOverlayLawHashRebuild(t *testing.T) {
 	if err := s.BackfillOverlay(); err != nil {
 		t.Fatal(err)
 	}
-	var v string
-	s.db.QueryRow(`SELECT value FROM settings WHERE key='overlay_law'`).Scan(&v)
-	if v != lawVersion {
+	if v := setting(t, s, "overlay_law"); v != lawVersion {
 		t.Errorf("law %q, want %q", v, lawVersion)
 	}
 	var rec string

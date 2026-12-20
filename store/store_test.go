@@ -390,6 +390,15 @@ func TestJobMetaAndSource(t *testing.T) {
 	}
 }
 
+// waitBackfill blocks until the background re-parse settles (the goroutine
+// itself is asserted; the wait replaces per-test polling).
+func waitBackfill(s *Store) {
+	deadline := time.Now().Add(30 * time.Second)
+	for s.Backfill().Running && time.Now().Before(deadline) {
+		time.Sleep(20 * time.Millisecond)
+	}
+}
+
 func TestBackfillLibrary(t *testing.T) {
 	s := open(t)
 	// v0.4-era CSV job: report text speaks grain, series cache is empty,
@@ -506,10 +515,7 @@ func TestStartBackfill(t *testing.T) {
 	if st := s.Backfill(); !st.Running || st.Total != 1 {
 		t.Fatalf("status %+v, want running with total 1", st)
 	}
-	deadline := time.Now().Add(30 * time.Second)
-	for s.Backfill().Running && time.Now().Before(deadline) {
-		time.Sleep(20 * time.Millisecond)
-	}
+	waitBackfill(s)
 	st := s.Backfill()
 	if st.Running || st.Done != 1 || st.Failed != 0 ||
 		st.Version != parse.Version() {
@@ -544,10 +550,7 @@ func TestBackfillAfterCacheRebuild(t *testing.T) {
 	if err := s.StartBackfill(); err != nil {
 		t.Fatal(err)
 	}
-	deadline := time.Now().Add(30 * time.Second)
-	for s.Backfill().Running && time.Now().Before(deadline) {
-		time.Sleep(20 * time.Millisecond)
-	}
+	waitBackfill(s)
 	if st := s.Backfill(); st.Running || st.Done != 1 || st.Failed != 0 {
 		t.Fatalf("refill status %+v, want done 1", st)
 	}
