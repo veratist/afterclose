@@ -11,12 +11,6 @@ import (
 	"github.com/heshiming/afterclose/store"
 )
 
-func rowsErr(w http.ResponseWriter, code int, msg string) {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(code)
-	writeJSON(w, map[string]string{"err": msg}, nil)
-}
-
 func rowsRoutes(m *http.ServeMux, st *store.Store) {
 	handle := func(w http.ResponseWriter, r *http.Request, account string, jobID int64) {
 		q := r.URL.Query()
@@ -25,25 +19,25 @@ func rowsRoutes(m *http.ServeMux, st *store.Store) {
 		rq.Sort, rq.Dir = q.Get("sort"), q.Get("dir")
 		rq.From, rq.To = q.Get("from"), q.Get("to")
 		if rq.Dir != "" && rq.Dir != "asc" && rq.Dir != "desc" {
-			rowsErr(w, 400, "dir must be asc or desc")
+			jsonErr(w, 400, "dir must be asc or desc")
 			return
 		}
 		var err error
 		if rq.Offset, err = num(q.Get("offset")); err != nil {
-			rowsErr(w, 400, "bad offset")
+			jsonErr(w, 400, "bad offset")
 			return
 		}
 		if rq.Limit, err = num(q.Get("limit")); err != nil {
-			rowsErr(w, 400, "bad limit")
+			jsonErr(w, 400, "bad limit")
 			return
 		}
 		body, err := st.Rows(account, jobID, r.PathValue("target"), rq)
 		if errors.Is(err, store.ErrNoRowsTarget) {
-			rowsErr(w, 404, "unknown rows target")
+			jsonErr(w, 404, "unknown rows target")
 			return
 		}
 		if err != nil {
-			rowsErr(w, 500, err.Error())
+			jsonErr(w, 500, err.Error())
 			return
 		}
 		writeRaw(w, body)
@@ -52,9 +46,8 @@ func rowsRoutes(m *http.ServeMux, st *store.Store) {
 		handle(w, r, r.PathValue("id"), 0)
 	})
 	m.HandleFunc("GET /api/jobs/{id}/rows/{target}", func(w http.ResponseWriter, r *http.Request) {
-		id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
-		if err != nil {
-			rowsErr(w, 400, "bad id")
+		id, ok := pathID(w, r)
+		if !ok {
 			return
 		}
 		handle(w, r, "", id)

@@ -5,7 +5,6 @@ import (
 	"errors"
 	"io"
 	"net/http"
-	"strconv"
 
 	"github.com/heshiming/afterclose/store"
 )
@@ -35,7 +34,7 @@ func flexRoutes(m *http.ServeMux, st *store.Store) {
 		writeJSON(w, map[string]any{"report": c}, nil)
 	})
 	m.HandleFunc("PATCH /api/flex/{id}", func(w http.ResponseWriter, r *http.Request) {
-		id, ok := flexID(w, r)
+		id, ok := pathID(w, r)
 		if !ok {
 			return
 		}
@@ -56,7 +55,7 @@ func flexRoutes(m *http.ServeMux, st *store.Store) {
 		writeJSON(w, map[string]any{"report": c}, nil)
 	})
 	m.HandleFunc("DELETE /api/flex/{id}", func(w http.ResponseWriter, r *http.Request) {
-		id, ok := flexID(w, r)
+		id, ok := pathID(w, r)
 		if !ok {
 			return
 		}
@@ -67,7 +66,7 @@ func flexRoutes(m *http.ServeMux, st *store.Store) {
 		writeJSON(w, map[string]bool{"deleted": true}, nil)
 	})
 	m.HandleFunc("POST /api/flex/{id}/pull", func(w http.ResponseWriter, r *http.Request) {
-		id, ok := flexID(w, r)
+		id, ok := pathID(w, r)
 		if !ok {
 			return
 		}
@@ -77,16 +76,6 @@ func flexRoutes(m *http.ServeMux, st *store.Store) {
 		}
 		writeJSON(w, map[string]bool{"queued": true}, nil)
 	})
-}
-
-func flexID(w http.ResponseWriter, r *http.Request) (int64, bool) {
-	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
-	if err != nil {
-		w.WriteHeader(400)
-		writeJSON(w, map[string]string{"err": "bad id"}, nil)
-		return 0, false
-	}
-	return id, true
 }
 
 // flexErr maps missing setups to 404 and input problems to 400;
@@ -102,6 +91,5 @@ func flexErr(w http.ResponseWriter, err error) {
 	case errors.As(err, &js) || errors.Is(err, io.EOF):
 		code = 400
 	}
-	w.WriteHeader(code)
-	writeJSON(w, map[string]string{"err": err.Error()}, nil)
+	jsonErr(w, code, err.Error())
 }

@@ -52,7 +52,7 @@ func New(st *store.Store) http.Handler {
 			targets, sources, err = st.LightOverlayReport(acct)
 		}
 		if err != nil {
-			http.Error(w, err.Error(), 500)
+			jsonErr(w, 500, err.Error())
 			return
 		}
 		writeJSON(w, map[string]any{"account": acct,
@@ -62,14 +62,13 @@ func New(st *store.Store) http.Handler {
 		importHandler(w, r, st)
 	})
 	m.HandleFunc("GET /api/jobs/{id}", func(w http.ResponseWriter, r *http.Request) {
-		id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
-		if err != nil {
-			http.Error(w, "bad id", 400)
+		id, ok := pathID(w, r)
+		if !ok {
 			return
 		}
 		jobs, err := st.Jobs("")
 		if err != nil {
-			http.Error(w, err.Error(), 500)
+			jsonErr(w, 500, err.Error())
 			return
 		}
 		for _, j := range jobs {
@@ -81,34 +80,31 @@ func New(st *store.Store) http.Handler {
 				return
 			}
 		}
-		http.Error(w, "no such job", 404)
+		jsonErr(w, 404, "no such job")
 	})
 	m.HandleFunc("GET /api/jobs/{id}/report/{target}", func(w http.ResponseWriter, r *http.Request) {
-		id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
-		if err != nil {
-			http.Error(w, "bad id", 400)
+		id, ok := pathID(w, r)
+		if !ok {
 			return
 		}
 		raw, err := st.Report(id, r.PathValue("target"))
 		if err != nil {
-			http.Error(w, err.Error(), 404)
+			jsonErr(w, 404, err.Error())
 			return
 		}
 		writeRaw(w, raw)
 	})
 	m.HandleFunc("GET /api/jobs/{id}/view", func(w http.ResponseWriter, r *http.Request) {
-		id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
-		if err != nil {
-			http.Error(w, "bad id", 400)
+		id, ok := pathID(w, r)
+		if !ok {
 			return
 		}
 		v, err := st.View(id)
 		writeJSON(w, v, err)
 	})
 	m.HandleFunc("DELETE /api/jobs/{id}", func(w http.ResponseWriter, r *http.Request) {
-		id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
-		if err != nil {
-			http.Error(w, "bad id", 400)
+		id, ok := pathID(w, r)
+		if !ok {
 			return
 		}
 		writeJSON(w, map[string]bool{"deleted": true}, st.DeleteJob(id))
@@ -120,17 +116,12 @@ func New(st *store.Store) http.Handler {
 		var body struct {
 			Consolidated string `json:"consolidated"`
 		}
-		errJSON := func(code int, msg string) {
-			w.Header().Set("Content-Type", "application/json")
-			w.WriteHeader(code)
-			json.NewEncoder(w).Encode(map[string]string{"err": msg})
-		}
 		if err := json.NewDecoder(io.LimitReader(r.Body, 1<<16)).Decode(&body); err != nil {
-			errJSON(400, "bad request")
+			jsonErr(w, 400, "bad request")
 			return
 		}
 		if err := st.SetConsolidated(body.Consolidated); err != nil {
-			errJSON(400, err.Error())
+			jsonErr(w, 400, err.Error())
 			return
 		}
 		// Entity PA jobs converge to the new stamp immediately.
@@ -152,30 +143,30 @@ func New(st *store.Store) http.Handler {
 // consolidated session. The reply is always {"jobs":[…]}.
 func importHandler(w http.ResponseWriter, r *http.Request, st *store.Store) {
 	if err := r.ParseMultipartForm(maxImport); err != nil {
-		http.Error(w, "bad form: "+err.Error(), 400)
+		jsonErr(w, 400, "bad form: "+err.Error())
 		return
 	}
 	var files []store.File
 	for _, fh := range r.MultipartForm.File["files[]"] {
 		if fh.Size > maxImport {
-			http.Error(w, "file too large: "+fh.Filename, 400)
+			jsonErr(w, 400, "file too large: "+fh.Filename)
 			return
 		}
 		f, err := fh.Open()
 		if err != nil {
-			http.Error(w, err.Error(), 400)
+			jsonErr(w, 400, err.Error())
 			return
 		}
 		b, err := io.ReadAll(f)
 		f.Close()
 		if err != nil {
-			http.Error(w, err.Error(), 400)
+			jsonErr(w, 400, err.Error())
 			return
 		}
 		if isZip(fh.Filename, b) {
 			zf, err := unzip(fh.Filename, b)
 			if err != nil {
-				importErr(w, err)
+				jsonErr(w, 400, err.Error())
 				return
 			}
 			files = append(files, zf...)
@@ -184,7 +175,7 @@ func importHandler(w http.ResponseWriter, r *http.Request, st *store.Store) {
 		files = append(files, store.File{Name: fh.Filename, Data: b})
 	}
 	if len(files) == 0 {
-		http.Error(w, "no files[] part", 400)
+		jsonErr(w, 400, "no files[] part")
 		return
 	}
 	targets := parse.Targets
@@ -199,7 +190,7 @@ func importHandler(w http.ResponseWriter, r *http.Request, st *store.Store) {
 	if r.FormValue("account") == "all" {
 		job, err := st.Import(files, targets, tickers, "all")
 		if err != nil {
-			importErr(w, err)
+			jsonErr(w, 400, err.Error())
 			return
 		}
 		jobs = []*store.Job{job}
@@ -216,7 +207,7 @@ func importHandler(w http.ResponseWriter, r *http.Request, st *store.Store) {
 		for _, a := range order {
 			job, err := st.Import(byAcct[a], targets, tickers, "")
 			if err != nil {
-				importErr(w, err)
+				jsonErr(w, 400, err.Error())
 				return
 			}
 			jobs = append(jobs, job)
@@ -233,11 +224,6 @@ func importHandler(w http.ResponseWriter, r *http.Request, st *store.Store) {
 	json.NewEncoder(w).Encode(map[string]any{"jobs": jobs})
 }
 
-func importErr(w http.ResponseWriter, err error) {
-	w.WriteHeader(400)
-	writeJSON(w, map[string]string{"err": err.Error()}, nil)
-}
-
 func splitCSV(s string) []string {
 	var out []string
 	for _, p := range strings.Split(s, ",") {
@@ -250,11 +236,28 @@ func splitCSV(s string) []string {
 
 func writeJSON(w http.ResponseWriter, v any, err error) {
 	if err != nil {
-		http.Error(w, err.Error(), 500)
+		jsonErr(w, 500, err.Error())
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(v)
+}
+
+// jsonErr is the one error shape: {"err":msg} with a JSON content type.
+func jsonErr(w http.ResponseWriter, code int, msg string) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(code)
+	json.NewEncoder(w).Encode(map[string]string{"err": msg})
+}
+
+// pathID parses {id}; bad input replies 400 and reports false.
+func pathID(w http.ResponseWriter, r *http.Request) (int64, bool) {
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err != nil {
+		jsonErr(w, 400, "bad id")
+		return 0, false
+	}
+	return id, true
 }
 
 func writeRaw(w http.ResponseWriter, raw json.RawMessage) {

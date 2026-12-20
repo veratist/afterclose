@@ -22,17 +22,17 @@ func knownTarget(t string) bool {
 func seriesRoutes(m *http.ServeMux, st *store.Store) {
 	m.HandleFunc("/api/series/", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet {
-			http.Error(w, `{"err":"method"}`, http.StatusMethodNotAllowed)
+			jsonErr(w, http.StatusMethodNotAllowed, "method")
 			return
 		}
 		target := strings.TrimPrefix(r.URL.Path, "/api/series/")
 		if !knownTarget(target) {
-			http.Error(w, `{"err":"unknown target"}`, http.StatusBadRequest)
+			jsonErr(w, http.StatusBadRequest, "unknown target")
 			return
 		}
 		used, pts, err := st.Series(r.URL.Query().Get("account"), target)
 		if err != nil {
-			http.Error(w, `{"err":"`+err.Error()+`"}`, http.StatusInternalServerError)
+			jsonErr(w, http.StatusInternalServerError, err.Error())
 			return
 		}
 		// rec ships as an escaped STRING: JS JSON.parse would turn the
