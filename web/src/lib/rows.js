@@ -4,7 +4,7 @@
 // store/rows.go fieldOf resolves them.
 import { rows } from '$lib/api.js';
 
-export const ROWS_LAW = {
+const ROWS_LAW = {
 	'trade-summary': {
 		list: 'records',
 		paths: {

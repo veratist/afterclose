@@ -37,7 +37,7 @@ export function money(v) {
 }
 
 // Counts print exact integers, never scaled (audit row/fill counts stay exact).
-export function count(v) {
+function count(v) {
 	if (v == null || v === '') return 'n/a';
 	const n = Number(v);
 	if (Number.isNaN(n)) return 'n/a';
@@ -57,7 +57,7 @@ export function pctVal(v) {
 	return ghost(Number(v).toFixed(Math.abs(Number(v)) >= 100 ? 0 : 2) + '%');
 }
 
-export function ratio(v) {
+function ratio(v) {
 	if (v == null) return 'n/a';
 	return ghost(Number(v).toFixed(3));
 }
@@ -68,11 +68,6 @@ export const signOf = (t) => {
 	const n = parseFloat(t.replace(/,/g, '').replace(/%$/, ''));
 	return { mark: n ? (n < 0 ? '▼' : '▲') : '', cls: n < 0 ? 'bad' : 'ok' };
 };
-
-export function num(v) {
-	if (v == null) return 'n/a';
-	return String(v);
-}
 
 // Field kind by statementkit key: *_pct keys carry PERCENT UNITS
 // (12.5 = 12.5%); FRAC keys carry fractions (0.0175 = 1.75%); RATIO keys
@@ -171,19 +166,9 @@ export function human(ts) {
 	return `${mo} ${d.getDate()}, ${d.getFullYear()} · ${hm}`;
 }
 
-// pick reads a dotted path, used by column specs on report objects.
-export function pick(obj, path) {
-	let cur = obj;
-	for (const k of path.split('.')) {
-		if (cur == null) return null;
-		cur = cur[k];
-	}
-	return cur;
-}
-
 // One plain sentence per quality check key; unknown keys fall back to the
 // humanized key so a new statementkit check still reads as a sentence.
-export const CHECKS = {
+const CHECKS = {
 	nav_pnl_identity: 'NAV change equals the summed P&L components',
 	position_value_identity: 'Position values match quantity × price',
 	unrealized_identity: 'Unrealized P&L reconciles to the cost basis',
