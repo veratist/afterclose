@@ -18,7 +18,7 @@ type seriesCfg struct {
 // the array key, the period keys on each element, the frequency ("rec"
 // means take the element's own "frequency" field), and the record key to
 // lift into the dim column ("" for single-series targets). Shapes mirror
-// statementkit v0.6.0: nav-series is the NAV carrier for both families —
+// statementkit's nav-series, the NAV carrier for both families —
 // statement blocks and portfolio point records each carry "frequency",
 // so the "rec" mode covers both shapes.
 var seriesTargets = []seriesCfg{
@@ -209,7 +209,7 @@ func keyStr(v json.RawMessage) string {
 
 // snapshotWeights lifts the per-symbol rows out of weights' nested
 // snapshots: rec = the symbol element's raw bytes, dim = its symbol,
-// period = the parent snapshot's date. Same raw-bytes law as
+// period = the parent snapshot's date. Same raw-bytes rule as
 // snapshotArray — nothing re-marshals.
 func snapshotWeights(tx *sql.Tx, jobID int64, account string, raw []byte) error {
 	snaps, _ := elems(raw, "snapshots")
@@ -223,7 +223,7 @@ func snapshotWeights(tx *sql.Tx, jobID int64, account string, raw []byte) error 
 			continue
 		}
 		syms, _ := elems(snap, "symbols")
-		// Same routing law as snapshotArray; the dim column is taken by
+		// Same routing rule as snapshotArray; the dim column is taken by
 		// the symbol, so a spanning book's rows go to the member's space
 		// and the session space keeps an honest gap instead of a
 		// last-wins lie.
@@ -269,7 +269,7 @@ func seriesLawHash() string {
 	return hex.EncodeToString(h.Sum(nil))
 }
 
-// syncSeriesLaw wipes the snapshot cache when the law changed. Wiped jobs
+// syncSeriesLaw wipes the snapshot cache when the rule hash changed. Wiped jobs
 // match staleSQL's no-rows clause, so the backfill pass re-lists and
 // re-parses every done job through the existing one-tx-per-job path; a
 // crash mid-run resumes because wiped jobs stay stale.
@@ -328,7 +328,7 @@ func (s *Store) Series(account, target string) (string, []SeriesPoint, error) {
 	        -- A flex row beats an upload row on the same key regardless of
 	        -- recency: ChangeInNAV carries the dollar P&L and opening NAV a
 	        -- PA point lacks, so a newer PA upload must not drop them (the
-	        -- overlay's "flex refreshes records" law, mirrored for reads).
+	        -- overlay's "flex refreshes records" rule, mirrored for reads).
 	        -- Same provenance: newest job wins.
 	        ((SELECT EXISTS(SELECT 1 FROM flex_pulls WHERE job_id=x.job_id)) = 1 AND
 	         (SELECT EXISTS(SELECT 1 FROM flex_pulls WHERE job_id=s.job_id)) = 0)

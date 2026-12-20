@@ -236,8 +236,8 @@ func (s *Store) FlexLedger(cfgID int64, outcome, perr, sha string,
 	return err
 }
 
-// FlexHasSHA reports whether a body with this hash was already imported
-// for the setup (the D3 redundancy memory lives in the ledger).
+// FlexHasSHA reports whether the import ledger already holds a body with
+// this hash for the setup.
 func (s *Store) FlexHasSHA(cfgID int64, sha string) (bool, error) {
 	var n int
 	err := s.db.QueryRow(`SELECT COUNT(*) FROM flex_pulls WHERE

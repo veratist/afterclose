@@ -136,7 +136,7 @@ func (e *Engine) poll(a store.FlexAuth) {
 	if e.now().Sub(parseTime(a.RefSince)) > stuckAfter {
 		e.st.FlexLedger(a.ID, "stuck", stuckMsg, "", 0)
 		// Clearing the ref lets the next hourly cycle re-send; IB
-		// dedupes to the same reference until the owner re-saves.
+		// dedupes to the same reference until the Flex setup is re-saved.
 		e.st.SetFlex(a.ID, map[string]any{"last_status": "stuck",
 			"last_error": stuckMsg, "ref_code": "", "ref_since": "",
 			"last_attempt_at": e.stamp()})

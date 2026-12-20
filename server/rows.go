@@ -1,7 +1,8 @@
 package server
 
 // rows.go: paged row windows for the heavy table cards (store/rows.go
-// holds the law). JSON error bodies throughout (client r.json() law).
+// holds the rules). JSON error bodies throughout: the client parses
+// every response with r.json().
 
 import (
 	"errors"

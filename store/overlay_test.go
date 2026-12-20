@@ -45,7 +45,7 @@ func overlayCount(t *testing.T, s *Store, account, target string) int {
 	return n
 }
 
-// setting reads one settings row (law stamps and the consolidated key).
+// setting reads one settings row (rule versions and the consolidated key).
 func setting(t *testing.T, s *Store, key string) string {
 	t.Helper()
 	var v string
@@ -233,7 +233,7 @@ func TestOverlayKeyedCrossFeed(t *testing.T) {
 	}
 }
 
-// Plan-04: a consolidated bundle feeds members by the RECORD's own
+// A consolidated bundle feeds members by the RECORD's own
 // account key only — unkeyed rows stay in 'all' — and on a same-key
 // collision the member's own import wins exactly when it is newer
 // (import order decides; upload-vs-flex provenance does not).

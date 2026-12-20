@@ -20,11 +20,9 @@ import (
 	"github.com/heshiming/afterclose/parse"
 )
 
-// lawKey is the settings row storing the law version below. lawVersion
-// IDENTIFIES overlayLaw BY CONTENT: a hand-written version string let
-// fixed laws ship under a stale constant and leave polluted rows in
-// already-materialized databases. A content hash makes wipe-and-replay
-// at boot automatic and exact.
+// lawKey is the settings row storing the overlay rule version.
+// lawVersion identifies overlayLaw by content: any edit re-wipes and
+// replays the overlay at boot.
 const lawKey = "overlay_law"
 
 var lawVersion = lawHash()
@@ -42,8 +40,8 @@ func lawHash() string {
 			t, l.kind, l.list, l.freq, l.dim, l.date,
 			strings.Join(l.extra, ","), l.probe)
 	}
-	// Merge-gate semantics that live outside the law table (flex-seed
-	// relaxes the wholeFragment isFlex veto) must move the hash too.
+	// Merge-gate semantics that live outside the merge-rule table
+	// (flex-seed relaxes the wholeFragment isFlex veto) must move the hash too.
 	fmt.Fprint(h, "flex-seed-v1\n")
 	return hex.EncodeToString(h.Sum(nil))
 }
@@ -88,8 +86,7 @@ type law struct {
 
 // overlayLaw covers every target the app's import list ships. Date/
 // identity keys mirror the upstream merge-key contract (statementkit
-// docs/src/extractors.md "Merge keys"), verified against the v0.7.0
-// report shapes.
+// docs/src/extractors.md "Merge keys").
 var overlayLaw = map[string]law{
 	// dated record sets — the same keying seriesCfg uses for charts
 	"nav-series":        {recordSet, "records", "rec", "", "period_from", nil, ""},
@@ -177,7 +174,7 @@ func jobSpaces(jobID int64, tx *sql.Tx) (string, []string, error) {
 // account space it touches (or one space, when only != ""). A row wins
 // only against a strictly older source_job, so replaying jobs in id
 // order and applying one new job converge on the same table: import
-// order is the law's clock.
+// order is the merge rules' clock.
 func applyJob(tx *sql.Tx, jobID int64, only string) error {
 	stamp, spaces, err := jobSpaces(jobID, tx)
 	if err != nil {
@@ -634,7 +631,7 @@ func (s *Store) OverlayReport(account string) (map[string]json.RawMessage,
 // arrays. Read-path only — the overlay table keeps every row for the
 // /rows endpoint. Raw bytes: only the stripped fragment is re-marshaled,
 // and every surviving value keeps its stored bytes (map[string]
-// json.RawMessage law).
+// json.RawMessage).
 func (s *Store) LightOverlayReport(account string) (map[string]json.RawMessage,
 	map[string]OverlaySource, error) {
 	targets, sources, err := s.OverlayReport(account)

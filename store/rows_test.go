@@ -134,7 +134,7 @@ func TestRowsPagingAndRawBytes(t *testing.T) {
 	if total == 0 || matched != total || len(rows) != total {
 		t.Fatalf("total %d matched %d len %d", total, matched, len(rows))
 	}
-	// raw-byte law: every served row is a substring of the stored report.
+	// raw-byte rule: every served row is a substring of the stored report.
 	report := string(mustReport(t, s, jobID, "symbol-pnl"))
 	for _, r := range rows {
 		if !strings.Contains(report, string(r)) {
@@ -311,7 +311,7 @@ func TestRowsFilterAcrossColumns(t *testing.T) {
 	}
 }
 
-// injectRows seeds an overlay space directly: recordSet paths of the law
+// injectRows seeds an overlay space directly: recordSet paths of the merge rules
 // (window, stable ties, missing-last) run on synthetic dated rows.
 func injectRows(t *testing.T, s *Store, acct, target, mkey, pdate, rec string) {
 	t.Helper()

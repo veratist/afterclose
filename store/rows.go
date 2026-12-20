@@ -28,8 +28,8 @@ type rowsSpec struct {
 }
 
 // rowsLaw is the heavy-table set: the lists a single account space
-// reaches thousands of rows on (see the step-01 census). Fixed-field
-// tables filter in the browser and are absent here by design.
+// reaches thousands of rows on. Fixed-field tables filter in the
+// browser and are absent here by design.
 var rowsLaw = map[string]rowsSpec{
 	"trade-summary":      {list: "records"},
 	"contribution":       {list: "records"},
@@ -221,8 +221,8 @@ func jstrOf(raw json.RawMessage) (string, bool) {
 }
 
 // maskedKeys never take part in a search, at any depth: probing them
-// would reveal whether an id exists (the client law — these columns get
-// no input and print masked).
+// would reveal whether an id exists (the client-side rule: these columns
+// get no input and print masked).
 var maskedKeys = map[string]bool{"account": true, "members": true}
 
 // rowMatches reports whether any non-masked value of the row folds to

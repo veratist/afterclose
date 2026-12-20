@@ -155,7 +155,7 @@ func TestSeriesFromFlexImport(t *testing.T) {
 	}
 	// The synthetic flex fixture is a spanning book: its stamped income
 	// rows land in the member's space plus an attributed copy in the
-	// session space (dim = member id) — P2 routing, not a duplicate.
+	// session space (dim = member id) — attributed routing, not a duplicate.
 	rows, err := s.db.Query(`SELECT account, dim, frequency FROM series
 	  WHERE job_id=? AND target='income' ORDER BY account, dim`, job.ID)
 	if err != nil {
@@ -314,7 +314,7 @@ func TestSeriesHoldingsSymbolDim(t *testing.T) {
 		t.Fatal(err)
 	}
 	// holdings only: pa_full is a spanning PA book, so income's account-
-	// stamped same-year rows collapse on the PK — the known open P2 gap,
+	// recorded same-year rows collapse on the PK — the known open gap,
 	// not this target's shape.
 	var hcfg seriesCfg
 	for _, c := range seriesTargets {
@@ -402,7 +402,7 @@ func TestSeriesWeightsNestedSymbols(t *testing.T) {
 	}
 }
 
-// A series-law mismatch wipes the snapshot cache and every job is
+// A series rule-hash mismatch wipes the snapshot cache and every job is
 // re-listed once (staleSQL's no-rows clause); the refill converges and a
 // second listing is empty.
 func TestSeriesLawWipeAndRefill(t *testing.T) {
@@ -440,14 +440,14 @@ func TestSeriesLawWipeAndRefill(t *testing.T) {
 		t.Fatalf("refill rows %d err %v", n2, err)
 	}
 	if v := setting(t, s, "series_law"); v != seriesLawVersion {
-		t.Errorf("law hash not restamped: %s", v)
+		t.Errorf("series rule hash not re-written: %s", v)
 	}
 	if ids, err := s.staleJobIDs(); err != nil || len(ids) != 0 {
 		t.Fatalf("second listing %v err %v", ids, err)
 	}
 }
 
-// Read law: a flex row beats an upload row on the same key regardless of
+// Read rule: a flex row beats an upload row on the same key regardless of
 // recency (ChangeInNAV's dollar P&L must survive a later PA upload);
 // within one provenance class the newest job still wins.
 func TestSeriesFlexBeatsUpload(t *testing.T) {

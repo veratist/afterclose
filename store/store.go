@@ -347,7 +347,7 @@ func (s *Store) Import(files []File, targets, tickers []string, account string) 
 // merged — in the caller's tx, returning the stamped account. The import
 // is the overlay's clock: the merge rides the same commit as the reports,
 // so no reader ever sees one library generation's overlay under the
-// other's reports (v0.7.0's merge-key stamps proved why).
+// other's reports.
 func (s *Store) writeSession(tx *sql.Tx, jobID int64, acct string,
 	res *parse.Result, now string) (string, error) {
 	if _, err := tx.Exec(`DELETE FROM reports WHERE job_id=?`, jobID); err != nil {
