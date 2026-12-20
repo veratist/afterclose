@@ -31,12 +31,12 @@ it — any lib rebuild busts the cache and forces a real relink.
    pending migrations (`PRAGMA user_version`). Migration DDL is fully
    synchronous here, so no other writer ever sees a mid-migration schema.
 2. `store.BackfillOverlay()` — synchronous materialization of the
-   per-account overlay (see Account overlay): a law-version mismatch or
+   per-account overlay (see Account overlay): a rule-version mismatch or
    an unapplied job replays from `reports` before the port opens.
 3. `store.StartBackfill()` — re-parse stale done jobs in the background
    (see Rebuild); the API answers with the old reports until each swap.
-   Running after Open is the contract: the goroutine only ever parses
-   against the post-migration schema.
+   Runs after Open so it only ever parses against the post-migration
+   schema.
 4. `server.New(st)` — the `/api` mux.
 5. unless `AFTERCLOSE_FLEX_OFF=1`: `go pull.New(st, <data>/flex).Loop(ctx)`
    — Flex engine on a 5-minute tick.
@@ -45,12 +45,12 @@ it — any lib rebuild busts the cache and forces a real relink.
    fallback (unknown paths serve `index.html`; `/api/*` misses 404).
 
 Env vars: `AFTERCLOSE_DATA_DIR` (default `data`), `AFTERCLOSE_BIND`,
-`AFTERCLOSE_FLEX_OFF=1` (silence the puller for drills),
+`AFTERCLOSE_FLEX_OFF=1` (silence the puller for manual tests),
 `AFTERCLOSE_FLEX_URL` (Flex base-URL override, test-only).
 
 ## Data flow
 
-How bytes become database rows. Two ingest doors, one import path.
+How bytes become database rows. Two ingest paths, one import transaction.
 
 ```
   browser Upload.svelte                 pull.Engine (5-min tick)
@@ -67,7 +67,7 @@ How bytes become database rows. Two ingest doors, one import path.
         │
         ▼
    store.Import(files, targets, tickers, account)   — ONE tx:
-     1. gate: isXML(b) or CSV carries the ",Data," marker;
+     1. validate: isXML(b) or CSV carries the ",Data," marker;
         every target matches the allowlist regex
      2. jobs INSERT (status='pending'), account = arg, else
         filename/content detection, else 'unknown'
@@ -80,7 +80,7 @@ How bytes become database rows. Two ingest doors, one import path.
                       "targets":{target: JSON,…}, "meta":{…}}
         ◀── parse.Result (raw JSON per target; numbers verbatim)
      5. reports INSERT per target (byte-verbatim)
-     6. applyMeta: re-stamp job, register accounts() rows from meta
+     6. applyMeta: re-label job, register accounts() rows from meta
      7. seedFilePeriods: PA files get the meta session window
      8. snapshots(): dated records of the 10 chartable targets →
         series rows (rec = raw bytes sliced by InputOffset)
@@ -112,14 +112,14 @@ either fully present or absent. The six write surfaces:
 
 | Table | Written by | Content |
 |---|---|---|
-| `jobs` | steps 2+10 | stamp, requested targets/tickers, meta JSON, `sk_version` |
-| `files` | step 3 | the bytes themselves — the DB can rebuild everything |
-| `reports` | step 5 | one verbatim JSON per produced target |
-| `accounts` | step 6 (`applyMeta`) | ids the SUCCESSFUL parse proved |
-| `series` | step 8 (`snapshots`) | dated records of `seriesTargets` (see `store/series.go`) under the job's own account space |
-| `overlay` | step 9 (`remergeJob`) | the same records merged into every account space the job touches (see Account overlay) |
+| `jobs` | insert at import start, update at commit | recorded account, requested targets/tickers, meta JSON, `sk_version` |
+| `files` | per-artifact insert | the bytes themselves — the DB can rebuild everything |
+| `reports` | per-target insert after parse | one verbatim JSON per produced target |
+| `accounts` | `applyMeta` | ids the SUCCESSFUL parse proved |
+| `series` | `snapshots` | dated records of `seriesTargets` (see `store/series.go`) under the job's own account space |
+| `overlay` | `remergeJob` | the same records merged into every account space the job touches (see Account overlay) |
 
-The Flex door feeds the same `store.Import` with `account="all"`; its
+The Flex path feeds the same `store.Import` with `account="all"`; its
 protocol-envelope handling (SendRequest/GetStatement, error codes,
 pacing) never touches report content — the documented
 `<FlexStatement ` marker is the only body text the puller reads.
@@ -129,25 +129,26 @@ pacing) never touches report content — the documented
 Jobs are the immutable import ledger; the overlay is the report the app
 actually shows — one merged report per account, materialized in
 `store/overlay.go` and served by `GET /api/accounts/{id}/report`. It is a
-cache OF a cache: rebuilt from stored `reports` with text plus SQL, never
-through the parser (merging is keyed text, not math — `AGENTS.md` rules 3
-and 4 stand; still one SQLite file). The law, as a table keyed by target:
+cache of a cache: rebuilt from stored `reports` without the parser
+(dev-database.md, "overlay"); merging is keyed text, not math (`AGENTS.md`
+rules 3–4; still one SQLite file). The merge rules, keyed by target
+(`overlayLaw`):
 
-- D1 — absence never overwrites: an empty stub never clears stored
+- Absence never overwrites: an empty stub never clears stored
   records; a record wins only against the same merge key.
-- D2 — window aggregates (`trades`, `symbol-pnl`, `perf-summary`,
+- Window aggregates (`trades`, `symbol-pnl`, `perf-summary`,
   `wash-sales`, …) are one WHOLE fragment per account, replaced wholesale
   by a newer session's own fragment; they are never re-merged record by
   record.
-- D3 — a Flex pull never replaces an activity upload's whole fragment;
+- A Flex pull never replaces an activity upload's whole fragment;
   it may only seed an empty space or refresh its own kind's fragment
-  (newest flex wins), the gate the `flex-seed-v1` law token pins.
-- D4 — records flow across spaces only by their own `account` key: a
+  (newest flex wins) — the check `flex-seed-v1` enforces.
+- Records flow across spaces only by their own `account` key: a
   consolidated bundle's keyed records feed each member's space; unkeyed
   records stay in the session's own space.
-- D5 — import order is the clock: a stored row yields only to a higher
+- Import order is the clock: a stored row yields only to a higher
   `source_job`.
-- D6 — delete revives: `DeleteJob` recomputes every touched space from
+- Deleting a job restores older rows: `DeleteJob` recomputes every touched space from
   the older contributing jobs.
 
 Merged records are stored as the raw JSON text sliced from the
@@ -172,36 +173,35 @@ between variants (`TestLightOverlayReport`).
 - `BackfillLibrary` re-parses done jobs when `sk_version` differs from
   the linked lib, OR the job has no series rows (a rebuild migration
   emptied the table), OR a portfolio job's series rows sit outside its
-  stamp (the consolidated ruling moved spaces). At the top of
+  recorded account (the consolidated setting moved spaces). At the top of
   `StartBackfill`, `syncSeriesLaw` compares the `series_law` settings
-  stamp to a content hash of the snapshot law (`seriesLawHash()` in
-  `store/series.go`) and on mismatch empties `series` and re-stamps —
+  row to a content hash of the snapshot rules (`seriesLawHash()` in
+  `store/series.go`) and on mismatch empties `series` and writes the
+  current hash —
   the wiped jobs then match the no-rows staleness clause, so the very
-  same walk refills the cache (the overlay's `lawHash` lesson applied
-  to series; the symbol-dim `holdings`/`weights` feeds inherit the
-  open per-record session-space gap, see dev-database.md "Open
-  issues"). A failed re-parse logs
+  same walk refills the cache; the symbol-dim `holdings`/`weights` feeds inherit the
+  open per-record session-space gap, see dev-database.md
+  "Known gap"). A failed re-parse logs
   and retries next start. `serve` runs the same list through
   `StartBackfill`: a goroutine walks the stale jobs after boot, counters
   ride `GET /api/backfill` (`{running,total,done,failed,version}`), and
   the rail shows a progress strip; each job's swap is one tx commit, so
   readers see the old report until it succeeds. Coexistence with the
-  migration ladder: `user_version` DDL completes inside `store.Open`, and
+  migration sequence: `user_version` DDL completes inside `store.Open`, and
   a batch that changes a cache's SHAPE rebuilds the cache and must leave
   its jobs matching `staleSQL` (`store/backfill.go`) so the async run
-  converges them — the v2 series rebuild is the pattern. A restart
-  mid-run just re-lists from the database. A job whose swap fails while
-  it is no longer stale (a settings-reconcile commit won the race)
-  counts as done, not failed.
+  converges them. A restart
+  mid-run just re-lists from the database. A swap that fails after the job stopped
+  being stale counts as done, not failed.
 - `ReconcileConsolidated` (on `POST /api/settings`) re-parses
-  entity-namespace PA jobs whose stamp diverges from the new
-  `consolidated` setting, so rows follow the ruling without a restart.
+  entity-namespace PA jobs whose recorded account diverges from
+  the new `consolidated` setting, so rows follow it without a restart.
 - Both share `reparse(id)`: stored blobs → `parse.Run` → delete + rewrite
   `reports`/`series` → `applyMeta` → `snapshots` → `remergeJob` (the
   overlay swaps in the same tx — a reader never sees one library
   generation's overlay under the other's reports), in one tx.
-- The overlay never needs the parse path: the law table is versioned by
-  content hash (`lawHash()`), so a law edit re-stamps at the next boot
+- The overlay never needs the parse path: the rule table is versioned by
+  content hash (`lawHash()`), so a rule edit re-writes the version at boot
   and `BackfillOverlay` wipes and replays from `reports` in
   milliseconds.
 
@@ -253,7 +253,7 @@ Per-config state machine driven by `Engine.Tick` every 5 minutes:
 - Pacing per token: ≥1 s between requests, ≤10 per rolling minute, one
   in-flight request at a time. Every IB failure answers HTTP 200 — the
   `<ErrorCode>` is the only verdict (`codeErr` maps 1011/1012/1013/1015/
-  1017/1018 to owner-facing advice).
+  1017/1018 to user-facing advice).
 
 Puller tests run against a fake `httptest` server with canned bodies and
 a fixed clock (`e.now`), spool under `t.TempDir()`.
@@ -266,11 +266,8 @@ make test     # go vet + go test (sources native/env.sh first)
 make build    # web: npm run build  →  go build -o bin/afterclose ./cmd/afterclose
 ```
 
-Dev loop: `cd web && npm run dev2` — air hot-reloads the backend on
-127.0.0.1:8172 with `data-dev/`, vite serves HMR on 8171 and proxies
-`/api`. Never plain `npm run dev` or bare `go run`.
+Dev loop: `cd web && npm run dev2` — see dev-frontend-architecture.md.
+Never plain `npm run dev` or bare `go run`.
 
-Conventions that bind backend work (from `AGENTS.md`): no parsing or
-statement math in Go; no float round-trip on displayed values; the single
-SQLite file is the only durable store (spool files are transient); the
-untracked private-docs tree is never named or cited in tracked files.
+Binding conventions live in `AGENTS.md` (rules 2–5); note only: spool
+files are transient.

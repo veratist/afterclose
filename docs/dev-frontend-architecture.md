@@ -28,7 +28,7 @@ Related docs: [dev-backend-architecture.md](dev-backend-architecture.md)
 `src/app.html` carries an inline script that applies saved prefs before
 first paint (keep it when editing): theme, type scale, rail width.
 `src/app.css` holds every design token, the `[data-v]` hue tables, and
-all shared CSS recipes (grid, panels, lead law, skeletons, `.cx-*` chart
+all shared CSS recipes (grid, panels, lead layout rules, skeletons, `.cx-*` chart
 classes). Fonts are self-hosted from `static/fonts/` (Barlow Semi
 Condensed + IBM Plex Sans, absolute `/fonts/…` `@font-face` srcs).
 
@@ -48,7 +48,7 @@ Condensed + IBM Plex Sans, absolute `/fonts/…` `@font-face` srcs).
 | `/data` | operator page: Upload, Analysis settings + Consolidated, Accounts, Jobs (undo-first delete), Flex reports |
 | `/jobs/[id]` | the AUDIT page: one job's stored reports through the shared `ReportGrid`, caption `audit · job #N · statementkit X` (`?tab=`, `?period=` ride the URL) |
 | `/view/[tab]` | the account page: the rail-selected account's overlay (`GET /api/accounts/{id}/report`) rendered by `ReportGrid`; no-statements slab CTA when the overlay is empty; the `instruments` tab swaps in `Instruments.svelte` and carries the pick in `?syms=` |
-| `/spike` | dev-only scratch page that proved the lightweight-charts control set; reads the real `/api/series` |
+| `/spike` | dev-only scratch page exercising the lightweight-charts control set; reads the real `/api/series` |
 | `+error.svelte` | catches bad `/view/<tab>` params |
 
 The shell (`+layout.svelte`): resizable rail with the wordmark
@@ -98,9 +98,8 @@ Composition edges: `Title` → `Icon` + `Controls`; `Skeleton` → `Panel` +
 `Skel`; `ReportGrid` → `Panel`/`Table`/`Term`/`AnalysisCharts` +
 `fmt`/`period`/`series`/`charts`; both report pages → `ReportGrid`;
 `Upload` → `api.importFiles` + `settings`;
-`Settings`/`Consolidated`/`FlexSettings` → `api`. `/spike` is a
-catalog-quality scratch page, not a consumer — exclude it from "shared
-across N pages" reasoning.
+`Settings`/`Consolidated`/`FlexSettings` → `api`. `/spike` is scratch,
+not a consumer of the shared modules.
 
 ## Component inventory ($lib)
 
@@ -108,8 +107,8 @@ across N pages" reasoning.
 |---|---|
 | `Panel.svelte` | the card: `.panel` with title/src head and `notes` (statementkit's own provenance lines, rendered once per tab by `ReportGrid`'s pick/drop filter); optional `tag` snippet printed after the title (the Instruments card uses it for the class legend); provides the `panel-head` context — the card's single head-search field + count, claimed by the card's Table |
 | `Title.svelte` | page caption (`.top h1`, icon in the section hue) + `.tools` slot + theme/scale `Controls` |
-| `Table.svelte` | the report table, two modes: LOCAL (`rows` prop — filter/sort/windowed render in the browser) and SERVER (`fetchRows` fn — the `/rows` endpoint filters, sorts and pages; skeleton `<tr>`s hold the window while pages land). Virtualization both modes: measured fixed row height + spacer `<tr>`s, so one `.tbody` box never mounts more than ~a page of DOM. Click-to-sort headers (money columns read desc first, same column toggles — a `banded` class table adds a third click that releases the sort); `classOf`/`banded` props carry instrument-class identity (`instruments.js` classOf): a banded local table runs unsorted rows by class under tint bands, a flat one prints the class chip on the first column — no other page passes either; one search field per card, printed in the card head via `panel-head`: a single needle matches ANY non-masked column (display text or raw text, folded + comma-stripped) and marks hits with `<mark>` — account/members never take part, so a masked id cannot be probed; `search={false}` opts a table out (two visible tables in one card keep one field, one driver); the row count (`M of N rows matched`) prints in the head too. Number decoration is by KEY law from `fmt.js`: allocation-style keys (`isAlloc`: weights, `*_pct` exposures, share, coverage) draw a bar with no column flag — the track centres on 0 when the key `negable` or the column's data shows a negative, else the leftmost position is 0; P&L keys (`isPnl`) get the ▲/▼ mark by default (expense/income components stay unmarked); `PREV` pairs (opening/closing NAV, open/close price, cost basis vs market value, statement cost vs window avg fill) dim the previous cell when both keys share the table; cells printing a zero dim one step, `n/a` further |
-| `fmt.js` | `money/pct/count/cell/human`, the dollar law behind `money()` (`|v|` < 10,000 → 2dp; from 10,000 → whole dollars; from 1,000,000 → K/M/B/T suffix so the numeral never carries a second thousands separator; counts never scale), the `NAMES` human-header dict behind `label()` (every rendered field key needs a NAMES entry), the display-role key law (`kind`, `isAlloc`, `isPnl`, `negable`, `PREV`), `CHECKS`/`checkSentence` |
+| `Table.svelte` | the report table, two modes: LOCAL (`rows` prop — filter/sort/windowed render in the browser) and SERVER (`fetchRows` fn — the `/rows` endpoint filters, sorts and pages; skeleton `<tr>`s hold the window while pages land). Virtualization both modes: measured fixed row height + spacer `<tr>`s, so one `.tbody` box never mounts more than ~a page of DOM. Click-to-sort headers (money columns read desc first, same column toggles — a `banded` class table adds a third click that releases the sort); `classOf`/`banded` props carry instrument-class identity (`instruments.js` classOf): a banded local table runs unsorted rows by class under tint bands, a flat one prints the class chip on the first column — no other page passes either; one search field per card, printed in the card head via `panel-head`: a single query term matches ANY non-masked column (display text or raw text, folded + comma-stripped) and marks hits with `<mark>` — account/members never take part, so a masked id cannot be probed; `search={false}` opts a table out (two visible tables in one card keep one field, one driver); the row count (`M of N rows matched`) prints in the head too. Number decoration is by key rules from `fmt.js`: allocation-style keys (`isAlloc`: weights, `*_pct` exposures, share, coverage) draw a bar with no column flag — the track centres on 0 when the key `negable` or the column's data shows a negative, else the leftmost position is 0; P&L keys (`isPnl`) get the ▲/▼ mark by default (expense/income components stay unmarked); `PREV` pairs (opening/closing NAV, open/close price, cost basis vs market value, statement cost vs window avg fill) dim the previous cell when both keys share the table; cells printing a zero dim one step, `n/a` further |
+| `fmt.js` | `money/pct/count/cell/human`, the dollar rule behind `money()` (`|v|` < 10,000 → 2dp; from 10,000 → whole dollars; from 1,000,000 → K/M/B/T suffix so the numeral never carries a second thousands separator; counts never scale), the `NAMES` human-header dict behind `label()` (every rendered field key needs a NAMES entry), the display-role key rules (`kind`, `isAlloc`, `isPnl`, `negable`, `PREV`), `CHECKS`/`checkSentence` |
 | `views.js` | the nine rail destinations: hue key `v`, tab key, href |
 | `laws.js` | `packLeads()`: measures lead cards and figure grids, writes inline `grid-template-columns` (the packing law cannot live in CSS) |
 | `Skel.svelte` / `Skeleton.svelte` | shimmer placeholders sized to the real controls (no drop-in shift when data mounts) |
@@ -117,16 +116,16 @@ across N pages" reasoning.
 | `ReportGrid.svelte` | the seven report tabs as one component: renders a fragment dict (`{target: report}` — identical shape from the account overlay or a job view) as Panel cards; the eighth `instruments` tab-delegate renders `Instruments.svelte`; props `{tab, period, frag, sources, seriesAccount, strict, syms, setsyms}` |
 | `Instruments.svelte` | the instruments tab: the symbol vocabulary (`vocabOf`) as chips + ledger; a pick re-slices the SAME fragments per symbol — sums only over additive rows, non-additive values print nothing; absent family prints the book rows; history lines from `/api/series/{holdings,weights}` per `dim` |
 | `SymbolPicker.svelte` | the checklist popover in `Title .tools` (instrument-type groups, click-away); lifts the pick to the page |
-| `instruments.js` | `vocabOf(frag, w)`: the roster — under All periods the book-wide union of symbol lists; under a window pick it COLLAPSES to symbols carrying a dated per-symbol row in the window (holdings `as_of`, weights snapshot `date`, loan-window `start`); undated aggregate lists never contribute roster rows under a pick (currency `Cash` identities excluded, D9); `identityIndex`: description/instrument/sector with holdings > contribution > trade-summary precedence |
-| `rows.js` | the client twin of `store/rows.go` `rowsLaw`: `ROWS_LAW` (list key + nested-path map, e.g. `bought_proceeds → bought.proceeds_base`) and `fetchFor(target, acct, map)`, which builds `Table`'s `fetchRows` prop over `api.rows()` |
+| `instruments.js` | `vocabOf(frag, w)`: the roster — under All periods the book-wide union of symbol lists; under a window pick it COLLAPSES to symbols carrying a dated per-symbol row in the window (holdings `as_of`, weights snapshot `date`, loan-window `start`); undated aggregate lists never contribute roster rows under a pick (currency `Cash` identities excluded); `identityIndex`: description/instrument/sector with holdings > contribution > trade-summary precedence |
+| `rows.js` | the client mirror of `store/rows.go` `rowsLaw`: `ROWS_LAW` (list key + nested-path map, e.g. `bought_proceeds → bought.proceeds_base`) and `fetchFor(target, acct, map)`, which builds `Table`'s `fetchRows` prop over `api.rows()` |
 | `Settings.svelte` | analysis knobs (rf/alpha/horizon/tickers/account) persisted to localStorage, applied silently to every import |
-| `Consolidated.svelte` | the `consolidated` account ruling (`GET/POST /api/settings`) |
+| `Consolidated.svelte` | the `consolidated` account setting (`GET/POST /api/settings`) |
 | `FlexSettings.svelte` | Flex report setups CRUD + pull-now; self-refreshes only while a pull is in flight |
 | `Icon.svelte` / `Logo.svelte` | Lucide glyphs; the wordmark SVG inlined via `?raw` so `currentColor` follows the theme |
 | `Controls.svelte` | large-type toggle, theme cycle System→Sand→Hearth |
 | `Term.svelte` | CSS-only glossary tooltip |
 
-## Data access and the literal law
+## Data access and literal preservation
 
 - `api.js`: `jget` (throws on `!ok`), `jsend`, `jbody` (keeps a
   `r.text()` fallback so a non-JSON error body still surfaces), `say(e)`
@@ -143,13 +142,11 @@ across N pages" reasoning.
 - `account.svelte.js`: shared `$state` for the rail picker + coverage.
   The selection names WHICH account overlay to render — no job
   resolution, no redirects.
-- `series.js`: `series()` (account pages, takes the `all` fallback) vs
-  `ownSeries()` (audit-scoped: a job page refuses the fallback by
-  checking `account_used`, so an activity job never paints the entity's
-  portfolio rows); `lit(rec, key)` regexes a numeric literal out of the
-  stored record TEXT (labels print the exact stored decimal), `num()`
-  floats it for geometry only. This is the frontend half of the
-  no-float-round-trip law (AGENTS rule 4).
+- `series.js`: `series()` (account pages) vs `ownSeries()` (job pages,
+  refuses the fallback by checking `account_used`) — the fallback rules
+  are in dev-database.md "Account space"; `lit(rec, key)` regexes a
+  numeric literal out of the stored record TEXT (labels print the exact
+  stored decimal), `num()` floats it for geometry only.
 
 ## The report pages (`/view/[tab]` + `/jobs/[id]`)
 
@@ -159,29 +156,31 @@ so the rail deep-links) from a fragment dict. Rules that shape them:
 
 - `/view/[tab]` feeds it the overlay's `targets` + `sources`; a card
   whose source is a whole window aggregate prints that window in the
-  panel `.sub` (the flag rides the merge law, not a JS re-derivation).
+  panel `.sub` (the flag comes from the server merge rules, not a JS
+  re-derivation).
   `period.js` `windowSub(sources, name, wide)` is the one helper; `wide`
   cards (the undated aggregates: contribution, trade-summary,
   window-performance, risk-measures, financing-legs) state their
   coverage regardless of the whole flag.
-  Charts use `series()` — the account space with the `all` fallback.
+  Charts use `series()`.
 - `/jobs/[id]` feeds it the job's stored `view` with `strict`; charts
   then use `ownSeries()` (audit only), window `.sub`s never print, and
   the caption reads `audit · job #N · statementkit X`. Both pages fetch
   again when `backfill.gen` bumps (a report generation swapped
   underneath). The audit page's own `data` tab is the job audit listing
   (Files, Ticker map, Family stated): it NEVER responds to the period
-  pick (owner ruling) — only the report tabs share `?period=`.
+  period pick — only the report tabs share `?period=`.
 - Tables read the fragment slices; `period.js` filters rows to the
   `?period=` window (`per()`): dated rows by span overlap (the span-key
-  list is twin law with `store/rows.go` `spanOf()`), undated rows stay,
+  list mirrors `store/rows.go` `spanOf()`), undated rows stay,
   and the DAY pick drops everything — monthly files only, the page
   prints that note. Server tables take the same window through `Table`'s
   `win` prop (`from`/`to`; day → empty), so local and server paths agree.
 - On `/view/` pages the five heavy lists (trade-summary, contribution,
   window-performance, holdings, symbol-pnl) are SERVER tables: the light
-  report already stripped them (it carries `rows_count`, which seeds the
-  head count), and pages, filters and sorts go to `/rows` — one `q`
+  report strips them to `rows_count` (mechanism: dev-backend-architecture.md
+  "Account overlay"), which seeds the head count; pages, filters and sorts
+  go to `/rows` — one `q`
   matches across non-masked columns, pages keyed by `offset|pageSize`, a
   gen counter dropping responses superseded by a newer sort/filter.
   `/jobs/[id]` (strict)
@@ -193,8 +192,8 @@ so the rail deep-links) from a fragment dict. Rules that shape them:
   lives in `Title .tools`. Sums run over additive rows only —
   non-additive values (weights, ratios, returns) are group-summed only
   when the fragment's own rows add up, otherwise nothing prints; a
-  picked symbol missing from a family prints the book rows under an
-  honest `.sub` instead of invented numbers.
+  picked symbol missing from a family prints the book rows with a `.sub`
+  stating the gap, instead of invented numbers.
 - Analysis time-series use `AnalysisCharts.svelte` (lightweight-charts,
   canvas): modes `bars / lines / navgrowth / nav` plus a generic
   `mode='value'`; points sorted chronologically page-side; null-bearing
@@ -205,5 +204,5 @@ so the rail deep-links) from a fragment dict. Rules that shape them:
   `stackArea`) return markup strings injected via `{@html}`; they must
   wear the global `.cx-*` token classes (parent-scoped rules never reach
   injected nodes) and carry no font-size attributes.
-- Cards with no data self-hide honestly — an empty card is a pass, not a
+- Cards with no data self-hide — an empty card is a pass, not a
   bug; null-valued records display `—` verbatim.

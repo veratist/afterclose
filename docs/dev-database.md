@@ -50,7 +50,7 @@ jobs ──┬── files   (raw bytes, one row per artifact)
 reports ── overlay (per-account merge of the stored fragments;
                     overlay_jobs marks applied jobs)
 
-settings (consolidated account, overlay and series law versions)
+settings (consolidated account, overlay and series rule versions)
 flex_configs ── flex_pulls (pull ledger, sha256 dedup → job_id)
 ```
 
@@ -91,10 +91,10 @@ CREATE TABLE jobs(
 One import job = one statementkit session over its files. `status` is
 `pending | done | error`. `targets` / `tickers` are JSON arrays of the
 requested analysis knobs (`name?k=v&k2=v2` syntax). `account_id` is the
-job's stamp: the account selected at import, else filename/content
+job's recorded account: the account selected at import, else filename/content
 detection, else `unknown`; a session whose meta proves exactly one account
-re-stamps an `unknown` job, and an entity-scoped PortfolioAnalyst session
-takes the owner's consolidated account (see `settings`). `sk_version`
+re-labels an `unknown` job, and an entity-scoped PortfolioAnalyst session
+takes the configured consolidated account (see `settings`). `sk_version`
 pins the parser that produced the reports; a mismatch is what triggers
 re-parse backfill.
 
@@ -131,8 +131,8 @@ period columns come from IBKR's filename convention
 (`periodFromName`: `U63921102_202207_202207.csv` → `monthly 2022-07-01`;
 two yyyymmdd → `annual`/`range`; one → `daily`; none → `unknown`) and
 feed the coverage rail. PortfolioAnalyst filenames carry no period tokens,
-so `seedFilePeriods` stamps periodless PA files with the session window
-from meta. Flex pulls are stored here too, after the puller's dedup.
+so `seedFilePeriods` fills periodless PA files' period columns from the
+session window in meta. Flex pulls are stored here too, after the puller's dedup.
 
 | id | job_id | name | sha256 | bytes | kind | period_start | period_end | blob |
 |---|---|---|---|---|---|---|---|---|
@@ -153,7 +153,7 @@ output byte-verbatim — no rounding, no key rewriting. Served as-is by
 `GET /api/jobs/{id}/report/{target}` and joined by
 `GET /api/jobs/{id}/view`. A target that the format does not produce
 simply has no row; a v0.5+ session also ships empty-`records` stubs,
-which are stored honestly.
+which are stored as-is.
 
 | job_id | target | report (truncated) |
 |---|---|---|
@@ -195,7 +195,7 @@ column below) and `dim` = the record's symbol.
   `as_of`/`date`).
 - `dim` splits same-period siblings (`allocation-series` carries an
   `asset_class` and an `instrument` row per month).
-- Routing (P2 law): a record stamped with an `account` id different from
+- Routing: a record carrying an `account` id different from
   the job's space (any spanning session — consolidated Flex pulls) is
   stored under its OWN account; where `dim` is otherwise empty the job's
   space also keeps an ATTRIBUTED copy with `dim` = that member id, so a
@@ -225,8 +225,8 @@ column below) and `dim` = the record's symbol.
 ### Account space
 
 `series.account` is the space a row answers questions *about*. A row is
-written under the job's own stamp — an entity PortfolioAnalyst job is
-stamped with the owner's consolidated account, so its rows feed that
+written under the job's recorded account — an entity PortfolioAnalyst job is
+recorded under the configured consolidated account, so its rows feed that
 account's charts. Reads (`GET /api/series/{target}?account=`) use ONE
 space per reply, never a mix: the account's own rows win, `all` is the
 fallback only when the account has zero rows for that target, and
@@ -235,7 +235,7 @@ fallback only when the account has zero rows for that target, and
 `flex_pulls`) beats an upload row outright — ChangeInNAV carries the
 dollar P&L and opening NAV a PA point lacks, so a newer PA upload must
 not drop them — and within one provenance class the newest `job_id`
-wins (a SQL `NOT EXISTS` mirror of the overlay's flex-refresh law).
+wins (a SQL `NOT EXISTS` mirror of the overlay's flex-refresh rule).
 
 Cards on a job's own page must refuse the fallback
 (`$lib/series.js ownSeries()` — an activity-statement chart must not draw
@@ -267,7 +267,7 @@ from the contributing job's `reports` row. A cache of a cache — replayed
 from `reports` with text plus SQL, never through the parser;
 `overlay_jobs` marks applied jobs so an up-to-date boot does no work.
 
-- The merge law is a table in `store/overlay.go`, one entry per import
+- The merge rules are a table in `store/overlay.go` (`overlayLaw`), one entry per import
   target: `recordSet` targets merge one row per (account, frequency,
   dim?, period); `wholeFragment` targets (window aggregates — `trades`,
   `symbol-pnl`, `perf-summary`, `wash-sales`, …) keep one whole fragment
@@ -280,14 +280,9 @@ from `reports` with text plus SQL, never through the parser;
 - `pdate` is the record's period key when it has one (the API re-emits
   each list in period order); a fragment's non-list fields ride one
   companion row under a reserved `'\x1escalars'` key.
-- Rebuild paths: `settings` `overlay_law` mismatch wipes and replays
-  every done job; import and re-parse merge a job inside the same tx
-  that swaps its reports; `DeleteJob` recomputes every touched space
-  (older contributors revive); serve start sweeps rows whose job
-  vanished.
-- The light report's list strip (`LightOverlayReport`) is a READ-PATH
-  transform only — the overlay table itself is untouched by it, so the
-  `/rows` endpoint and the full variant both still see every record.
+- Rebuild paths (`overlay_law` hash wipe, merge-on-import, `DeleteJob`
+  recompute, serve-start cleanup) and the light report's list strip:
+  dev-backend-architecture.md, "Account overlay".
 
 | account | target | mkey (parts joined by 0x1f) | source_job | rec (truncated) |
 |---|---|---|---|---|
@@ -302,28 +297,28 @@ CREATE TABLE settings(
   key TEXT PRIMARY KEY, value TEXT NOT NULL DEFAULT '');
 ```
 
-Key/value for owner rulings that cannot be hardcoded (real account ids
+Key/value for per-install decisions that cannot be hardcoded (real account ids
 never live in tracked files). Three keys exist: `consolidated`, the
 account that carries entity-namespace PortfolioAnalyst jobs — `POST
 /api/settings` stores it and runs `store.ReconcileConsolidated`, which
-re-stamps and re-parses divergent entity PA jobs so their rows follow
+re-labels and re-parses divergent entity PA jobs so their rows follow
 without a restart (the UI is the Consolidated card on `/data`) —
-`overlay_law`, a content hash of the merge-law table (`lawHash()` in
+`overlay_law`, a content hash of the merge-rule table (`lawHash()` in
 `store/overlay.go`): any edit to `overlayLaw` changes the hash, so the
 next boot wipes and replays the overlay automatically; and
 `series_law`, the same trick for `store/series.go` (`seriesLawHash()`):
 a sha256 over the `seriesTargets` rows plus a marker for the nested
-weights walk. On mismatch (or absence — a pre-series DB has no stamp)
-the boot-time `syncSeriesLaw` empties `series` and stamps the current
+weights walk. On mismatch (or absence, as in a pre-series DB)
+the boot-time `syncSeriesLaw` empties `series` and writes the current
 hash, and `staleSQL` then re-lists every done job (a job with no series
 rows is stale), so the backfill refills the table. Wipe-and-refill,
 never diff-and-migrate: `series` is a cache. Only code ever writes the
-law keys.
+rule-version keys.
 
 | key | value |
 |---|---|
-| consolidated | `` (unset → entity PA jobs stamp `all`) |
-| overlay_law | `3a9f…` (sha256 of the law table) |
+| consolidated | `` (unset → entity PA jobs record `all`) |
+| overlay_law | `3a9f…` (sha256 of the rule table) |
 | series_law | `71ed…` (sha256 of the snapshot law) |
 
 ## flex_configs / flex_pulls
@@ -369,7 +364,7 @@ stuck | fail`.
 
 | Index | Keys | Serves |
 |---|---|---|
-| `accounts` PK | `id` | dropdown, prune gate |
+| `accounts` PK | `id` | dropdown, prune check |
 | `jobs` PK | `id` | newest-first listing |
 | `reports` PK | `(job_id, target)` | `/view` join, report GET |
 | `series` PK | `(job_id, account, target, frequency, dim, period_from)` | snapshot upsert, newest-job-wins merge |
@@ -384,7 +379,7 @@ deletes the job's `files`, `reports`, and `series` rows in one pass,
 recomputes the `overlay` spaces the job touched, and prunes `accounts`
 ids no remaining done job's meta proves.
 
-## Open issues (as of 2026-12)
+## Known gap
 
 **Per-record keying inside a consolidated session (series only).** When
 a Flex pull spans accounts, statementkit tags every dated record with its
@@ -409,7 +404,7 @@ Importing the repo fixture `testdata/pa_full_m1.csv` through
 - `files` +1: the CSV bytes + sha256; periodless PA name gets the meta
   session window (`kind='range'`).
 - `reports` + one row per target the session produced (`nav-series`
-  among them — an empty stub is still stored, honestly).
+  among them — an empty stub is still stored).
 - `series` +N: `return-series`/`growth-series`/`perf-summary`/
   `allocation-series` rows, all under account `all`.
 - `overlay` +N (same tx): the session's records merged into every
@@ -419,8 +414,8 @@ Importing the repo fixture `testdata/pa_full_m1.csv` through
 
 A monthly activity CSV import for one account writes the same tables with
 `account_id='U63921102'` and legacy targets under that account's own
-space; a consolidated Flex pull writes the same tables with its session
-stamp and per-account members in `meta`. The read paths — the account
+space; a consolidated Flex pull writes the same tables with its session's
+recorded account and per-account members in `meta`. The read paths — the account
 overlay (`GET /api/accounts/{id}/report`), the job view
 (`GET /api/jobs/{id}/view`), `/api/series`, the charts — are
 format-blind.
