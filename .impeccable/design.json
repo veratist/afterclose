@@ -499,7 +499,7 @@
    "name": "Shimmer slab",
    "kind": "custom",
    "refersTo": "slab",
-   "description": "The one funnel band: hue→gold gradient, ~30fps light pass, dashed landing ring on drag-over.",
+   "description": "The one slab: hue→gold gradient, ~30fps light pass, dashed landing ring on drag-over.",
    "html": "<a class=\"ds-slab\"><span class=\"ds-slab-t\">Drop IBKR Activity Statement CSVs<span class=\"ds-slab-s\">One import = one account family, parsed in a single local session.</span></span><span class=\"ds-slab-go\">Choose CSVs</span></a>",
    "css": ".ds-slab{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:18px;border-radius:14px;padding:20px 24px;position:relative;overflow:hidden;background:linear-gradient(100deg, var(--hue,#F452C3), color-mix(in srgb, var(--hue,#F452C3) 55%, #F4C352));box-shadow:0 0 0 1px color-mix(in srgb, var(--hue,#F452C3) 55%, black),0 12px 30px -10px color-mix(in srgb, var(--hue,#F452C3) 65%, transparent);color:#181410;cursor:pointer;text-decoration:none;font-family:'IBM Plex Sans',sans-serif}.ds-slab::after{content:\"\";position:absolute;top:0;bottom:0;width:42%;left:-60%;background:linear-gradient(105deg, transparent, rgba(255,255,255,.25), transparent);animation:ds-slab-sweep 3.4s steps(56, end) infinite}@keyframes ds-slab-sweep{0%{transform:translateX(0)}55%,100%{transform:translateX(452.4%)}}@media (prefers-reduced-motion: reduce){.ds-slab::after{display:none}}.ds-slab-t{font-family:'Barlow Semi Condensed',sans-serif;font-weight:700;font-size:1.3rem;letter-spacing:.015em}.ds-slab-s{display:block;font-family:'IBM Plex Sans',sans-serif;font-weight:400;font-size:.84rem;opacity:.75;margin-top:2px}.ds-slab-go{flex:none;display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border-radius:9px;background:rgba(24,20,16,.16);font-weight:650;font-size:.92rem}"
   },
@@ -530,7 +530,7 @@
  ],
  "narrative": {
   "northStar": "The Hearth Ledger",
-  "overview": "Afterclose is the accounting desk set by the fire. The ground is a warm, near-black sand; panels sit on it like fitted tiles, raised just enough to catch lamplight along their top lip. Light falls from above — a select is a tile lifted out of the surface, never a hole pressed into it, and pressing one pushes it back down flush with the material. Every destination owns one bright section hue inherited from the rainbow rail; a screen wears exactly one hue. Depth is a physical vocabulary: groove, well, cut, raised tile, catch-lip. Nothing floats that hasn't earned it.",
+  "overview": "Afterclose is the accounting desk set by the fire. The ground is a warm, near-black sand; panels sit on it like fitted tiles, raised just enough to catch lamplight along their top lip. Light falls from above — a select is a tile lifted out of the surface, never a hole pressed into it, and pressing one pushes it back down flush with the material. Every destination owns one bright section hue inherited from the rainbow rail; a screen wears exactly one hue. Depth is a physical vocabulary (see Elevation & Depth). Nothing floats that hasn't earned it.",
   "keyCharacteristics": [
    "Warm sand ground with cool teal lamplight accent; two named editions — Hearth (dark, default) and Sand (light).",
    "One destination hue per screen, inherited via [data-v] from the rail.",

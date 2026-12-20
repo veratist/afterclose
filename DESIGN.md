@@ -149,9 +149,9 @@ Every destination in the app owns one bright section hue — cobalt for
 Summary, mint for Holdings, cyan for Performance, limes for Income and
 Costs, ember for Tax, gold for Trading, magenta for Data — inherited
 from the rainbow rail into the page caption, the anchor card, and the
-launch band. A screen wears exactly one hue; the hue is the wayfinding,
-not the decoration. Depth is a physical vocabulary: groove, well, cut,
-raised tile, catch-lip. Nothing floats that hasn't earned it.
+slab (funnel band). A screen wears exactly one hue; the hue is the wayfinding,
+not the decoration. Depth is a physical vocabulary (see Elevation & Depth).
+Nothing floats that hasn't earned it.
 
 **Key Characteristics:**
 - Warm sand ground with cool teal lamplight accent; two named editions — Hearth (dark, default) and Sand (light).
@@ -178,12 +178,11 @@ borrowed from the rail for the duration of a page.
   never a brand voice. Loss marks and bars share it.
 - **Verdigris Light / deep twin** (`{colors.ok}`): passes and positive
   state. Gain marks and bars share it — one gain/loss scheme on every
-  indicator (the trading calendar sets it). Gain/loss indicators (▲▼ marks,
+  indicator. Gain/loss indicators (▲▼ marks,
   diverging bars, chart columns) wear the vivid siblings
   `--ok-vivid`/`--bad-vivid` — Sand's brighter deep twins, Verdigris
   `#0A9E76` / Coral `#E5443C`; Hearth, the inks. `--ok`/`--bad` stay
-  status/error text ink; the calendar's tiny markers on vivid heat faces
-  pin to the deep inks for contrast.
+  status/error text ink.
 
 ### Destination hues (the rainbow rail, via `[data-v]`)
 `{colors.hue-home}` · `{colors.hue-positions}` · `{colors.hue-perf}` ·
@@ -305,7 +304,7 @@ color, settling it 1px into the surface.
 ### Shadow Vocabulary
 - **Tile rest / Tile hover** (`--tile`, `--tile-hi`): the control recipe, 1px rim + 3–5px cast + inset catch-lip; the whole control family wears it — buttons, selects, icon buttons.
 - **Panel cast** (`0 1px 3px` in `--cast`): a card resting on the ground; barely-there.
-- **Slab glow** (hue-tinted, `0 12px 30px −10px`): the funnel band's drop; the only colored shadow, and it only appears on the slab.
+- **Slab glow** (hue-tinted, `0 12px 30px −10px`): the slab's drop; the only colored shadow, and it only appears on the slab.
 
 ### Named Rules
 **The Carved Not Drawn Rule.** Depth comes from the five-step ground→cut
@@ -319,7 +318,7 @@ you can cancel.
 
 Gently squared, never pillowy. Controls, nav links, and panels share an
 8px corner; state flags take 5px; table measure-bars 2px. The 14px slab
-is the one soft radius, reserved for funnel bands — if it isn't asking
+is the one soft radius, reserved for the slab — if it isn't asking
 you to start, it doesn't get to be soft. Borders are 1px seams in the
 edge token — except table row seams, which ride the carve token (alpha,
 composited rather than drawn); the anchor card thickens its
@@ -376,7 +375,7 @@ carries the class legend (`.cstrip`) as the card's static tell.
 - **Splitter:** a 10px grip straddling the rail's seam; drags to resize, arrow keys nudge ±16px, double-click restores 236px; the seam lights teal at 50% while grabbed.
 
 ### Shimmer slab (signature)
-Full-width funnel band on the destination hue: 100° gradient toward
+Full-width slab on the destination hue: 100° gradient toward
 gold, dark ink on top, a light pass sweeping the band every 3.4s
 (transform-only, quantized to ~30fps, killed under reduced motion).
 Used exactly twice: the empty-tab first-upload CTA and the Data drop
