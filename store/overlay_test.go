@@ -45,6 +45,21 @@ func overlayCount(t *testing.T, s *Store, account, target string) int {
 	return n
 }
 
+// reapplyOverlay swaps one job's contributions in its own tx, outside
+// the re-parse path. Production re-merges inside the caller's tx
+// (remergeJob via reparseJob); this exercises the merge on its own.
+func (s *Store) reapplyOverlay(jobID int64) error {
+	tx, err := s.db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if err := remergeJob(tx, jobID); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
 // A stub fragment (empty list) never clears an account's rows.
 func TestOverlayStubNeverClears(t *testing.T) {
 	s := open(t)

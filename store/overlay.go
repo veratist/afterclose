@@ -531,21 +531,6 @@ func remergeJob(tx *sql.Tx, jobID int64) error {
 	return err
 }
 
-// reapplyOverlay swaps one job's contributions after its reports were
-// rewritten outside the re-parse path. Occupants from newer jobs still
-// win (the upsert's source_job guard), matching a full replay row for row.
-func (s *Store) reapplyOverlay(jobID int64) error {
-	tx, err := s.db.Begin()
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback()
-	if err := remergeJob(tx, jobID); err != nil {
-		return err
-	}
-	return tx.Commit()
-}
-
 // OverlaySource names where an overlaid target currently comes from:
 // the newest contributing job, its provenance, and the window it
 // covers (record dates, or the job's file period when undated).
