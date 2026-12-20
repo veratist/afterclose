@@ -13,7 +13,8 @@ import { mask } from './privacy.svelte.js';
 export const esc = (s) =>
 	String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-const ghost = (s) => s.replace(/^-0\.?0*$/, s.slice(1));
+// Rounding ghost minus: -0, -0.00 and -0.00% print without the sign.
+const ghost = (s) => (/^-0(\.0+)?%?$/.test(s) ? s.slice(1) : s);
 
 // Smallest suffix keeping the rounded numeral under 1,000,000 (one
 // separator). The test rounds first, so 999,999.7 -> K, not "1,000,000".
@@ -53,14 +54,12 @@ export function pct(v) {
 // keeps only the (rounded) integer part. Ghost minus dropped like money().
 export function pctVal(v) {
 	if (v == null) return 'n/a';
-	const s = Number(v).toFixed(Math.abs(Number(v)) >= 100 ? 0 : 2) + '%';
-	return s.replace(/^-0(\.0+)?%$/, s.slice(1));
+	return ghost(Number(v).toFixed(Math.abs(Number(v)) >= 100 ? 0 : 2) + '%');
 }
 
 export function ratio(v) {
 	if (v == null) return 'n/a';
-	const s = Number(v).toFixed(3);
-	return /^-0\.0+$/.test(s) ? s.slice(1) : s;
+	return ghost(Number(v).toFixed(3));
 }
 
 export function num(v) {
