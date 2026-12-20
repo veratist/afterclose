@@ -45,7 +45,7 @@ func overlayCount(t *testing.T, s *Store, account, target string) int {
 	return n
 }
 
-// D1: a stub fragment (empty list) never clears an account's rows.
+// A stub fragment (empty list) never clears an account's rows.
 func TestOverlayStubNeverClears(t *testing.T) {
 	s := open(t)
 	addJob(t, s, "U88611452", `{"files":[],"accounts":[]}`, map[string]string{
@@ -102,7 +102,7 @@ func TestOverlayNewerReplacesSamePeriod(t *testing.T) {
 	}
 }
 
-// D3: a Flex pull may refresh dated records but never replaces a
+// A Flex pull may refresh dated records but never replaces a
 // wholeFragment target owned by an upload.
 func TestOverlayFlexSparesWholeFragment(t *testing.T) {
 	s := open(t)
@@ -167,7 +167,7 @@ func TestOverlayFlexSeedsWholeFragment(t *testing.T) {
 	}
 }
 
-// D4: records from another session enter a member overlay only when
+// Records from another session enter a member overlay only when
 // they carry their own account key naming that member.
 func TestOverlayKeyedCrossFeed(t *testing.T) {
 	s := open(t)
@@ -193,7 +193,7 @@ func TestOverlayKeyedCrossFeed(t *testing.T) {
 	if pdate != "2022-02-01" {
 		t.Errorf("member got period %q, want the keyed record's 2022-02-01", pdate)
 	}
-	// D4 for whole fragments: the entity session's aggregate stays in
+	// Whole fragments: the entity session's aggregate stays in
 	// 'all'; the member keeps its own upload's table.
 	tg := func(acct string) string {
 		targets, _, err := s.OverlayReport(acct)

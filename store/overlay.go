@@ -21,11 +21,10 @@ import (
 )
 
 // lawKey is the settings row storing the law version below. lawVersion
-// IDENTIFIES overlayLaw BY CONTENT (drill finding 2026-12-11: hand-edited
-// law fixes shipped under one hand-written version string and left
-// law-polluted rows in already-materialized databases; air hot-reloads
-// working-tree code, so any law edit can reach a live DB unbumped).
-// A content hash makes wipe-and-replay at boot automatic and exact.
+// IDENTIFIES overlayLaw BY CONTENT: a hand-written version string let
+// fixed laws ship under a stale constant and leave polluted rows in
+// already-materialized databases. A content hash makes wipe-and-replay
+// at boot automatic and exact.
 const lawKey = "overlay_law"
 
 var lawVersion = lawHash()
@@ -65,11 +64,11 @@ type lawKind int
 const (
 	// recordSet merges the fragment's list rows by mkey; the newest
 	// import wins per key, and a fragment whose list is empty never
-	// clears stored rows (D1: absence never overwrites).
+	// clears stored rows (absence never overwrites).
 	recordSet lawKind = iota
 	// wholeFragment keeps ONE fragment per account: a window aggregate
 	// (a fills table, a FIFO view) cannot be row-merged across sessions
-	// without re-doing parse math in Go, which AGENTS rule 3 forbids (D2).
+	// without re-doing parse math in Go, which AGENTS rule 3 forbids.
 	wholeFragment
 )
 
@@ -105,7 +104,7 @@ var overlayLaw = map[string]law{
 	"income":          {recordSet, "account_years", "", "", "year", nil, ""},
 	"realized-stlt":   {recordSet, "account_years", "", "", "year", nil, ""},
 	"fx-exposure":     {recordSet, "months", "", "", "month", nil, ""},
-	// snapshot sets (the plan's asOf class: same machinery, date key)
+	// snapshot sets (same machinery, date key)
 	"weights":       {recordSet, "snapshots", "", "", "date", nil, ""},
 	"cash-books":    {recordSet, "books", "", "", "as_of", nil, ""},
 	"leverage":      {recordSet, "snapshots", "", "", "period_end", nil, ""},
@@ -150,9 +149,8 @@ var overlayLaw = map[string]law{
 }
 
 // accountSpaces are the overlay spaces one job touches: its own stamp
-// plus every account id the report meta proves (D6: import applies to
-// each account the job touches; 'all'-stamped sessions also reach
-// members, gated per record inside applyJob).
+// plus every account id the report meta proves. 'all'-stamped sessions
+// also reach members, gated per record inside applyJob.
 func accountSpaces(stamp string, m parse.Meta) []string {
 	out := []string{stamp}
 	for _, a := range acctTokens(m.Accounts) {
@@ -241,15 +239,15 @@ func mergeFrag(tx *sql.Tx, acct, stamp, target string, l law, raw []byte,
 	  applied_at=excluded.applied_at`
 	upsert := upsertHead + ` WHERE overlay.source_job < excluded.source_job`
 	if l.kind == wholeFragment {
-		// D1: a stub never writes. D4: a session aggregate describes its
-		// own scope — it lands only in the space the session is stamped
+		// A stub never writes. A session aggregate describes its own
+		// scope: it lands only in the space the session is stamped
 		// for, never a member's.
 		if acct != stamp || !probeNonEmpty(raw, l.probe) {
 			return nil
 		}
 		guard := "overlay.source_job < excluded.source_job"
 		if isFlex {
-			// D3 (relaxed at flex-seed-v1): a Flex pull may seed or
+			// flex-seed-v1: a Flex pull may seed or
 			// refresh its own space's aggregate — newest flex wins —
 			// but never replaces an uploaded fragment (an upload is
 			// explicit user intent; it may replace a flex seed).
@@ -261,11 +259,10 @@ func mergeFrag(tx *sql.Tx, acct, stamp, target string, l law, raw []byte,
 	}
 	items, topFreq := elems(raw, l.list)
 	if len(items) == 0 {
-		return nil // D1: a stub fragment never clears an account's rows
+		return nil // a stub fragment never clears an account's rows
 	}
 	// The session's own scalars (chain, measure, frequency…) ride the
-	// newest contributing fragment — only its own space reads them (D4:
-	// members ingest keyed RECORDS, never another session's aggregates).
+	// newest contributing fragment — only its own space reads them.
 	if acct == stamp {
 		if sc := scalars(raw, l.list); sc != nil {
 			if _, err := tx.Exec(upsert, acct, target, scalarKey, "", string(sc),
@@ -283,7 +280,7 @@ func mergeFrag(tx *sql.Tx, acct, stamp, target string, l law, raw []byte,
 		if acctKey == "" {
 			acctKey = stamp
 		}
-		// D4: a record from someone else's session enters this overlay
+		// A record from another session enters this overlay
 		// only when it carries its own account key naming the account.
 		if acct != stamp && acctKey != acct {
 			continue
@@ -314,7 +311,7 @@ func mergeFrag(tx *sql.Tx, acct, stamp, target string, l law, raw []byte,
 }
 
 // probeNonEmpty reports whether a wholeFragment carries content: a
-// stub (empty list / null / zero count) must never overwrite (D1).
+// stub (empty list / null / zero count) must never overwrite.
 func probeNonEmpty(raw []byte, key string) bool {
 	var f map[string]json.RawMessage
 	if json.Unmarshal(raw, &f) != nil {
@@ -472,7 +469,7 @@ func sweepOrphans(tx *sql.Tx) (int, error) {
 }
 
 // BackfillOverlay is the startup materialization (a BackfillLibrary
-// sibling, same spirit; D6): a law_version mismatch wipes the derived
+// sibling): a law_version mismatch wipes the derived
 // cache and replays every done job, and any job never yet applied rides
 // the same replay. No parsing — stored report text plus SQL, ms-scale.
 // overlay_jobs marks applied jobs so an up-to-date database skips all

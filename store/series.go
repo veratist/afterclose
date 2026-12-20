@@ -28,7 +28,7 @@ var seriesTargets = []seriesCfg{
 	{"idle-cash", "months", "month", "month", "monthly", ""},
 	{"income", "account_years", "year", "year", "annual", ""},
 	{"subset-calendar", "weeks", "week_of", "week_of", "weekly", ""},
-	// Portfolio-analysis timeseries (D4): the entity-consolidated report
+	// Portfolio-analysis timeseries: the entity-consolidated report
 	// belongs to the job's own space — an entity PA job is stamped with
 	// the consolidated account. Their records carry no frequency of their
 	// own — "top" takes the report's (serialised before the array by the
@@ -37,7 +37,7 @@ var seriesTargets = []seriesCfg{
 	{"growth-series", "records", "period_from", "period_to", "top", ""},
 	{"allocation-series", "records", "period_from", "period_to", "top", "class"},
 	{"perf-summary", "records", "period_from", "period_to", "top", ""},
-	// Per-symbol history for the Instruments page (D4): one dim row per
+	// Per-symbol history for the Instruments page: one dim row per
 	// position record; freq is the literal 'asof' — holdings are
 	// point-in-time, not periods.
 	{"holdings", "records", "as_of", "as_of", "asof", "symbol"},
@@ -50,8 +50,8 @@ var seriesTargets = []seriesCfg{
 // view-only semantic. Account-stamped records (spanning sessions) instead
 // land in the member's own space, plus an attributed copy in the session
 // space (dim = member id) wherever the dim column is free. rec holds the
-// element's RAW bytes sliced from the report text — exact decimals survive
-// (D6); numbers are never decoded here.
+// element's RAW bytes sliced from the report text — exact decimals survive;
+// numbers are never decoded here.
 func snapshots(tx *sql.Tx, jobID int64, account string, targets map[string]json.RawMessage) error {
 	for _, cfg := range seriesTargets {
 		raw, ok := targets[cfg.target]
@@ -170,8 +170,8 @@ func snapshotArray(tx *sql.Tx, jobID int64, account string, cfg seriesCfg, raw [
 		}
 		// Where the dim column is free, the session space also gets an
 		// attributed copy (dim = member id): consolidated reads show
-		// member cells with account attribution instead of losing them
-		// (owner ruling: per-account-keyed rows in 'all').
+		// member cells with account attribution (per-account-keyed
+		// rows in 'all').
 		if cfg.dim == "" {
 			if err := putSeries(tx, jobID, account, cfg.target, freq, own, from, to, rec); err != nil {
 				return err
@@ -246,11 +246,10 @@ func snapshotWeights(tx *sql.Tx, jobID int64, account string, raw []byte) error 
 	return nil
 }
 
-// seriesLawKey/seriesLawVersion identify the snapshot law BY CONTENT
-// (overlay's lawHash lesson): any edit to seriesTargets or the weights
-// nested pass changes the hash, so already-materialized DBs get their
-// series wiped and refilled at the next boot instead of sitting half-
-// shaped under a hand-written constant that air hot-swaps past.
+// seriesLawKey/seriesLawVersion identify the snapshot law BY CONTENT:
+// any edit to seriesTargets or the weights nested pass changes the hash,
+// so already-materialized DBs get their series wiped and refilled at the
+// next boot instead of sitting half-shaped under a stale constant.
 const seriesLawKey = "series_law"
 
 var seriesLawVersion = seriesLawHash()

@@ -1,7 +1,7 @@
 // Package pull fetches Flex Web Service XML for configured reports and
-// hands the bytes to store.Import. Per the plan's D1 ruling it is
-// fetch-only: it reads the protocol envelope (Status/ErrorCode/
-// ReferenceCode) and the documented success marker, never report content.
+// hands the bytes to store.Import. It is fetch-only: it reads the
+// protocol envelope (Status/ErrorCode/ReferenceCode) and the documented
+// success marker, never report content.
 package pull
 
 import (
@@ -32,7 +32,7 @@ const (
 
 var ny, _ = time.LoadLocation("America/New_York")
 
-// Error-code advice, live-verified (all failures answer HTTP 200; the
+// Error-code advice (all failures answer HTTP 200; the
 // code is the only verdict).
 var codeErr = map[string]string{
 	"1011": "IB service account is inactive — enable Flex Web Service in Client Portal",
@@ -165,7 +165,7 @@ func (e *Engine) poll(a store.FlexAuth) {
 	e.fail(a, code, msg)
 }
 
-// ingest is the redundancy gate (D3): same sha already imported for this
+// ingest dedups pulls: same sha already imported for this
 // setup → skip; otherwise Import commits and the spool copy dies.
 func (e *Engine) ingest(a store.FlexAuth, path string) {
 	// The reference has been spent either way; drop it so the next

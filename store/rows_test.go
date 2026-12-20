@@ -161,7 +161,7 @@ func TestRowsPagingAndRawBytes(t *testing.T) {
 			t.Errorf("page join differs at %d", i)
 		}
 	}
-	// limit clamp (Q3: 250 max).
+	// limit clamp (250 max).
 	clamped, err := s.Rows("U88611452", 0, "symbol-pnl", RowsQuery{Limit: 500})
 	if err != nil {
 		t.Fatal(err)
@@ -384,7 +384,7 @@ func TestRowsRecordSetLaw(t *testing.T) {
 			}
 		}
 	}
-	// ties keep pdate/mkey document order (ruled Q2): sort by as_of.
+	// ties keep pdate/mkey document order: sort by as_of.
 	b, err := s.Rows(acct, 0, "trade-summary", RowsQuery{Sort: "as_of", Dir: "asc", Limit: 250})
 	if err != nil {
 		t.Fatal(err)

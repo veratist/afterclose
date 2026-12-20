@@ -257,8 +257,8 @@ func TestImportPortfolioCSV(t *testing.T) {
 	if ver != parse.Version() {
 		t.Errorf("sk_version %q want %q", ver, parse.Version())
 	}
-	// Chart cache: the four portfolio timeseries snapshot to 'all'
-	// (D3); stored rec literals must be byte-present in the report.
+	// Chart cache: the four portfolio timeseries snapshot to 'all';
+	// stored rec literals must be byte-present in the report.
 	used, pts, err := s.Series("all", "return-series")
 	if err != nil || used != "all" || len(pts) == 0 {
 		t.Fatalf("return-series %s %d %v", used, len(pts), err)
@@ -635,7 +635,7 @@ func TestMigrations(t *testing.T) {
 
 // entityFile is pa_full_m1 with its Introduction.Account cell replaced by
 // the entity name — the spelling real entity rollups print, so the meta
-// union holds no account id (the consolidated ruling must carry it).
+// union holds no account id (the consolidated setting must carry it).
 func entityFile(t *testing.T) File {
 	t.Helper()
 	f := fixture(t, "pa_full_m1.csv")[0]
@@ -677,7 +677,7 @@ func TestConsolidatedEntityPA(t *testing.T) {
 	if hasMember {
 		t.Errorf("PA row token registered as account: %v", accts)
 	}
-	// Clearing the ruling falls back to 'all', not a member stamp.
+	// Clearing the setting falls back to 'all', not a member stamp.
 	if err := s.SetConsolidated(""); err != nil {
 		t.Fatal(err)
 	}
@@ -698,7 +698,7 @@ func TestReconcileConsolidated(t *testing.T) {
 		t.Fatal(err)
 	}
 	if job.AccountID != "all" {
-		t.Fatalf("stamp %q before the ruling, want all", job.AccountID)
+		t.Fatalf("stamp %q before the setting, want all", job.AccountID)
 	}
 	if err := s.SetConsolidated("MASTER001"); err != nil {
 		t.Fatal(err)
@@ -725,7 +725,7 @@ func TestReconcileConsolidated(t *testing.T) {
 		t.Errorf("after clearing, all-space jobs %v", jobs)
 	}
 	// The unknown-account path: pa_full's meta union holds AAA0000001,
-	// so the import stamps 'all' — and that job must follow the ruling
+	// so the import stamps 'all' — and that job must follow the setting
 	// too. It reverts on re-import, not on clearing (token-bearing).
 	job2, err := s.Import(fixture(t, "pa_full_m1.csv"), targets, nil, "unknown")
 	if err != nil {
@@ -742,7 +742,7 @@ func TestReconcileConsolidated(t *testing.T) {
 	}
 	jobs, _ = s.Jobs("MASTER001")
 	if len(jobs) != 2 {
-		t.Errorf("after ruling, consolidated-space jobs %v, want both", jobs)
+		t.Errorf("after the setting, consolidated-space jobs %v, want both", jobs)
 	}
 	if err := s.SetConsolidated(""); err != nil {
 		t.Fatal(err)
@@ -766,7 +766,7 @@ func TestBackfillRestampsDriftedPA(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// Simulate the pre-ruling stamp hole: member stamp, rows elsewhere.
+	// Simulate the pre-setting stamp hole: member stamp, rows elsewhere.
 	if _, err := s.db.Exec(`UPDATE jobs SET account_id='U99999999' WHERE id=?`,
 		job.ID); err != nil {
 		t.Fatal(err)

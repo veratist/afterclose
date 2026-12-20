@@ -220,7 +220,7 @@ func (s *Store) SetFlex(id int64, sets map[string]any) error {
 }
 
 // FlexLedger appends one pull outcome; the ledger is a ring of the last
-// 500 rows per setup (disk-writes discipline, review F8).
+// 500 rows per setup (disk-writes discipline).
 func (s *Store) FlexLedger(cfgID int64, outcome, perr, sha string,
 	jobID int64) error {
 	if _, err := s.db.Exec(`INSERT INTO flex_pulls(config_id, at, outcome,

@@ -1,10 +1,9 @@
 package store
 
 // rows.go serves one page of a heavy table list with server-side
-// window/filter/sort (internal plan PLAN20261212-table-virtualization):
-// rows travel as raw JSON literal slices, so exact decimals survive and
-// nothing re-marshals (the series rec / OverlayReport discipline).
-// The web twin of rowsLaw is web/src/lib/rows.js.
+// window/filter/sort: rows travel as raw JSON literal slices, so exact
+// decimals survive and nothing re-marshals. The web twin of rowsLaw is
+// web/src/lib/rows.js.
 
 import (
 	"bytes"
@@ -20,7 +19,7 @@ import (
 // ErrNoRowsTarget: the endpoint serves only the heavy set below.
 var ErrNoRowsTarget = errors.New("unknown rows target")
 
-// rowsLimitMax is the ruled per-request cap (250).
+// rowsLimitMax is the per-request cap (250).
 const rowsLimitMax = 250
 
 type rowsSpec struct {
@@ -129,7 +128,7 @@ func (s *Store) rowsSource(account string, jobID int64, target string, spec rows
 		}
 		if err != nil {
 			// A space without this target is an empty list, not an error
-			// (matches the local law: the key simply is not in the fragment).
+			// (the key simply is not in the fragment).
 			if errors.Is(err, sql.ErrNoRows) {
 				return nil, nil
 			}
@@ -279,7 +278,7 @@ func tokenText(raw json.RawMessage) (string, bool) {
 	return string(raw), true
 }
 
-// foldMatch is the ruled law: case-fold, strip commas.
+// foldMatch: case-fold, strip commas.
 func foldMatch(s string) string {
 	return strings.ReplaceAll(strings.ToLower(s), ",", "")
 }
@@ -287,7 +286,7 @@ func foldMatch(s string) string {
 // sortRows: numeric columns compare by parsed value (compare KEY only —
 // displayed bytes never pass through a float), text columns case-fold;
 // missing/null values sort last in either direction; ties keep the
-// source order (document order, ruled Q2).
+// source order (document order).
 func sortRows(items []*rowItem, col string, desc bool) {
 	sort.SliceStable(items, func(i, j int) bool {
 		a, b := fieldOf(items[i].f, col), fieldOf(items[j].f, col)

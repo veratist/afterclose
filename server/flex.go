@@ -11,7 +11,7 @@ import (
 )
 
 // flexRoutes exposes Flex report setups. Token is write-only: every reply
-// carries only the masked hint (D2), and errors are JSON per client rule.
+// carries only the masked hint, and errors are JSON per client rule.
 func flexRoutes(m *http.ServeMux, st *store.Store) {
 	m.HandleFunc("GET /api/flex", func(w http.ResponseWriter, r *http.Request) {
 		rs, err := st.ListFlex()

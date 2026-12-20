@@ -301,7 +301,7 @@ func TestSeriesPortfolioDailyPoints(t *testing.T) {
 	}
 }
 
-// Instruments history feed (D4): a PA book's holdings records snapshot as
+// Instruments history feed: a PA book's holdings records snapshot as
 // one dim row per symbol with the literal 'asof' frequency, rec verbatim.
 func TestSeriesHoldingsSymbolDim(t *testing.T) {
 	s := open(t)
@@ -402,7 +402,7 @@ func TestSeriesWeightsNestedSymbols(t *testing.T) {
 	}
 }
 
-// D5: a series-law mismatch wipes the snapshot cache and every job is
+// A series-law mismatch wipes the snapshot cache and every job is
 // re-listed once (staleSQL's no-rows clause); the refill converges and a
 // second listing is empty.
 func TestSeriesLawWipeAndRefill(t *testing.T) {
@@ -487,7 +487,7 @@ func TestSeriesFlexBeatsUpload(t *testing.T) {
 	}
 }
 
-// P2 law: an account-stamped record routes to its own space and also lands
+// Law: an account-stamped record routes to its own space and also lands
 // in the session space as an attributed copy (dim = member id) while the
 // dim column is free. Unstamped rows keep the old single write; a numeric
 // junk token passes the gate check and stays unstamped; weights' parent

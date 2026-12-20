@@ -254,8 +254,7 @@ func periodFromName(name string) (kind, start, end string) {
 }
 
 // isXML routes on the first content byte (BOM/whitespace skipped): `<` is
-// Flex XML. That byte is the ONLY content afterclose reads from an XML report
-// — everything inside belongs to statementkit (plan ruling D1).
+// Flex XML — afterclose reads no XML content itself.
 func isXML(b []byte) bool {
 	for len(b) > 0 && (b[0] == ' ' || b[0] == '	' || b[0] == '\r' ||
 		b[0] == '\n') {
@@ -360,8 +359,8 @@ func (s *Store) Import(files []File, targets, tickers []string, account string) 
 		return nil, err
 	}
 	// The import is the overlay's clock: merge this job into every account
-	// space it touches in the same commit (D6: new info overwrites old,
-	// absence never does).
+	// space it touches in the same commit; new info overwrites old, absence
+	// never does.
 	if err := remergeJob(tx, job.ID); err != nil {
 		return nil, err
 	}
@@ -379,7 +378,7 @@ func filesToBytes(fs []File) [][]byte {
 // applyMeta registers every account the report meta proves and re-stamps
 // an "unknown" job whose single-account session parsed one. An
 // entity-scoped portfolio session (meta names the entity, never an id)
-// carries the owner's consolidated account: a PA entity file enumerates
+// carries the consolidated account: a PA entity file enumerates
 // every member inside, so any member stamp on it is a detection artifact.
 // 'all' stays the fallback while no consolidated account is set.
 // It returns the job's account stamp.
@@ -415,12 +414,11 @@ func applyMeta(tx *sql.Tx, jobID int64, acct string, m parse.Meta, now, consolid
 }
 
 // consolidKey is the settings row naming the entity's consolidated
-// account. PA entity exports state the entity name, never its id, so the
-// owner rules which id carries them (never hardcoded: real ids cannot
-// live in tracked files).
+// account. PA entity exports state the entity name, never its id, so
+// which id carries them is user configuration.
 const consolidKey = "consolidated"
 
-// Consolidated returns the owner's consolidated account ('' = unset).
+// Consolidated returns the configured consolidated account ('' = unset).
 func (s *Store) Consolidated() string {
 	var v string
 	s.db.QueryRow(`SELECT value FROM settings WHERE key=?`,
@@ -509,10 +507,10 @@ func metaFormat(m parse.Meta) string {
 // BackfillLibrary re-runs statementkit over the stored files of done jobs
 // whose reports were parsed by a different library version: reports, meta
 // and the series cache are rebuildable, so a re-parse rewrites every job
-// in the current vocabulary (D2). Done jobs left without series rows (the
+// in the current vocabulary. Done jobs left without series rows (the
 // schema v2 rebuild emptied the table) are refilled by the same path, as
 // are portfolio jobs whose dated rows sit in another account space (the
-// consolidated ruling moved theirs). A failed re-parse leaves the job's
+// re-attribution moved theirs). A failed re-parse leaves the job's
 // rows untouched and retries next start; a job whose reports genuinely
 // carry no dated records re-parses every start — one cheap session over
 // its own blobs, nothing to cache. serve uses the async StartBackfill
@@ -814,7 +812,7 @@ func (s *Store) View(jobID int64) (map[string]json.RawMessage, error) {
 // DeleteJob drops a job's rows (and its stored statement bytes), plus
 // account ids no other done job's meta still proves, then recomputes
 // every overlay space it touched: slots the deleted job overwrote revive
-// from the older contributing jobs (D6).
+// from the older contributing jobs.
 func (s *Store) DeleteJob(jobID int64) error {
 	var spaces []string
 	var stamp, raw string
