@@ -5,7 +5,8 @@
 	import PnlCalendar from '$lib/PnlCalendar.svelte';
 	import Skel from '$lib/Skel.svelte';
 	import Table from '$lib/Table.svelte';
-	import Term from '$lib/Term.svelte';
+	import Tiles from '$lib/Tiles.svelte';
+import Term from '$lib/Term.svelte';
 	import { money, cell, label, pct, pctVal, litFmt, openFlag, signOf } from '$lib/fmt.js';
 	import { monthsOf, windowOf, per, windowSub } from '$lib/period.js';
 	import { mask } from '$lib/privacy.svelte.js';
@@ -55,12 +56,6 @@ import { packLeads } from '$lib/laws.js';
 	// its card prints the window it covers instead (Q1: on the card, no
 	// chips). wide=true also covers undated recordSet aggregates (D1).
 	const wsub = (name, wide = false) => windowSub(sources, name, wide);
-
-	// stats renders label/value pairs as raised tiles; nulls drop, values
-	// format by field key through cell().
-	function stats(pairs) {
-		return pairs.filter((p) => p[2] != null);
-	}
 
 	// Attribution buckets print in this order under plain-English names.
 	const ATTR_ORDER = ['mtm', 'income', 'fees', 'tax', 'fx', 'flows'];
@@ -687,11 +682,7 @@ import { packLeads } from '$lib/laws.js';
 		</Panel>
 		<Panel title="Leverage" notes={notes('leverage', [], ['no margin requirement'])}>
 			{@const lev = last(per(t('leverage').snapshots ?? [], w))}
-			<div class="grid g4">
-				{#each stats([['Gross/NAV', 'gross_over_nav', lev?.gross_over_nav], ['Net/NAV', 'net_over_nav', lev?.net_over_nav], ['Cash', 'cash_total', lev?.cash_total], ['NAV', 'nav', lev?.nav]]) as [lab, k, v]}
-					<div><span class="sub">{lab}</span><div class="big">{cell(v, k)}</div></div>
-				{/each}
-			</div>
+			<Tiles pairs={[['Gross/NAV', 'gross_over_nav', lev?.gross_over_nav], ['Net/NAV', 'net_over_nav', lev?.net_over_nav], ['Cash', 'cash_total', lev?.cash_total], ['NAV', 'nav', lev?.nav]]}/>
 		</Panel>
 		<Panel title="FX exposure" notes={notes('fx-exposure')}>
 			{#if svgCcy}<div bind:clientWidth={cwCcy}>{@html svgCcy}</div>{/if}
@@ -883,11 +874,7 @@ import { packLeads } from '$lib/laws.js';
 		{#if recs('twr').length || flat(ser.twr).length}
 		<Panel title="Chain" lead notes={notes('twr')}>
 			{#if chain?.cumulative_return != null}
-			<div class="grid g4">
-				{#each stats([['Cumulative', 'cumulative_return', chain?.cumulative_return], ['Annualized', 'return_annualized', chain?.return_annualized], ['Periods', 'periods', chain?.periods], ['Years', 'years', chain?.years]]) as [lab, k, v]}
-					<div><span class="sub">{lab}</span><div class="big">{cell(v, k)}</div></div>
-				{/each}
-			</div>
+			<Tiles pairs={[['Cumulative', 'cumulative_return', chain?.cumulative_return], ['Annualized', 'return_annualized', chain?.return_annualized], ['Periods', 'periods', chain?.periods], ['Years', 'years', chain?.years]]}/>
 			{:else}
 			<div class="big">TWR n/a</div>
 			<div class="sub">
@@ -903,11 +890,7 @@ import { packLeads } from '$lib/laws.js';
 		</Panel>
 		{/if}
 		<Panel title="Money-weighted" notes={notes('xirr')}>
-			<div class="grid g4">
-				{#each stats([['XIRR ann.', 'xirr_annualized', x?.xirr_annualized], ['P&L', 'pnl', x?.pnl != null ? '$' + money(x.pnl) : null], ['Flows net', 'flows_net', x?.flows_net != null ? '$' + money(x.flows_net) : null], ['TWR approx', 'twr_approx', x?.twr_approx]]) as [lab, k, v]}
-					<div><span class="sub">{lab}</span><div class="big">{cell(v, k)}</div></div>
-				{/each}
-			</div>
+			<Tiles pairs={[['XIRR ann.', 'xirr_annualized', x?.xirr_annualized], ['P&L', 'pnl', x?.pnl != null ? '$' + money(x.pnl) : null], ['Flows net', 'flows_net', x?.flows_net != null ? '$' + money(x.flows_net) : null], ['TWR approx', 'twr_approx', x?.twr_approx]]}/>
 			<div class="sub">
 				<Term tip="Money-weighted return: the annual rate that makes the actual cash flows and end value line up — sensitive to timing.">XIRR</Term>
 				weights the periods by when money was actually at risk.
@@ -1020,18 +1003,10 @@ import { packLeads } from '$lib/laws.js';
 			<Table cap rows={per(dv.symbols ?? [], w)} />
 		</Panel>
 		<Panel title="Interest" notes={notes('interest')} sub={wsub('interest')}>
-			<div class="grid g4">
-				{#each stats([['Received', 'received_usd', it.received_usd], ['Paid', 'paid_usd', it.paid_usd], ['Net', 'net', it.net], ['Rows', 'rows', it.rows]]) as [lab, k, v]}
-					<div><span class="sub">{lab}</span><div class="big">{cell(v, k)}</div></div>
-				{/each}
-			</div>
+			<Tiles pairs={[['Received', 'received_usd', it.received_usd], ['Paid', 'paid_usd', it.paid_usd], ['Net', 'net', it.net], ['Rows', 'rows', it.rows]]}/>
 		</Panel>
 		<Panel title="Idle cash" notes={notes('idle-cash')}>
-			<div class="grid g4">
-				{#each stats([['Min', 'annualized_yield', ic.sweep_posted_rate?.min], ['Median', 'annualized_yield', ic.sweep_posted_rate?.median], ['Max', 'annualized_yield', ic.sweep_posted_rate?.max], ['Banks', 'banks', (ic.sweep_posted_rate?.banks ?? []).join(' ')]]) as [lab, k, v]}
-					<div><span class="sub">{lab}</span><div class="big">{cell(v, k)}</div></div>
-				{/each}
-			</div>
+			<Tiles pairs={[['Min', 'annualized_yield', ic.sweep_posted_rate?.min], ['Median', 'annualized_yield', ic.sweep_posted_rate?.median], ['Max', 'annualized_yield', ic.sweep_posted_rate?.max], ['Banks', 'banks', (ic.sweep_posted_rate?.banks ?? []).join(' ')]]}/>
 			{#if cashPts.length > 1}
 				<AnalysisCharts points={cashPts} mode="value" kind="bars" label="Realized" unit=" p.a." height={220} />
 			{/if}
@@ -1044,11 +1019,7 @@ import { packLeads } from '$lib/laws.js';
 	{@const bf = t('borrow-fees')}
 	<div class="grid g2">
 		<Panel title="Borrow fees" notes={notes('borrow-fees')} sub={wsub('borrow-fees')}>
-			<div class="grid g4">
-				{#each stats([['Fee', 'fee', bf.total?.fee], ['Symbol-days', 'symbol_days', bf.total?.symbol_days], ['Symbols', 'symbols', bf.total?.symbols], ['Blocks', 'blocks', bf.blocks]]) as [lab, k, v]}
-					<div><span class="sub">{lab}</span><div class="big">{cell(v, k)}</div></div>
-				{/each}
-			</div>
+			<Tiles pairs={[['Fee', 'fee', bf.total?.fee], ['Symbol-days', 'symbol_days', bf.total?.symbol_days], ['Symbols', 'symbols', bf.total?.symbols], ['Blocks', 'blocks', bf.blocks]]}/>
 			<Table cap rows={per(bf.symbols ?? [], w)} />
 		</Panel>
 		<Panel title="Financing legs" notes={notes('financing-legs')} sub={wsub('financing-legs', true)}>
@@ -1081,18 +1052,10 @@ import { packLeads } from '$lib/laws.js';
 	{@const tr = t('trades')}
 	<div class="grid g2">
 		<Panel title="Fill structure" notes={notes('trades', ['open rows', 'close rows', 'duplicate fills', 'rows with unparsable'])} sub={wsub('trades')}>
-			<div class="grid g4">
-				{#each stats([['Fills', 'fills', tr.fills], ['Blocks', 'blocks', tr.blocks], ['Transfers', 'transfers', tr.transfers], ['Closes matched', 'closes_matched', tr.closes_matched]]) as [lab, k, v]}
-					<div><span class="sub">{lab}</span><div class="big">{cell(v, k)}</div></div>
-				{/each}
-			</div>
+			<Tiles pairs={[['Fills', 'fills', tr.fills], ['Blocks', 'blocks', tr.blocks], ['Transfers', 'transfers', tr.transfers], ['Closes matched', 'closes_matched', tr.closes_matched]]}/>
 		</Panel>
 		<Panel title="Holding time" notes={notes('trades', ['holds are FIFO', 'censored closes', 'left-censored'])}>
-			<div class="grid g4">
-				{#each stats([['p25', 'p25', tr.hold_seconds?.p25], ['p50', 'p50', tr.hold_seconds?.p50], ['p75', 'p75', tr.hold_seconds?.p75], ['p90', 'p90', tr.hold_seconds?.p90]]) as [lab, k, v]}
-					<div><span class="sub">{lab} s</span><div class="big">{cell(v, k)}</div></div>
-				{/each}
-			</div>
+			<Tiles pairs={[['p25 s', 'p25', tr.hold_seconds?.p25], ['p50 s', 'p50', tr.hold_seconds?.p50], ['p75 s', 'p75', tr.hold_seconds?.p75], ['p90 s', 'p90', tr.hold_seconds?.p90]]}/>
 		</Panel>
 		<Panel title="Flow timing" notes={notes('flow-timing')}>
 			<Table rows={per(t('flow-timing').events ?? [], w)} />

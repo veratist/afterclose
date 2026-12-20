@@ -11,7 +11,8 @@
 	import { classCounts, classOf, identityOf, vocabOf } from './instruments.js';
 	import { per, windowSub } from './period.js';
 	import { notesOf } from './notes.js';
-	import { money, cell, pct } from './fmt.js';
+	import Tiles from './Tiles.svelte';
+import { money, pct } from './fmt.js';
 	import { series, ownSeries, lit, num } from './series.js';
 
 	let {
@@ -31,7 +32,6 @@
 
 	const chrono = (arr) =>
 		arr.slice().sort((a, b) => (String(a.period_from) < String(b.period_from) ? -1 : 1));
-	const stats = (pairs) => pairs.filter((p) => p[2] != null);
 	// Coverage sub, same helper as ReportGrid (wide for undated aggregates).
 	const wsub = (name, wide = false) => windowSub(sources, name, wide);
 	// One status law per symbol for the whole tab: the NEWEST holdings
@@ -116,22 +116,22 @@
 	const single = $derived(isGroup ? {} : holdBy.get(one) ?? {});
 	const tiles = $derived(
 		isGroup
-			? stats([
+			? [
 					['Market value', 'market_value', leadMv],
 					['Cost basis', 'cost_basis', sumOf(holdBy, 'cost_basis')],
 					['Unrealized', 'unrealized_pnl', sumOf(holdBy, 'unrealized_pnl')],
 					['Combined weight', 'weight', sumWeight()],
 					['Contribution', 'contribution_pct', sumOf(rowsByName('contribution'), 'contribution_pct')],
 					['All-in (book)', 'all_in', sumOf(bySymbol(bookRows('symbol-pnl')), 'all_in')]
-				])
-			: stats([
+				]
+			: [
 					['Quantity', 'quantity', single.quantity],
 					['Close price', 'close_price', single.close_price],
 					['Market value', 'market_value', single.market_value],
 					['Cost basis', 'cost_basis', single.cost_basis],
 					['Unrealized', 'unrealized_pnl', single.unrealized_pnl],
 					['Avg weight', 'weight', single.weight ?? weightBy.get(one)?.weight ?? null]
-				])
+				]
 	);
 	function bySymbol(rows) {
 		const m = new Map();
@@ -338,13 +338,7 @@
 		{#if isGroup}
 			<div class="sub">tiles sum the picked symbols’ rows; ratios that don’t sum print nothing</div>
 		{/if}
-		<div class="grid g4" style="margin-top:14px;grid-column:1/-1">
-			{#each tiles as [lab, k, v]}
-				<div><span class="sub">{lab}</span><div class="big">{cell(v, k)}</div></div>
-			{:else}
-				<div class="sub">No position row for this pick in this window.</div>
-			{/each}
-		</div>
+		<Tiles pairs={tiles} style="margin-top:14px;grid-column:1/-1" empty="No position row for this pick in this window."/>
 	</Panel>
 
 	<div class="grid g2">
@@ -389,18 +383,10 @@
 			<Panel title={isGroup ? 'Contribution · picked symbols' : 'Contribution'}
 				notes={notesFor('contribution', ['Total subtotal rows excluded'])} sub={wsub('contribution', true)}>
 				{#if isGroup}
-					<div class="grid g4">
-						{#each stats([['Combined avg weight', 'avg_weight_pct', sumOf(rowsByName('contribution'), 'avg_weight_pct')], ['Contribution', 'contribution_pct', sumOf(rowsByName('contribution'), 'contribution_pct')]]) as [lab, k, v]}
-							<div><span class="sub">{lab}</span><div class="big">{cell(v, k)}</div></div>
-						{/each}
-					</div>
+					<Tiles pairs={[['Combined avg weight', 'avg_weight_pct', sumOf(rowsByName('contribution'), 'avg_weight_pct')], ['Contribution', 'contribution_pct', sumOf(rowsByName('contribution'), 'contribution_pct')]]}/>
 					{#if contribRows.length}<div style="margin-top:10px"><Table rows={contribRows} cols={contribCols} classOf={symClass}/></div>{/if}
 				{:else if contribOwn}
-					<div class="grid g4">
-						{#each stats([['Avg weight', 'avg_weight_pct', contribOwn.avg_weight_pct], ['Return', 'return_pct', contribOwn.return_pct], ['Contribution', 'contribution_pct', contribOwn.contribution_pct]]) as [lab, k, v]}
-							<div><span class="sub">{lab}</span><div class="big">{cell(v, k)}</div></div>
-						{/each}
-					</div>
+					<Tiles pairs={[['Avg weight', 'avg_weight_pct', contribOwn.avg_weight_pct], ['Return', 'return_pct', contribOwn.return_pct], ['Contribution', 'contribution_pct', contribOwn.contribution_pct]]}/>
 					<div class="sub">status: {statusOf(one)}
 						· realized {money(contribOwn.realized_pnl)} · unrealized {money(contribOwn.unrealized_pnl)}</div>
 				{:else}
@@ -434,17 +420,9 @@
 					<div class="sub">no cost rows for {one} · book rows below</div>
 				{/if}
 				{#if isGroup || !loanOwn.length}
-					<div class="grid g4">
-						{#each stats([['Fees earned', 'fee_earned', sumBook('stock-loan', 'fee_earned')], ['Lending income', 'total_lending_income', sumBook('stock-loan', 'total_lending_income')], ['Interest paid', 'interest_paid_to_customer', sumBook('stock-loan', 'interest_paid_to_customer')]]) as [lab, k, v]}
-							<div><span class="sub">{lab}</span><div class="big">{cell(v, k)}</div></div>
-						{/each}
-					</div>
+					<Tiles pairs={[['Fees earned', 'fee_earned', sumBook('stock-loan', 'fee_earned')], ['Lending income', 'total_lending_income', sumBook('stock-loan', 'total_lending_income')], ['Interest paid', 'interest_paid_to_customer', sumBook('stock-loan', 'interest_paid_to_customer')]]}/>
 				{:else}
-					<div class="grid g4">
-						{#each stats([['Fees earned', 'fee_earned', loanOwn[0].fee_earned], ['Lending income', 'total_lending_income', loanOwn[0].total_lending_income], ['Yield on collateral', 'annualized_yield_on_collateral', loanOwn[0].annualized_yield_on_collateral], ['Interest paid', 'interest_paid_to_customer', loanOwn[0].interest_paid_to_customer]]) as [lab, k, v]}
-							<div><span class="sub">{lab}</span><div class="big">{cell(v, k)}</div></div>
-						{/each}
-					</div>
+					<Tiles pairs={[['Fees earned', 'fee_earned', loanOwn[0].fee_earned], ['Lending income', 'total_lending_income', loanOwn[0].total_lending_income], ['Yield on collateral', 'annualized_yield_on_collateral', loanOwn[0].annualized_yield_on_collateral], ['Interest paid', 'interest_paid_to_customer', loanOwn[0].interest_paid_to_customer]]}/>
 				{/if}
 				{#if borrowOwn.length || (isGroup && borrowBook.length)}
 					<div class="sub" style="margin:14px 0 2px">Borrow fees{isGroup ? ' · book' : ''}</div>
