@@ -379,7 +379,7 @@ func (s *Store) writeSession(tx *sql.Tx, jobID int64, acct string,
 	}
 	if _, err := tx.Exec(`UPDATE jobs SET status='done', meta=?,
 	  sk_version=? WHERE id=?`, string(meta), parse.Version(),
-	  jobID); err != nil {
+		jobID); err != nil {
 		return "", err
 	}
 	if err := remergeJob(tx, jobID); err != nil {

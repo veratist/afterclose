@@ -54,7 +54,7 @@ func rowsRoutes(m *http.ServeMux, st *store.Store) {
 	})
 }
 
-// queryInt parses a non-negative query int ('' = 0).
+// queryInt parses a non-negative query int (empty = 0).
 func queryInt(s string) (int, error) {
 	if s == "" {
 		return 0, nil

@@ -50,12 +50,12 @@ const (
 )
 
 type Engine struct {
-	st       *store.Store
-	spool    string // staging dir: <data>/flex
-	base     string // FlexWebService base, env-overridable for drills
-	http     *http.Client
-	ps       *pacer
-	now      func() time.Time
+	st    *store.Store
+	spool string // staging dir: <data>/flex
+	base  string // FlexWebService base, env-overridable for drills
+	http  *http.Client
+	ps    *pacer
+	now   func() time.Time
 }
 
 func New(st *store.Store, spoolDir string) *Engine {
