@@ -2,7 +2,7 @@
 // stackArea). Time-axis series ride lightweight-charts via
 // lib/AnalysisCharts.svelte — see D5 in the portfolio-CSV plan. Geometry
 // may be float; hover LABELS take the page-formatted value per point.
-import { money, pctVal, esc } from '$lib/fmt.js';
+import { money, litFmt, esc } from '$lib/fmt.js';
 const n = (x) => Math.round(x * 100) / 100;
 const svg = (w, h, b) => `<svg viewBox="0 0 ${w} ${h}" role="img">${b}</svg>`;
 const ln = (x1, y1, x2, y2, c, dash = '') =>
@@ -221,7 +221,7 @@ export function stackArea(points, W = 1000, h = 260, lab = (x) => x.slice(0, 7))
 		if (p.x !== r0 && p.x !== r1) lines.push(`as of ${p.x}`);
 		for (const bu of p.buckets.filter((b) => b.num))
 			lines.push(
-				`<span class="cs"><i class="cs-mark" style="--cls:var(--cx-s${slots.get(bu.name)})"></i>${esc(bu.name)}</span>  ${pctVal(parseFloat(bu.raw ?? bu.num))}`,
+				`<span class="cs"><i class="cs-mark" style="--cls:var(--cx-s${slots.get(bu.name)})"></i>${esc(bu.name)}</span>  ${litFmt(bu.raw ?? String(bu.num), 'weights_pct')}`,
 			);
 		b += `<rect x="${n(bx(i))}" y="${PT}" width="${n(step)}" height="${n(h - PT - PB)}" fill="#000" fill-opacity="0" data-tip="${esc(lines.join('\n'))}"/>`;
 	});
