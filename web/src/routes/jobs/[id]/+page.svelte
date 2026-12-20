@@ -10,6 +10,7 @@
 	import { viewOf } from '$lib/views.js';
 	import { human } from '$lib/fmt.js';
 import { mask } from '$lib/privacy.svelte.js';
+import { notesOf } from '$lib/notes.js';
 	import { monthsOf, hasDaily } from '$lib/period.js';
 	import { backfill } from '$lib/backfill.svelte.js';
 
@@ -58,10 +59,7 @@ import { mask } from '$lib/privacy.svelte.js';
 
 	// The Data tab stays page-local: it audits THIS job's files and meta.
 	const t = (name) => view[name] ?? {};
-	const notes = (name, pick = [], drop = []) =>
-		(t(name).notes ?? []).filter(
-			(n) => (!pick.length || pick.some((p) => n.startsWith(p))) && !drop.some((d) => n.startsWith(d))
-		).map(mask);
+	const notes = (name, pick = [], drop = []) => notesOf(view, name, pick, drop);
 </script>
 
 <Title v={cur.v} label={cur.full}>

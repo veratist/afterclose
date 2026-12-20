@@ -9,6 +9,7 @@
 	import { money, cell, label, pct, pctVal, litFmt, openFlag, signOf } from '$lib/fmt.js';
 	import { monthsOf, windowOf, per, windowSub } from '$lib/period.js';
 	import { mask } from '$lib/privacy.svelte.js';
+	import { notesOf } from '$lib/notes.js';
 	import { fetchFor } from '$lib/rows.js';
 	import { series, ownSeries, lit, num, weightsPct } from '$lib/series.js';
 import { packLeads } from '$lib/laws.js';
@@ -32,13 +33,7 @@ import { packLeads } from '$lib/laws.js';
 	const srv = $derived(!strict && !!seriesAccount);
 
 	const t = (name) => frag[name] ?? {};
-	// Notes explain the card that carries them and print once per tab: pick
-	// keeps this card's lines, drop removes lines a sibling card in the tab
-	// states instead (prefix match; a reworded upstream line simply reappears).
-	const notes = (name, pick = [], drop = []) =>
-		(t(name).notes ?? []).filter(
-			(n) => (!pick.length || pick.some((p) => n.startsWith(p))) && !drop.some((d) => n.startsWith(d))
-		).map(mask);
+	const notes = (name, pick = [], drop = []) => notesOf(frag, name, pick, drop);
 	const last = (arr) => (Array.isArray(arr) && arr.length ? arr[arr.length - 1] : null);
 	// recs returns a target's period-window rows (all rows when unpicked).
 	const recs = (name, key = 'records') => per(t(name)[key] ?? [], w);

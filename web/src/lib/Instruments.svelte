@@ -10,6 +10,7 @@
 	import Table from './Table.svelte';
 	import { classCounts, classOf, identityOf, vocabOf } from './instruments.js';
 	import { per, windowSub } from './period.js';
+	import { notesOf } from './notes.js';
 	import { money, cell, pct } from './fmt.js';
 	import { series, ownSeries, lit, num } from './series.js';
 
@@ -47,13 +48,11 @@
 		return p?.is_open || c?.is_open ? 'open' : 'closed';
 	};
 	const withStatus = (r) => ({ ...r, is_open: statusOf(r.symbol) });
-	// Notes print once per tab: pick the lines this card explains; a
-	// reworded upstream line (pick matches nothing) fails open and the
-	// target's full notes print here.
+	// Fail-open law: when pick matches nothing (a reworded upstream
+	// line), the target's full notes print here instead.
 	const notesFor = (name, pick) => {
-		const all = t(name).notes ?? [];
-		const got = all.filter((n) => pick.some((p) => n.startsWith(p)));
-		return got.length ? got : all;
+		const got = notesOf(frag, name, pick);
+		return got.length ? got : notesOf(frag, name);
 	};
 
 	// Per-symbol row lists, window-masked (undated lists survive any
