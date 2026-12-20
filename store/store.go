@@ -194,18 +194,27 @@ func findBounded(re *regexp.Regexp, s string, alnum bool) [][]string {
 	return out
 }
 
-// DetectAccountOne finds a single file's statement account id, file name
-// first, else the contents head (where Account Information lives).
-func DetectAccountOne(f File) string {
-	if m := findBounded(acctRe, f.Name, true); len(m) > 0 {
-		return m[0][0]
-	}
+// acctFromHead finds an account id in a file's first 8 KiB (where
+// Account Information lives). "" = none.
+func acctFromHead(f File) string {
 	head := f.Data
 	if len(head) > 8192 {
 		head = head[:8192]
 	}
 	if m := findBounded(acctRe, string(head), true); len(m) > 0 {
 		return m[0][0]
+	}
+	return ""
+}
+
+// DetectAccountOne finds a single file's statement account id, file name
+// first, else the contents head (where Account Information lives).
+func DetectAccountOne(f File) string {
+	if m := findBounded(acctRe, f.Name, true); len(m) > 0 {
+		return m[0][0]
+	}
+	if a := acctFromHead(f); a != "" {
+		return a
 	}
 	return "unknown"
 }
@@ -217,13 +226,9 @@ func detectAccount(files []File) string {
 			return m[0][0]
 		}
 	}
-	for _, f := range files {
-		head := f.Data
-		if len(head) > 8192 {
-			head = head[:8192]
-		}
-		if m := findBounded(acctRe, string(head), true); len(m) > 0 {
-			return m[0][0]
+	for _, f := range files { // names beat contents across the whole set
+		if a := acctFromHead(f); a != "" {
+			return a
 		}
 	}
 	return "unknown"
