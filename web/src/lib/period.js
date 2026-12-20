@@ -45,13 +45,16 @@ function span(r) {
 	return null;
 }
 
+// windowOf('day') is all-null: a day pick matches nothing monthly.
+export const dayOnly = (w) => !!w && w.from == null && w.to == null;
+
 // Rows overlapping the window. Rows carrying no date stay visible: they
 // are session-level facts (the mockup's static cards). A day pick (null
 // window) drops every row, dated or not — no daily files exist.
 export function per(arr, w) {
 	if (!Array.isArray(arr)) return [];
 	if (!w) return arr;
-	if (w.from == null && w.to == null) return [];
+	if (dayOnly(w)) return [];
 	return arr.filter((r) => {
 		const s = span(r ?? {});
 		if (!s) return true;

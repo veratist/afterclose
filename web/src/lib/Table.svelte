@@ -1,6 +1,7 @@
 <script>
 	import { getContext } from 'svelte';
 	import { cell, kind, label, isAlloc, isPnl, negable, prevOf, esc, signOf } from '$lib/fmt.js';
+	import { dayOnly } from '$lib/period.js';
 
 	// rows: array of plain objects (or scalars under `key`); cols:
 	// optional [{k, label, right?, bar?, sign?}] — default = keys of first row.
@@ -169,9 +170,8 @@
 
 	// --- server mode: fetchRows pages one heavy card from /api/…/rows ---
 	const isSrv = $derived(!!fetchRows);
-	// A day pick (windowOf → {from:null,to:null}) matches nothing
-	// server-side either: render empty, fetch nothing.
-	const dayEmpty = $derived(isSrv && !!win && win.from == null && win.to == null);
+	// A day pick matches nothing server-side either: render empty, fetch nothing.
+	const dayEmpty = $derived(isSrv && dayOnly(win));
 	const wFrom = $derived(win?.from ?? ''), wTo = $derived(win?.to ?? '');
 	const sig = $derived(`${sort.k}|${sort.dir}|${qApplied}|${wFrom}|${wTo}`);
 	let total = $state(0);
