@@ -70,54 +70,55 @@ func (s *Store) AddFlex(token, queryID string) (*FlexConfig, error) {
 	return s.flexConfig(id)
 }
 
-// ListFlex returns all report setups, tokens masked.
+// ListFlex returns all report setups, tokens masked, in one query.
 func (s *Store) ListFlex() ([]FlexConfig, error) {
-	rows, err := s.db.Query(`SELECT id FROM flex_configs ORDER BY id`)
+	rows, err := s.db.Query(`SELECT ` + flexCols + ` FROM flex_configs
+	  ORDER BY id`)
 	if err != nil {
 		return nil, err
 	}
-	var ids []int64
-	for rows.Next() {
-		var id int64
-		if err := rows.Scan(&id); err != nil {
-			rows.Close()
-			return nil, err
-		}
-		ids = append(ids, id)
-	}
-	rows.Close()
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
+	defer rows.Close()
 	var out []FlexConfig
-	for _, id := range ids {
-		c, err := s.flexConfig(id)
+	for rows.Next() {
+		c, err := scanFlex(rows)
 		if err != nil {
 			return nil, err
 		}
 		out = append(out, *c)
 	}
-	return out, nil
+	return out, rows.Err()
 }
 
-func (s *Store) flexConfig(id int64) (*FlexConfig, error) {
+const flexCols = `id, query_id, token, enabled, created_at,
+  COALESCE(last_attempt_at,''), COALESCE(last_ok_at,''), last_status,
+  last_error`
+
+// scannable covers both *sql.Row and *sql.Rows for scanFlex.
+type scannable interface{ Scan(dest ...any) error }
+
+func scanFlex(r scannable) (*FlexConfig, error) {
 	var c FlexConfig
 	var tok string
 	var enabled int
-	err := s.db.QueryRow(`SELECT id, query_id, token, enabled, created_at,
-	  COALESCE(last_attempt_at,''), COALESCE(last_ok_at,''), last_status,
-	  last_error FROM flex_configs WHERE id=?`, id).
-		Scan(&c.ID, &c.QueryID, &tok, &enabled, &c.CreatedAt,
-			&c.LastAttemptAt, &c.LastOKAt, &c.LastStatus, &c.LastError)
+	if err := r.Scan(&c.ID, &c.QueryID, &tok, &enabled, &c.CreatedAt,
+		&c.LastAttemptAt, &c.LastOKAt, &c.LastStatus, &c.LastError); err != nil {
+		return nil, err
+	}
+	c.TokenHint = tokenHint(tok)
+	c.Enabled = enabled == 1
+	return &c, nil
+}
+
+func (s *Store) flexConfig(id int64) (*FlexConfig, error) {
+	c, err := scanFlex(s.db.QueryRow(`SELECT `+flexCols+`
+	  FROM flex_configs WHERE id=?`, id))
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, ErrNoFlex
 		}
 		return nil, err
 	}
-	c.TokenHint = tokenHint(tok)
-	c.Enabled = enabled == 1
-	return &c, nil
+	return c, nil
 }
 
 // UpdateFlex patches present fields: empty token/query keep stored values,
