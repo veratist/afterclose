@@ -5,6 +5,7 @@
 	// tokens and re-applied live when html[data-theme]/[data-scale] flip.
 	// Tooltips print stored literals run through the fmt.js display rules.
 	import { lit, num } from '$lib/series.js';
+	import { chrono } from '$lib/period.js';
 	import { litFmt, money } from '$lib/fmt.js';
 
 	let { points = [], mode = 'bars', kind = 'line', label = '', unit = '', signed = false, height = 300, dollars = false } = $props();
@@ -27,7 +28,7 @@
 		let obs = null;
 		// Axis-reversal law: newest-job-wins rows arrive date-descending;
 		// the canvas needs them chronological.
-		const pts = chrono(points);
+		const pts = dedupeTime(points);
 		const generic = mode === 'value';
 		const spec = generic ? null : SPECS[mode];
 		const type = generic ? KINDS[kind] : spec.type;
@@ -226,11 +227,11 @@
 		if (/^\d{4}$/.test(t)) return t + '-01-01';
 		return t;
 	};
-	// Chronological, one row per time (later rows win) — the canvas rejects
-	// duplicate times and the snapshot store's own law is newest-job-wins.
-	const chrono = (arr) => {
+	// One row per time (later rows win) — the canvas rejects duplicate
+	// times and the snapshot store's own law is newest-job-wins.
+	const dedupeTime = (arr) => {
 		const m = new Map();
-		for (const p of [...arr].sort((a, b) => (T(a) < T(b) ? -1 : 1))) m.set(T(p), p);
+		for (const p of chrono(arr, T)) m.set(T(p), p);
 		return [...m.values()];
 	};
 	const pad = (n) => String(n).padStart(2, '0');

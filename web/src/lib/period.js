@@ -70,3 +70,13 @@ export function windowSub(sources, name, wide = false) {
 	if (!s || !(wide || s.whole)) return null;
 	return s.window?.[0] ? s.window[0] + ' → ' + s.window[1] : null;
 }
+
+// Chronological copy: key is a field name or a projection function.
+export const chrono = (rows, key = 'period_from') => {
+	const k = typeof key === 'function' ? key : (r) => r[key];
+	return rows.slice().sort((a, b) => (String(k(a)) < String(k(b)) ? -1 : 1));
+};
+
+// The span a dated row list covers, first period_from to last period_to.
+export const spanOf = (rows, fromKey = 'period_from', toKey = 'period_to') =>
+	rows?.length ? rows[0][fromKey] + ' → ' + rows[rows.length - 1][toKey] : '';

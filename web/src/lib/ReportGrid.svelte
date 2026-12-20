@@ -8,7 +8,7 @@
 	import Tiles from '$lib/Tiles.svelte';
 import Term from '$lib/Term.svelte';
 	import { money, cell, label, pct, pctVal, litFmt, openFlag, signOf } from '$lib/fmt.js';
-	import { monthsOf, windowOf, per, windowSub } from '$lib/period.js';
+	import { monthsOf, windowOf, per, windowSub, chrono, spanOf } from '$lib/period.js';
 	import { mask } from '$lib/privacy.svelte.js';
 	import { notesOf } from '$lib/notes.js';
 	import { tradeFlat } from '$lib/instruments.js';
@@ -218,7 +218,6 @@ import { packLeads } from '$lib/laws.js';
 	);
 	// PA series feed the LWC cards; chrono sorts so headlines are the newest
 	// month, and the pages fetch them via ownSeries so activity jobs stay clean.
-	const chrono = (arr) => arr.slice().sort((a, b) => (a.period_from < b.period_from ? -1 : 1));
 	const retPts = $derived(chrono(per(flat(ser['return-series'] ?? []), w)));
 	const retLast = $derived(retPts.at(-1));
 	const groPts = $derived(chrono(per(flat(ser['growth-series'] ?? []), w)));
@@ -496,7 +495,7 @@ import { packLeads } from '$lib/laws.js';
 		?? (nav?.opening_nav != null ? { open: nav.opening_nav, headFlow: 0 } : null)}
 	{@const open = lo?.open}
 	{@const close = nav?.closing_nav}
-	{@const leadSpan = rs.length > 1 ? rs[0].period_from + ' → ' + rs[rs.length - 1].period_to : null}
+	{@const leadSpan = rs.length > 1 ? spanOf(rs) : null}
 	<!-- deposits & withdrawals: net flows over the window's nav records -->
 	{@const flows = windowFlows(rs)}
 	<!-- Change = P&L identity: NAV change net of net flows. A close-based
@@ -512,7 +511,7 @@ import { packLeads } from '$lib/laws.js';
 		<Panel title="Net assets" lead notes={notes('nav-series')}>
 			<div class="big">{close != null ? '$' + money(close) : 'n/a'}</div>
 			<div class="sub">
-				{leadSpan ?? nav?.period ?? (nav ? nav.period_from + ' → ' + nav.period_to : 'no NAV record in this set')}
+				{leadSpan ?? nav?.period ?? (nav ? spanOf([nav]) : 'no NAV record in this set')}
 			</div>
 			{#if open || pnl != null}
 				<div class="grid" style="margin:30px 0 14px">
@@ -553,7 +552,7 @@ import { packLeads } from '$lib/laws.js';
 				<!-- attribution only exists where statementkit reported it;
 				     show the merged records' actual span, not the pick's -->
 				<div class="sub" style="margin:0 0 10px">
-					{attrs.length > 1 ? attrs[0].period_from + ' → ' + attrs[attrs.length - 1].period_to : (attrs[0].period ?? attrs[0].period_from)}
+					{attrs.length > 1 ? spanOf(attrs) : (attrs[0].period ?? attrs[0].period_from)}
 				</div>
 			{/if}
 			<Table
@@ -982,7 +981,7 @@ import { packLeads } from '$lib/laws.js';
 			{#if w}
 				{@const pms = per(dv.net_by_pay_month ?? [], w).slice().sort((a, b) => (String(a.month) < String(b.month) ? -1 : 1))}
 				<div class="big">{pms.some((r) => r.net != null) ? '$' + money(pms.reduce((s, r) => s + (r.net ?? 0), 0)) : 'n/a'}</div>
-				<div class="sub">{pms.length ? 'net in window · ' + pms[0].month + ' → ' + pms.at(-1).month : 'no pay-month rows in this window'}</div>
+				<div class="sub">{pms.length ? 'net in window · ' + spanOf(pms, 'month', 'month') : 'no pay-month rows in this window'}</div>
 			{:else}
 				<div class="big">{dv.trailing_12m?.net != null ? '$' + money(dv.trailing_12m.net) : 'n/a'}</div>
 				<div class="sub">trailing {dv.trailing_12m?.months ?? 0} months net</div>

@@ -9,7 +9,7 @@
 	import Panel from './Panel.svelte';
 	import Table from './Table.svelte';
 	import { classCounts, classOf, identityOf, tradeFlat, vocabOf } from './instruments.js';
-	import { per, windowSub } from './period.js';
+	import { per, windowSub, chrono } from './period.js';
 	import { notesOf } from './notes.js';
 	import Tiles from './Tiles.svelte';
 import { money, pct } from './fmt.js';
@@ -30,8 +30,6 @@ import { money, pct } from './fmt.js';
 	const isGroup = $derived(picked.length > 1);
 	const one = $derived(isGroup ? '' : picked[0] ?? '');
 
-	const chrono = (arr) =>
-		arr.slice().sort((a, b) => (String(a.period_from) < String(b.period_from) ? -1 : 1));
 	// Coverage sub, same helper as ReportGrid (wide for undated aggregates).
 	const wsub = (name, wide = false) => windowSub(sources, name, wide);
 	// One status law per symbol for the whole tab: the NEWEST holdings

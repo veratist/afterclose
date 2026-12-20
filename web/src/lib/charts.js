@@ -3,6 +3,8 @@
 // lib/AnalysisCharts.svelte. Geometry may be float; hover LABELS take the
 // page-formatted value per point.
 import { money, litFmt, esc } from '$lib/fmt.js';
+import { chrono } from './period.js';
+
 const n = (x) => Math.round(x * 100) / 100;
 const svg = (w, h, b) => `<svg viewBox="0 0 ${w} ${h}" role="img">${b}</svg>`;
 const ln = (x1, y1, x2, y2, c, dash = '') =>
@@ -14,9 +16,6 @@ const txt = (x, y, s, c = 'cx-tx', a = 'start') =>
 const hov = (body, tip) => `<g>${body}<title>${esc(tip)}</title></g>`;
 
 const H = 300, PL = 66, PR = 20, PT = 18, PB = 34;
-// A time-series chart must read left-to-right; the series API orders by
-// (frequency, period), not chronologically, so x-sort here.
-const chron = (pts) => pts.slice().sort((a, b) => (a.x < b.x ? -1 : 1));
 const lohi = (vs, pad = 0.12) => {
 	let lo = Math.min(...vs), hi = Math.max(...vs);
 	const p = (hi - lo || Math.abs(hi) || 1) * pad;
@@ -133,13 +132,13 @@ function slotsOf(names) {
 }
 export function stackLegend(points) {
 	if (!points || !points.length) return [];
-	const names = stackNames(chron(points));
+	const names = stackNames(chrono(points, 'x'));
 	const slots = slotsOf(names);
 	return names.map((name) => ({ name, slot: slots.get(name) }));
 }
 export function stackArea(points, W = 1000, h = 260, lab = (x) => x.slice(0, 7)) {
 	if (!points || !points.length) return '';
-	const pts = chron(points);
+	const pts = chrono(points, 'x');
 	const names = stackNames(pts);
 	const slots = slotsOf(names);
 	let lo = 0, hi = 100;
