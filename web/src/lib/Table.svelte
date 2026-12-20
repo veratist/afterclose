@@ -46,7 +46,7 @@
 		else sort.dir = 'desc';
 	}
 
-	// Comparator law: both-sides numeric on the raw value, else
+	// Comparator rule: both-sides numeric on the raw value, else
 	// case-folded string; missing values sit last in BOTH directions;
 	// ties keep fragment order (V8 sort is stable).
 	const missing = (v) => v === '' || v == null;
@@ -63,11 +63,11 @@
 
 	// Head search: the card head — Panel's 'panel-head' context —
 	// carries the single field and the count. One input for the whole
-	// table; setq paints at once and applies 200ms later. Predicate law:
-	// the needle (case-folded, comma-stripped) matches the cell() text OR
-	// the raw value text of ANY non-masked column; account/members never
-	// take part, so a needle cannot probe id existence (the server's
-	// rowMatches is the same law). search={false} opts a table out (a
+	// table; setq paints at once and applies 200ms later. Predicate:
+	// the query term (case-folded, comma-stripped) matches the cell() text
+	// OR the raw value text of ANY non-masked column; account/members
+	// never take part, so search cannot probe id existence (the server's
+	// rowMatches is the same rule). search={false} opts a table out (a
 	// card with two visible tables keeps one field, one driver).
 	const head = getContext('panel-head', null);
 	const wired = head && search;
@@ -183,7 +183,7 @@
 	};
 
 	// A server card without explicit cols takes its header from the first
-	// loaded row (document key order, same law as the local rows[0] fallback).
+	// loaded row (document key order, same rule as the local rows[0] fallback).
 	function srvKeys() {
 		ver;
 		if (!fetchRows) return [];

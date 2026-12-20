@@ -1,7 +1,7 @@
 <script>
 	// Instruments picker in the page tools: a checklist popover grouped by
 	// instrument type. Selection is lifted through
-	// onpick; the page owns the ?syms= / localStorage law.
+	// onpick; the page owns ?syms= and localStorage.
 	import Icon from './Icon.svelte';
 
 	let { items = [], picked = [], onpick = () => {} } = $props();

@@ -1,7 +1,6 @@
 <script>
-	// Browser-only lightweight-charts wrapper for time-axis series
-	// (ladder steps 10-12 engine; step-09 spike verdict; steps 15-16
-	// legacy mounts). Colors/fonts/sizes are read from the app's CSS
+	// Browser-only lightweight-charts wrapper for time-axis series.
+	// Colors/fonts/sizes are read from the app's CSS
 	// tokens and re-applied live when html[data-theme]/[data-scale] flip.
 	// Tooltips print stored literals run through the fmt.js display rules.
 	import { lit, num } from '$lib/series.js';
@@ -26,7 +25,7 @@
 		let dead = false;
 		let chart = null;
 		let obs = null;
-		// Axis-reversal law: newest-job-wins rows arrive date-descending;
+		// Axis reversal: newest-job-wins rows arrive date-descending;
 		// the canvas needs them chronological.
 		const pts = dedupeTime(points);
 		const generic = mode === 'value';
@@ -45,7 +44,7 @@
 				height
 			});
 			// Dollar charts print their price axis under the fmt.js dollar
-			// law (K/M/B numerals, dp by magnitude); v5 has no chart-level
+			// rules (K/M/B numerals, dp by magnitude); v5 has no chart-level
 			// series default, so the format rides every addSeries call.
 			const pfOpts = mode === 'navgrowth' || dollars ? { priceFormat: { type: 'custom', formatter: money, minMove: 1 } } : {};
 			// null pkey is absence, not zero: IB nulls the Growth-of-$100
@@ -93,7 +92,7 @@
 						return v == null ? null : { time: p.period_from, value: v, color: v >= 0 ? cc.ok : cc.bad };
 					})
 					.filter(Boolean);
-			// Comparison law (owner ruling): NAV plots raw dollars — the $1
+			// NAV plots raw dollars — the $1
 			// start and negative stretches show as they are. Index series are
 			// chained from the first positive NAV through their own
 			// day-to-day ratios, so every line starts at that NAV number and
@@ -158,7 +157,7 @@
 					return;
 				}
 				// Tooltips print the stored literal run through the same
-				// cell() rules (money dollar law, *_pct percent, ratio 3dp).
+				// cell() rules (money for dollars, *_pct percent, ratio 3dp).
 				const lf = (raw, key) => (raw == null ? '—' : litFmt(raw, key));
 				const raw = lit(p.rec, spec.pkey);
 				tip =
@@ -211,7 +210,7 @@
 				textColor: c.text,
 				fontFamily: getComputedStyle(document.body).fontFamily,
 				fontSize: parseFloat(getComputedStyle(document.body).fontSize),
-				attributionLogo: false // Q3: credit is the wrapper's footer line
+				attributionLogo: false // credit is the wrapper's footer line
 			},
 			grid: { vertLines: { color: c.edge }, horzLines: { color: c.edge } },
 			rightPriceScale: { borderColor: c.edge },
@@ -228,7 +227,7 @@
 		return t;
 	};
 	// One row per time (later rows win) — the canvas rejects duplicate
-	// times and the snapshot store's own law is newest-job-wins.
+	// times and the snapshot store's own rule is newest-job-wins.
 	const dedupeTime = (arr) => {
 		const m = new Map();
 		for (const p of chrono(arr, T)) m.set(T(p), p);

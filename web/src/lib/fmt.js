@@ -58,7 +58,7 @@ function ratio(v) {
 	return ghost(Number(v).toFixed(3));
 }
 
-// Sign display law, one helper. signOf(text): the ▲/▼ mark for a printed
+// Sign display, one helper. signOf(text): the ▲/▼ mark for a printed
 // cell. signOf(n, fmt): calendar/lead form — text = fmt(|n|), and a value
 // that ROUNDS to zero prints neutral (no ghost minus on −0.00).
 export const signOf = (v, fmt) => {
@@ -74,7 +74,7 @@ export const signOf = (v, fmt) => {
 // Field kind by statementkit key: *_pct keys carry PERCENT UNITS
 // (12.5 = 12.5%); FRAC keys carry fractions (0.0175 = 1.75%); RATIO keys
 // (and any *_over_nav*) print 3dp; COUNT keys print exact integers; MONEY
-// keys follow the dollar law (header). Unknown keys fall back to
+// keys follow the dollar rule (header). Unknown keys fall back to
 // integer-ness (count vs money).
 const PCTV = new Set(['tracking_error']);
 const FRAC = new Set([
@@ -119,7 +119,7 @@ export const isAlloc = (k) => ALLOC.test(k);
 export const negable = (k) => NEGA.has(k);
 
 // PNL keys carry a profit/loss direction: Table marks the displayed number
-// with a tinted ▲/▼, the same law as the sign:true column flag. Expense
+// with a tinted ▲/▼, the same rule as the sign:true column flag. Expense
 // and income components are not P&L deltas and stay unmarked.
 const PNL = /(^|_)(pnl|mtm|expectancy|loss|profit)$|^net$|(^|_)realized(_total|_pnl)?$|unrealized$|(^|_)(all_in|contribution_pct|difference_pct|effect_pct|fallback|twr_stated)$|return.*_pct$|(^|_)(next|prior)_drift$/;
 export const isPnl = (k) => PNL.test(k);

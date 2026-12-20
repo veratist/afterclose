@@ -20,7 +20,7 @@ import { packLeads } from '$lib/laws.js';
 	import { waterfall, hbars, hourHist, stackArea, stackLegend } from '$lib/charts.js';
 
 	// The seven report tabs' panel grid, shared by the account overlay
-	// (/view) and the job audit page (D8). frag is the fragment dict
+	// (/view) and the job audit page. frag is the fragment dict
 	// (identical shape in both: /api/accounts/{id}/report targets or
 	// /api/jobs/{id}/view); sources is the overlay's per-target
 	// provenance (null on a job's own report). strict keeps a job page
@@ -55,9 +55,9 @@ import { packLeads } from '$lib/laws.js';
 		}));
 	}
 
-	// A window aggregate (law wholeFragment) cannot be period-filtered, so
-	// its card prints the window it covers instead (Q1: on the card, no
-	// chips). wide=true also covers undated recordSet aggregates (D1).
+	// A window aggregate (wholeFragment) cannot be period-filtered, so
+	// its card prints the window it covers instead — on the card, no
+	// chips. wide=true also covers undated recordSet aggregates.
 	const wsub = (name, wide = false) => windowSub(sources, name, wide);
 
 	// Attribution buckets print in this order under plain-English names.
@@ -118,7 +118,7 @@ import { packLeads } from '$lib/laws.js';
 
 	// On nav-series/twr/attribution the dim column carries an account
 	// attribution (a spanning book's attributed copy in the consolidated
-	// read — P2 law); single-book readers drop those rows, the calendar
+	// read — attributed copies); single-book readers drop those rows, the calendar
 	// folds them per day.
 	const flat = (arr) => arr.filter((p) => !p.dim);
 
@@ -262,7 +262,7 @@ import { packLeads } from '$lib/laws.js';
 		return r == null ? 'n/a' : pctVal(parseFloat(r));
 	});
 	const groHead = $derived.by(() => (groLast ? litFmt(lit(groLast.rec, 'vami')) : 'n/a'));
-	// The band's grain law, NAV head pairing and fold levels live in alloc.js.
+	// The band's grain rule, NAV head pairing and fold levels live in alloc.js.
 	const allocBand = $derived.by(() =>
 		buildAllocBand({
 			pts: chrono(per(ser['allocation-series'] ?? [], w)),
@@ -916,7 +916,7 @@ import { packLeads } from '$lib/laws.js';
 	<div class="grid g2">
 		<Panel title="Wash sales" lead notes={notes('wash-sales', [], ['duplicate fills dropped'])} sub={wsub('wash-sales')}>
 			{#if svgWash}<div bind:clientWidth={cwWash}>{@html svgWash}</div>{/if}
-			<!-- card height rides the shared box cap; the ledger scrolls virtually (owner rule: no dead half-cards) -->
+			<!-- card height rides the shared box cap; the ledger scrolls virtually: no dead half-cards -->
 			<Table rows={per(t('wash-sales').symbols ?? [], w)} />
 		</Panel>
 		<Panel title="Basis reconciliation" notes={notes('basis-recon')} sub={wsub('basis-recon')}>

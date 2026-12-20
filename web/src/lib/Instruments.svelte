@@ -2,9 +2,9 @@
 	// The Instruments page: vocabulary when nothing is picked, one ledger
 	// for one pick, ONE aggregate group ledger for two or more (D10) —
 	// never stacked per-symbol blocks. Sums are additive rows only;
-	// non-additive values print nothing (D1). Every card is the existing
+	// non-additive values print nothing. Every card is the existing
 	// card's rows filtered to the pick; a pick absent from a family prints
-	// the honest empty line beside the book rows (the mockup's law).
+	// an empty-state line beside the book rows.
 	import AnalysisCharts from './AnalysisCharts.svelte';
 	import Panel from './Panel.svelte';
 	import Table from './Table.svelte';
@@ -24,7 +24,7 @@ import { money, pct } from './fmt.js';
 
 	const vocab = $derived(vocabOf(frag, w));
 	// Roster under All periods: when a window pick collapses the roster to
-	// zero while the book itself is not empty, explain the evidence law.
+	// zero while the book itself is not empty, state the evidence rule.
 	const vocabAll = $derived(vocabOf(frag, null));
 	const picked = $derived(syms.split(',').filter(Boolean));
 	const isGroup = $derived(picked.length > 1);
@@ -32,7 +32,7 @@ import { money, pct } from './fmt.js';
 
 	// Coverage sub, same helper as ReportGrid (wide for undated aggregates).
 	const wsub = (name, wide = false) => windowSub(sources, name, wide);
-	// One status law per symbol for the whole tab: the NEWEST holdings
+	// One status rule per symbol for the whole tab: the NEWEST holdings
 	// snapshot in the window IS the open book (per-symbol flex/PA rows);
 	// else is_open on the symbol-pnl or contribution row (the two books can
 	// disagree across a multi-file session; open in either is open); a
@@ -46,7 +46,7 @@ import { money, pct } from './fmt.js';
 		return p?.is_open || c?.is_open ? 'open' : 'closed';
 	};
 	const withStatus = (r) => ({ ...r, is_open: statusOf(r.symbol) });
-	// Fail-open law: when pick matches nothing (a reworded upstream
+	// Fail-open: when pick matches nothing (a reworded upstream
 	// line), the target's full notes print here instead.
 	const notesFor = (name, pick) => {
 		const got = notesOf(frag, name, pick);
@@ -140,7 +140,7 @@ import { money, pct } from './fmt.js';
 		return bySymbol(per(t(name).records ?? [], w));
 	}
 
-	// --- snapshot history (symbol-grained series, step-02 rows) -----------
+	// --- snapshot history (symbol-grained series rows) -------------------
 	let ser = $state({});
 	$effect(() => {
 		const acct = seriesAccount;
@@ -214,7 +214,7 @@ import { money, pct } from './fmt.js';
 		rollBook.filter((r) => pickedRoots.has(rootOf(r.closing_fill ?? '')))
 	);
 	const showRoll = $derived(has('roll-yield') && anyFutures && rollBook.length > 0);
-	// Q5 gate: the subset card rides only rows whose root equals a pick.
+	// The subset card rides only rows whose root equals a pick.
 	const subsetRoots = $derived(
 		per(t('subset-ledger').roots ?? [], w).filter((r) => pickedRoots.has(r.root))
 	);

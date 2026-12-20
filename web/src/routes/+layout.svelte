@@ -10,7 +10,7 @@
 	import { mask } from '$lib/privacy.svelte.js';
 	import { backfill, watchBackfill } from '$lib/backfill.svelte.js';
 
-	// Rail shell mirrors the mockup's rainbow rail: every destination owns a
+	// The rail's rainbow: every destination owns a
 	// hue via [data-v] (tables in app.css); links, not buttons.
 	let { children } = $props();
 
@@ -27,7 +27,7 @@
 		backfill.total ? Math.round((100 * backfill.done) / backfill.total) : 0
 	);
 
-	// Broadsheet laws (railed tagging, tile packing): run on mount, after
+	// The laws.js layout effects (railed tagging, tile packing): run on mount, after
 	// fonts settle, on resize, and once the DOM quiets after any Svelte update.
 	$effect(() => {
 		packLeads();

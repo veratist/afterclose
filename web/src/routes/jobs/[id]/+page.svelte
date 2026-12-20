@@ -15,8 +15,8 @@ import { notesOf } from '$lib/notes.js';
 	import { monthsOf, hasDaily } from '$lib/period.js';
 	import { backfill } from '$lib/backfill.svelte.js';
 
-	// The audit page: one import job's own report, for review (D8). The
-	// rail's report tabs (/view) render the per-account overlay instead.
+	// The audit page: one import job's own report; the rail's report tabs
+	// (/view) render the per-account overlay instead.
 	const id = page.params.id;
 	let job = $state(null);
 	let view = $state({});

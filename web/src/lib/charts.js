@@ -66,7 +66,7 @@ export function waterfall(rows, W = 1000, h = 250) {
 
 // rows: [{k, num, raw, lab?}] horizontal bars (weights %, wash loss,
 // currencies). lab (page-formatted per the fmt.js rules) labels the bar and
-// the hover; rows without one print short(|num|) under the money law.
+// the hover; rows without one print short(|num|) under money().
 export function hbars(rows, W = 460, h = 30 + 30 * (rows?.length ?? 0)) {
 	if (!rows || !rows.length) return '';
 	const hi = Math.max(...rows.map((r) => Math.abs(r.num))) * 1.1;

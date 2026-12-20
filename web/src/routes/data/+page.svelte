@@ -225,7 +225,7 @@ import { mask } from '$lib/privacy.svelte.js';
 		padding: 4px 0;
 	}
 	/* the Jobs card's account column lists every member id — wrap it rather
-	   than push the card into a sideways scroll (7px gutter per the span law) */
+	   than push the card into a sideways scroll (7px gutter, the span-column rule) */
 	.cols .tbody td, .cols .tbody th {
 		white-space: normal;
 		padding-right: 7px;

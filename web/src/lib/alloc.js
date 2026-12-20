@@ -2,7 +2,7 @@
 // Pure JS — the component passes windowed, chronological rows.
 import { lit, weightsPct } from './series.js';
 
-// Grain law: the FINEST frequency the book ships is the source (flex
+// Grain rule: the FINEST frequency the book ships is the source (flex
 // pulls stamp daily points beside the monthly ones), then fold it to
 // the finest level whose bars clear ALLOC_MIN_BAR px at the real plot
 // width — a narrow window (≤ YTD) reads weekly/daily, a 4-year window

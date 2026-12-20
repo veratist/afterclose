@@ -215,7 +215,7 @@ select:focus{ outline:none; }
          border:1px solid transparent; cursor:pointer; border-radius:8px;
          background-color:var(--raise); color:var(--text-1); box-shadow:var(--tile); }
 .icobtn .i{ width:1.2em; height:1.2em; }
-/* The hover dip / press law every raised tile obeys:
+/* The hover dip / press every raised tile obeys:
    written once for select, button and icon button. */
 select:hover, .ctl:hover, .icobtn:hover{ background-color:var(--hov); box-shadow:var(--tile-hi); }
 select:active, .ctl:active, .icobtn:active{ background-color:var(--cut); color:var(--text-1);
@@ -239,9 +239,9 @@ input[type='number'], input[type='text'], .well{
 .ctl.primary{ --c:var(--accent); }
 .ctl.danger{ --c:var(--bad); }
 .ctl.primary, .ctl.danger{ font-weight:650; }
-/* Intent is a tint, not a slab (the flag law, on controls). Hearth keeps
+/* Intent is a tint, not a slab (on controls). Hearth keeps
    the wash dark and lets the raw hue ink glow; Sand rides a pale wash
-   with a derived dark ink — the same law as the rail hues' --ink. */
+   with a derived dark ink — the same rule as the rail hues' --ink. */
 @media screen{
   html[data-theme="dark"] .ctl.primary, html[data-theme="dark"] .ctl.danger{
     background-color:color-mix(in srgb, var(--c) 16%, var(--panel)); color:var(--c); }
@@ -305,7 +305,7 @@ html[data-theme="light"] .panel{ --bleed:var(--cast); }
 .g2{ grid-template-columns:repeat(auto-fit,minmax(420px,1fr)); }
 .g4{ grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); }
 @media (max-width:560px){ .g2{ grid-template-columns:1fr; } }
-/* Figure motif (broadsheet law): a key figure rests on a hue underline whose
+/* Figure motif: a key figure rests on a hue underline whose
    weight scales with context — 6px headline, 4px card, 3px tile. Barlow is
    tabular by request; the shared trio below carries that, sizes stay local. */
 .big{ line-height:1.1; letter-spacing:-.02em; }
@@ -382,7 +382,7 @@ html[data-theme="light"] mark.hl{ background:color-mix(in srgb, var(--hue) 42%, 
    ink from the chart ramp (--cx-s*, the allocation-band inks) in the flag
    recipe. Bands run-class the vocabulary table while it is unsorted; the chip
    names the class wherever rows are flat (sorted tables, book tables). The
-   band td is full-width, so it drops the sticky-first-column law. */
+   band td is full-width, so it drops sticky-first-column. */
 .tbody tr.cband{ --cbg:color-mix(in srgb, var(--cls) 20%, var(--pane)); }
 html[data-theme="light"] .tbody tr.cband{ --cbg:color-mix(in srgb, var(--cls) 6%, var(--pane)); }
 .tbody .cband td{ position:static; background-color:var(--cbg);
@@ -547,7 +547,7 @@ h2 .i{ opacity:.5; margin-right:7px; }
 }
 
 
-/* Broadsheet law: the LEAD card steps out of
+/* The LEAD card steps out of
    its card — a hairline rule above, a condensed uppercase kicker with a hue
    dash, and its headline figure on a 6px hue underline. --hue/--ink come from
    the [data-v] table above: +layout sets data-v on <main>, so it cascades
@@ -627,7 +627,7 @@ h2 .i{ opacity:.5; margin-right:7px; }
 
 /* Skeleton: loading placeholders (Skel/Skeleton.svelte, rail coverage line).
    A neutral ink mix — no hue, it is absence of data, not a statement about
-   it. Same sweep law as .slab: transform-only, ~30fps, hidden under
+   it. Same sweep as .slab: transform-only, ~30fps, hidden under
    reduced motion. */
 @media screen{
   .skel{ position:relative; overflow:hidden; border-radius:5px;

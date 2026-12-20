@@ -47,7 +47,7 @@ export function areport(acct, opts = {}) {
 }
 
 // One page of a heavy table list: window/filter/sort server-side
-// (store/rows.go law); replies are fragment-shaped {list, total, matched}.
+// store/rows.go rule; replies are fragment-shaped {list, total, matched}.
 export function rows(acct, target, p = {}) {
 	const q = new URLSearchParams();
 	for (const k of ['q', 'sort', 'dir', 'from', 'to'])
