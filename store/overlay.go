@@ -110,13 +110,11 @@ var overlayLaw = map[string]law{
 	"concentration":      {recordSet, "records", "", "", "as_of", []string{"dimension", "name"}, ""},
 	"holdings":           {recordSet, "records", "", "", "as_of", []string{"symbol"}, ""},
 	"risk-measures":      {recordSet, "records", "", "", "", []string{"measure"}, ""},
-	"contribution":       {recordSet, "records", "", "", "", []string{"symbol"}, ""},
-	"trade-summary":      {recordSet, "records", "", "", "", []string{"symbol", "instrument", "currency"}, ""},
 	"window-performance": {recordSet, "records", "", "", "", []string{"dimension", "name", "window"}, ""},
-	// symbol-pnl rows carry no window column of their own: a newer
-	// session's table must REPLACE the older one (wholeFragment), or the
-	// card prints a table whose rows mix windows.
-	"symbol-pnl": {wholeFragment, "", "", "", "", nil, "symbols"},
+	// symbol-pnl v2: one dated row per symbol per unit per window. The
+	// in-record window makes row-merge honest — mkey = account +
+	// frequency + period_from + symbol + period_to, pdate = period_from.
+	"symbol-pnl": {recordSet, "records", "rec", "", "period_from", []string{"symbol", "period_to"}, ""},
 	// one leg per account, no date
 	"financing-legs": {recordSet, "legs", "", "", "", nil, ""},
 	// window aggregates: newest qualifying fragment replaces wholesale

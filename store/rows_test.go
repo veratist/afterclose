@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"strconv"
+	"sort"
 	"strings"
 	"testing"
 
@@ -70,7 +71,7 @@ func TestRowsMissingSpaceIsEmpty(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	rows, total, _ := rowsAll(t, body, "symbols")
+	rows, total, _ := rowsAll(t, body, "records")
 	if len(rows) != 0 || total != 0 {
 		t.Errorf("want empty window, got %d rows total %d", len(rows), total)
 	}
@@ -130,7 +131,7 @@ func TestRowsPagingAndRawBytes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	rows, total, matched := rowsAll(t, full, "symbols")
+	rows, total, matched := rowsAll(t, full, "records")
 	if total == 0 || matched != total || len(rows) != total {
 		t.Fatalf("total %d matched %d len %d", total, matched, len(rows))
 	}
@@ -151,8 +152,8 @@ func TestRowsPagingAndRawBytes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	a, _, _ := rowsAll(t, p1, "symbols")
-	b, t2, _ := rowsAll(t, p2, "symbols")
+	a, _, _ := rowsAll(t, p1, "records")
+	b, t2, _ := rowsAll(t, p2, "records")
 	if t2 != total || len(a)+len(b) != total {
 		t.Fatalf("pages %d+%d of %d", len(a), len(b), total)
 	}
@@ -166,7 +167,7 @@ func TestRowsPagingAndRawBytes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got, _, _ := rowsAll(t, clamped, "symbols"); len(got) != min(total, rowsLimitMax) {
+	if got, _, _ := rowsAll(t, clamped, "records"); len(got) != min(total, rowsLimitMax) {
 		t.Errorf("clamp len %d, want %d", len(got), min(total, rowsLimitMax))
 	}
 }
@@ -181,8 +182,26 @@ func TestRowsJobSurfaceEqualsOverlay(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if string(a) != string(b) {
-		t.Error("single-job overlay and job report disagree byte-for-byte")
+	// recordSet orders the overlay by (pdate, mkey) while the fragment
+	// keeps kit order: compare the multiset, every row byte-for-byte.
+	ra, ta, _ := rowsAll(t, a, "records")
+	rb, tb, _ := rowsAll(t, b, "records")
+	if ta != tb || len(ra) != len(rb) {
+		t.Fatalf("counts %d/%d vs %d/%d", len(ra), ta, len(rb), tb)
+	}
+	sa := make([]string, len(ra))
+	sb := make([]string, len(rb))
+	for i := range ra {
+		sa[i] = string(ra[i])
+		sb[i] = string(rb[i])
+	}
+	sort.Strings(sa)
+	sort.Strings(sb)
+	for i := range sa {
+		if sa[i] != sb[i] {
+			t.Errorf("row %d differs: %.60s vs %.60s", i, sa[i], sb[i])
+			break
+		}
 	}
 }
 
@@ -192,26 +211,33 @@ func TestRowsFilterSort(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	rows, total, _ := rowsAll(t, full, "symbols")
+	rows, total, _ := rowsAll(t, full, "records")
 	var first struct {
 		Symbol   string  `json:"symbol"`
 		Realized float64 `json:"realized"`
 	}
-	if err := json.Unmarshal(rows[0], &first); err != nil {
-		t.Fatal(err)
+	// the leading overlay row can be the unit's symbol-less borrow line;
+	// the filter needle needs a real symbol.
+	for _, r := range rows {
+		if json.Unmarshal(r, &first) == nil && first.Symbol != "" {
+			break
+		}
+	}
+	if first.Symbol == "" {
+		t.Fatal("no symbolled row in fixture")
 	}
 	// text filter, case-folded substring (cross-column, symbol hit)
 	body, err := s.Rows("U88611452", 0, "symbol-pnl",
-		RowsQuery{Q: strings.ToUpper(first.Symbol[:4]), Limit: 250})
+		RowsQuery{Q: strings.ToUpper(first.Symbol[:min(4, len(first.Symbol))]), Limit: 250})
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, _, matched := rowsAll(t, body, "symbols")
+	_, _, matched := rowsAll(t, body, "records")
 	var want int
 	for _, r := range rows {
 		var f struct{ Symbol string }
 		json.Unmarshal(r, &f)
-		if strings.Contains(strings.ToLower(f.Symbol), strings.ToLower(first.Symbol[:4])) {
+		if strings.Contains(strings.ToLower(f.Symbol), strings.ToLower(first.Symbol[:min(4, len(first.Symbol))])) {
 			want++
 		}
 	}
@@ -223,7 +249,7 @@ func TestRowsFilterSort(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	head, _, _ := rowsAll(t, desc, "symbols")
+	head, _, _ := rowsAll(t, desc, "records")
 	var maxV float64 = -1e18
 	var firstV float64
 	if err := json.Unmarshal(head[0], &struct {
@@ -250,10 +276,10 @@ func TestRowsFilterSort(t *testing.T) {
 // columns' stored home; a filter needle reaches into them too.
 func TestRowsNestedPaths(t *testing.T) {
 	s, _ := imported(t)
-	injectRows(t, s, "U88611452", "trade-summary", "n|AAA", "", `{"symbol":"AAA","bought":{"quantity":3,"proceeds_base":-1969755.49}}`)
-	injectRows(t, s, "U88611452", "trade-summary", "n|BBB", "", `{"symbol":"BBB","bought":{"quantity":12,"proceeds_base":-5.01}}`)
-	injectRows(t, s, "U88611452", "trade-summary", "n|CCC", "", `{"symbol":"CCC"}`)
-	body, err := s.Rows("U88611452", 0, "trade-summary", RowsQuery{Sort: "bought.quantity", Dir: "desc", Limit: 10})
+	injectRows(t, s, "U88611452", "symbol-pnl", "n|AAA", "", `{"symbol":"AAA","bought":{"quantity":3,"proceeds_base":-1969755.49}}`)
+	injectRows(t, s, "U88611452", "symbol-pnl", "n|BBB", "", `{"symbol":"BBB","bought":{"quantity":12,"proceeds_base":-5.01}}`)
+	injectRows(t, s, "U88611452", "symbol-pnl", "n|CCC", "", `{"symbol":"CCC"}`)
+	body, err := s.Rows("U88611452", 0, "symbol-pnl", RowsQuery{Sort: "bought.quantity", Dir: "desc", Limit: 10})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -263,10 +289,10 @@ func TestRowsNestedPaths(t *testing.T) {
 		t.Errorf("desc head %s, want BBB", rows[0])
 	}
 	var tail struct{ Symbol string }
-	if json.Unmarshal(rows[len(rows)-1], &tail) != nil || tail.Symbol != "CCC" {
-		t.Errorf("desc tail %s, want CCC (no bought field last)", rows[len(rows)-1])
+	if json.Unmarshal(rows[2], &tail) != nil || tail.Symbol != "CCC" {
+		t.Errorf("desc third %s, want CCC (rows without bought sink past it)", rows[2])
 	}
-	body, err = s.Rows("U88611452", 0, "trade-summary", RowsQuery{Q: "1969755", Limit: 10})
+	body, err = s.Rows("U88611452", 0, "symbol-pnl", RowsQuery{Q: "1969755", Limit: 10})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -332,13 +358,13 @@ func TestRowsRecordSetLaw(t *testing.T) {
 		}
 		return fmt.Sprintf(`{"symbol":%q,"as_of":%q,"px":%s}`, sym, asof, p)
 	}
-	injectRows(t, s, acct, "trade-summary", "r1", "2023-05-01", rec("AAA", "2023-05-01", 10))
-	injectRows(t, s, acct, "trade-summary", "r2", "2024-01-01", rec("BBB", "2024-01-01", 2.5))
-	injectRows(t, s, acct, "trade-summary", "s|CCC", "2024-07-01", rec("CCC", "2024-07-01", nil))
-	injectRows(t, s, acct, "trade-summary", "s|ccc2", "2024-07-01", rec("ccc2", "2024-07-01", 7))
+	injectRows(t, s, acct, "symbol-pnl", "r1", "2023-05-01", rec("AAA", "2023-05-01", 10))
+	injectRows(t, s, acct, "symbol-pnl", "r2", "2024-01-01", rec("BBB", "2024-01-01", 2.5))
+	injectRows(t, s, acct, "symbol-pnl", "s|CCC", "2024-07-01", rec("CCC", "2024-07-01", nil))
+	injectRows(t, s, acct, "symbol-pnl", "s|ccc2", "2024-07-01", rec("ccc2", "2024-07-01", 7))
 
 	// window: 2024 only (windowOf year bounds as the client sends them).
-	w, err := s.Rows(acct, 0, "trade-summary", RowsQuery{From: "2024-01", To: "2024-12", Limit: 250})
+	w, err := s.Rows(acct, 0, "symbol-pnl", RowsQuery{From: "2024-01", To: "2024-12", Limit: 250})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -347,7 +373,7 @@ func TestRowsRecordSetLaw(t *testing.T) {
 		t.Fatalf("window total %d matched %d len %d", total, matched, len(rows))
 	}
 	// single q spans columns: "bb" hits only symbol BBB (folded).
-	f, err := s.Rows(acct, 0, "trade-summary", RowsQuery{Q: "bb", Limit: 250})
+	f, err := s.Rows(acct, 0, "symbol-pnl", RowsQuery{Q: "bb", Limit: 250})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -355,7 +381,7 @@ func TestRowsRecordSetLaw(t *testing.T) {
 	if m != 1 {
 		t.Errorf("matched %d want 1", m)
 	}
-	f2, err := s.Rows(acct, 0, "trade-summary", RowsQuery{Q: "CC", Limit: 250})
+	f2, err := s.Rows(acct, 0, "symbol-pnl", RowsQuery{Q: "CC", Limit: 250})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -364,7 +390,7 @@ func TestRowsRecordSetLaw(t *testing.T) {
 	}
 	// sort asc with null px last in BOTH directions.
 	for _, dir := range []string{"asc", "desc"} {
-		b, err := s.Rows(acct, 0, "trade-summary", RowsQuery{Sort: "px", Dir: dir, Limit: 250})
+		b, err := s.Rows(acct, 0, "symbol-pnl", RowsQuery{Sort: "px", Dir: dir, Limit: 250})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -385,7 +411,7 @@ func TestRowsRecordSetLaw(t *testing.T) {
 		}
 	}
 	// ties keep pdate/mkey document order: sort by as_of.
-	b, err := s.Rows(acct, 0, "trade-summary", RowsQuery{Sort: "as_of", Dir: "asc", Limit: 250})
+	b, err := s.Rows(acct, 0, "symbol-pnl", RowsQuery{Sort: "as_of", Dir: "asc", Limit: 250})
 	if err != nil {
 		t.Fatal(err)
 	}

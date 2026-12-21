@@ -5,21 +5,9 @@
 import { rows } from '$lib/api.js';
 
 const ROWS_LAW = {
-	'trade-summary': {
-		list: 'records',
-		paths: {
-			bought_qty: 'bought.quantity',
-			bought_avg_price: 'bought.avg_price',
-			bought_proceeds: 'bought.proceeds_base',
-			sold_qty: 'sold.quantity',
-			sold_avg_price: 'sold.avg_price',
-			sold_proceeds: 'sold.proceeds_base'
-		}
-	},
-	contribution: { list: 'records' },
 	'window-performance': { list: 'records' },
 	holdings: { list: 'records' },
-	'symbol-pnl': { list: 'symbols' }
+	'symbol-pnl': { list: 'records' }
 };
 
 // fetchFor builds Table's fetchRows prop for one heavy target of one

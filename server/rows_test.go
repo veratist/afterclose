@@ -19,15 +19,15 @@ func TestRowsEndpoint(t *testing.T) {
 		t.Fatalf("code %d %.100s", code, body)
 	}
 	var v struct {
-		Symbols []json.RawMessage `json:"symbols"`
+		Records []json.RawMessage `json:"records"`
 		Total   int               `json:"total"`
 		Matched int               `json:"matched"`
 	}
 	if err := json.Unmarshal([]byte(body), &v); err != nil {
 		t.Fatal(err)
 	}
-	if v.Total == 0 || v.Matched != v.Total || len(v.Symbols) != v.Total {
-		t.Fatalf("total %d matched %d len %d", v.Total, v.Matched, len(v.Symbols))
+	if v.Total == 0 || v.Matched != v.Total || len(v.Records) != v.Total {
+		t.Fatalf("total %d matched %d len %d", v.Total, v.Matched, len(v.Records))
 	}
 
 	// raw wire bytes: a stored numeric literal survives verbatim.
@@ -37,7 +37,7 @@ func TestRowsEndpoint(t *testing.T) {
 
 	// paging composes to the same first row as the unpaginated read.
 	code2, body2 := getCode(t, base+"symbol-pnl?offset=1&limit=1")
-	if code2 != 200 || !strings.Contains(body2, string(v.Symbols[1][:min(40, len(v.Symbols[1]))])) {
+	if code2 != 200 || !strings.Contains(body2, string(v.Records[1][:min(40, len(v.Records[1]))])) {
 		t.Errorf("offset page %.120s", body2)
 	}
 
@@ -45,7 +45,7 @@ func TestRowsEndpoint(t *testing.T) {
 	sym := struct {
 		Symbol string `json:"symbol"`
 	}{}
-	json.Unmarshal(v.Symbols[0], &sym)
+	json.Unmarshal(v.Records[0], &sym)
 	code3, body3 := getCode(t, base+"symbol-pnl?q="+
 		strings.Split(sym.Symbol, " ")[0])
 	if code3 != 200 {

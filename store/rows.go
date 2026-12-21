@@ -31,11 +31,9 @@ type rowsSpec struct {
 // reaches thousands of rows on. Fixed-field tables filter in the
 // browser and are absent here by design.
 var rowsLaw = map[string]rowsSpec{
-	"trade-summary":      {list: "records"},
-	"contribution":       {list: "records"},
 	"window-performance": {list: "records"},
 	"holdings":           {list: "records"},
-	"symbol-pnl":         {list: "symbols", whole: true},
+	"symbol-pnl":         {list: "records"},
 }
 
 // RowsQuery is one page request. From/To are the month-prefix bounds

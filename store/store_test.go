@@ -227,8 +227,7 @@ func TestImportPortfolioCSV(t *testing.T) {
 	for _, tgt := range []string{"perf-summary", "account-rollup",
 		"return-series", "growth-series", "risk-measures",
 		"allocation-series", "holdings", "concentration",
-		"window-performance", "perf-attribution", "contribution",
-		"trade-summary"} {
+		"window-performance", "perf-attribution"} {
 		r, err := s.Report(job.ID, tgt)
 		if err != nil || len(r) == 0 {
 			t.Errorf("report %s: len %d err %v", tgt, len(r), err)

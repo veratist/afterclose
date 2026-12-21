@@ -24,8 +24,7 @@ var Targets = []string{
 	"perf-summary", "account-rollup", "return-series", "growth-series",
 	"benchmark-series",
 	"risk-measures", "allocation-series", "holdings", "concentration",
-	"window-performance", "perf-attribution", "contribution",
-	"trade-summary",
+	"window-performance", "perf-attribution",
 }
 
 // Version is the linked statementkit library version.
@@ -33,7 +32,12 @@ func Version() string { return sk.Version() }
 
 // Retired maps target names statementkit has dropped to their successors,
 // so jobs whose stored target list predates a retirement still reparse.
-var Retired = map[string]string{"cash-coverage": "cash-books"}
+// v0.7.8 removed the PA twins; their content rides symbol-pnl's PA rows.
+var Retired = map[string]string{
+	"cash-coverage": "cash-books",
+	"trade-summary": "symbol-pnl",
+	"contribution":  "symbol-pnl",
+}
 
 // resolve swaps retired names and de-dupes, preserving order.
 func resolve(targets []string) []string {
