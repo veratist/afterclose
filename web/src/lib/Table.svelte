@@ -32,18 +32,19 @@
 	let top = $state(0);
 	let all = $derived(Array.isArray(rows) ? rows : []);
 
-	// First click on a money column reads top-down (desc), anything else
-	// asc; same column toggles. A banded table gets one more state:
-	// the third click releases the sort and the class bands return.
+	// Three states per column: none -> ascending -> descending -> none.
+	// A fresh column enters on its default direction (money reads
+	// top-down: desc first); the second click flips, the third releases
+	// (source order returns; on a banded table, the class bands return).
 	let sort = $state({ k: '', dir: 'asc' });
 	function clickSort(c) {
+		const first = kind(c.k) === 'money' ? 'desc' : 'asc';
 		if (sort.k !== c.k) {
-			sort = { k: c.k, dir: kind(c.k) === 'money' ? 'desc' : 'asc' };
+			sort = { k: c.k, dir: first };
 			return;
 		}
-		if (sort.dir === 'desc') sort.dir = 'asc';
-		else if (banded) sort = { k: '', dir: 'asc' };
-		else sort.dir = 'desc';
+		if (sort.dir === first) sort.dir = first === 'asc' ? 'desc' : 'asc';
+		else sort = { k: '', dir: 'asc' };
 	}
 
 	// Comparator rule: both-sides numeric on the raw value, else
