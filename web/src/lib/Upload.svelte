@@ -32,8 +32,7 @@
 		'perf-summary', 'account-rollup', 'return-series', 'growth-series',
 		'benchmark-series',
 		'risk-measures', 'allocation-series', 'holdings', 'concentration',
-		'window-performance', 'perf-attribution', 'contribution',
-		'trade-summary'
+		'window-performance', 'perf-attribution'
 	];
 
 	async function go(list) {

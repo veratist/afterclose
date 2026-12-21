@@ -8,7 +8,7 @@
 	import AnalysisCharts from './AnalysisCharts.svelte';
 	import Panel from './Panel.svelte';
 	import Table from './Table.svelte';
-	import { classCounts, classOf, identityOf, tradeFlat, vocabOf } from './instruments.js';
+	import { classCounts, classOf, identityOf, openFlagIf, perfFlat, tradeFlat, vocabOf } from './instruments.js';
 	import { per, windowSub, chrono } from './period.js';
 	import { notesOf } from './notes.js';
 	import Tiles from './Tiles.svelte';
@@ -33,17 +33,14 @@ import { money, pct } from './fmt.js';
 	// Coverage sub, same helper as ReportGrid (wide for undated aggregates).
 	const wsub = (name, wide = false) => windowSub(sources, name, wide);
 	// One status rule per symbol for the whole tab: the NEWEST holdings
-	// snapshot in the window IS the open book (per-symbol flex/PA rows);
-	// else is_open on the symbol-pnl or contribution row (the two books can
-	// disagree across a multi-file session; open in either is open); a
-	// symbol in none of them has no status.
-	const openSp = $derived(bySymbol(bookRows('symbol-pnl')));
-	const openCo = $derived(rowsByName('contribution'));
+	// snapshot in the window IS the open book; else is_open on the
+	// symbol-pnl row (activity and PA rows share the one book); a symbol
+	// in neither has no status.
+	const openSp = $derived(bySymbol(bookRows('symbol-pnl', 'records')));
 	const statusOf = (sym) => {
 		if (holdBy.has(sym)) return 'open';
-		const p = openSp.get(sym), c = openCo.get(sym);
-		if (!p && !c) return null;
-		return p?.is_open || c?.is_open ? 'open' : 'closed';
+		const p = openSp.get(sym);
+		return p ? (p.is_open ? 'open' : 'closed') : null;
 	};
 	const withStatus = (r) => ({ ...r, is_open: statusOf(r.symbol) });
 	// Fail-open: when pick matches nothing (a reworded upstream
@@ -98,6 +95,13 @@ import { money, pct } from './fmt.js';
 		const vals = picked.map((s) => holdBy.get(s)?.weight ?? weightBy.get(s)?.weight ?? null);
 		return vals.some((v) => v != null) ? vals.reduce((a, v) => a + (v ?? 0), 0) : null;
 	};
+	// The one per-symbol P&L book; rows are dated by their own windows.
+	const spRows = $derived(per(t('symbol-pnl').records ?? [], w));
+	const spBy = $derived(bySymbol(spRows));
+	const perfSum = (k) => {
+		const vals = picked.map((s) => spBy.get(s)?.performance?.[k] ?? null);
+		return vals.some((v) => v != null) ? vals.reduce((a, v) => a + (v ?? 0), 0) : null;
+	};
 	const leadTitle = $derived(isGroup ? `Instrument group · ${picked.length} picked` : `Instrument · ${one}`);
 	const idLine = $derived.by(() => {
 		if (isGroup)
@@ -119,8 +123,8 @@ import { money, pct } from './fmt.js';
 					['Cost basis', 'cost_basis', sumOf(holdBy, 'cost_basis')],
 					['Unrealized', 'unrealized_pnl', sumOf(holdBy, 'unrealized_pnl')],
 					['Combined weight', 'weight', sumWeight()],
-					['Contribution', 'contribution_pct', sumOf(rowsByName('contribution'), 'contribution_pct')],
-					['All-in (book)', 'all_in', sumOf(bySymbol(bookRows('symbol-pnl')), 'all_in')]
+					['Contribution', 'contribution', perfSum('contribution')],
+					['All-in (book)', 'all_in', sumOf(spBy, 'all_in')]
 				]
 			: [
 					['Quantity', 'quantity', single.quantity],
@@ -135,9 +139,6 @@ import { money, pct } from './fmt.js';
 		const m = new Map();
 		for (const r of rows ?? []) if (r?.symbol) m.set(r.symbol, r);
 		return m;
-	}
-	function rowsByName(name) {
-		return bySymbol(per(t(name).records ?? [], w));
 	}
 
 	// --- snapshot history (symbol-grained series rows) -------------------
@@ -180,10 +181,10 @@ import { money, pct } from './fmt.js';
 		pts.length ? `${pts[0].x} → ${pts[pts.length - 1].x}` : '';
 
 	// --- category card families ---------------------------------------------
-	const pnlOwn = $derived(rowsFor('symbol-pnl').map(withStatus));
-	const pnlBook = $derived(bookRows('symbol-pnl').map(withStatus));
-	const contribOwn = $derived(rowsByName('contribution').get(one));
-	const contribRows = $derived(picked.map((s) => rowsByName('contribution').get(s)).filter(Boolean).map(withStatus));
+	const pnlOwn = $derived(rowsFor('symbol-pnl', 'records').map(withStatus));
+	const pnlBook = $derived(bookRows('symbol-pnl', 'records').map(withStatus));
+	const contribOwn = $derived(spBy.get(one)?.performance ? openFlagIf(perfFlat(spBy.get(one))) : null);
+	const contribRows = $derived(picked.map((s) => spBy.get(s)).filter((r) => r?.performance).map((r) => openFlagIf(perfFlat(r))));
 	const divOwn = $derived(rowsFor('dividends'));
 	const divBook = $derived(bookRows('dividends'));
 	const d12 = t('dividends').trailing_12m ?? {};
@@ -198,7 +199,7 @@ import { money, pct } from './fmt.js';
 	const washBook = $derived(bookRows('wash-sales'));
 	const basisOwn = $derived(rowsFor('basis-recon'));
 	const basisBook = $derived(bookRows('basis-recon'));
-	const tradesAll = $derived(per(t('trade-summary').records ?? [], w).map(tradeFlat));
+	const tradesAll = $derived(spRows.filter((r) => r.trading).map(tradeFlat));
 	const tradesOwn = $derived(tradesAll.filter((r) => picked.includes(r.symbol)));
 	// Roll rows belong to a contract root (CLU6 → CL); picked futures roots
 	// select them, and the card self-hides when no pick is a future.
@@ -221,7 +222,7 @@ import { money, pct } from './fmt.js';
 
 	const rightMoney = (keys) => keys.map((k) => ({ k, right: true }));
 	const pnlCols = [{ k: 'symbol' }, ...rightMoney(['realized', 'delta_unrealized', 'dividends', 'borrow_fee', 'all_in']), { k: 'is_open', label: 'Status', right: false }];
-	const contribCols = [{ k: 'symbol' }, ...rightMoney(['avg_weight_pct', 'return_pct', 'contribution_pct']), { k: 'is_open', label: 'Status', right: false }];
+	const contribCols = [{ k: 'symbol' }, { k: 'period_from' }, { k: 'period_to' }, ...rightMoney(['avg_weight', 'return', 'contribution']), { k: 'is_open', label: 'Status', right: false }];
 	const divCols = [{ k: 'symbol' }, ...rightMoney(['net', 'quoted_gross_rates'])];
 	const borrowCols = [{ k: 'symbol' }, ...rightMoney(['days', 'peak_shares', 'fee', 'fee_per_share_day', 'fee_pct_of_value_day'])];
 	const windowCols = [{ k: 'symbol' }, { k: 'start' }, { k: 'value_date' }, ...rightMoney(['collateral', 'fee_rate_pct', 'interest', 'fee'])];
@@ -305,7 +306,7 @@ import { money, pct } from './fmt.js';
 			{/snippet}
 			{#if w && !rows.length && vocabAll.length}
 				<div class="sub">no dated per-symbol rows in this window — this book’s {vocabAll.length}
-					instruments sit in undated session aggregates, visible under ‘All periods’</div>
+					instruments show under a wider window or ‘All periods’</div>
 			{:else if w && !rows.length}
 				<div class="sub">no position snapshot in this window</div>
 			{:else}
@@ -365,16 +366,17 @@ import { money, pct } from './fmt.js';
 	{/if}
 
 	<div class="grid g2">
-		{#if has('contribution')}
+		{#if spRows.some((r) => r.performance)}
 			<Panel title={isGroup ? 'Contribution · picked symbols' : 'Contribution'}
-				notes={notesFor('contribution', ['Total subtotal rows excluded'])} sub={wsub('contribution', true)}>
+				notes={notesFor('symbol-pnl', ['Total subtotal rows excluded'])} sub={wsub('symbol-pnl')}>
 				{#if isGroup}
-					<Tiles pairs={[['Combined avg weight', 'avg_weight_pct', sumOf(rowsByName('contribution'), 'avg_weight_pct')], ['Contribution', 'contribution_pct', sumOf(rowsByName('contribution'), 'contribution_pct')]]}/>
+					<Tiles pairs={[['Combined avg weight', 'avg_weight', perfSum('avg_weight')], ['Contribution', 'contribution', perfSum('contribution')]]}/>
 					{#if contribRows.length}<div style="margin-top:10px"><Table rows={contribRows} cols={contribCols} classOf={symClass}/></div>{/if}
 				{:else if contribOwn}
-					<Tiles pairs={[['Avg weight', 'avg_weight_pct', contribOwn.avg_weight_pct], ['Return', 'return_pct', contribOwn.return_pct], ['Contribution', 'contribution_pct', contribOwn.contribution_pct]]}/>
-					<div class="sub">status: {statusOf(one)}
-						· realized {money(contribOwn.realized_pnl)} · unrealized {money(contribOwn.unrealized_pnl)}</div>
+					<Tiles pairs={[['Avg weight', 'avg_weight', contribOwn.avg_weight], ['Return', 'return', contribOwn.return], ['Contribution', 'contribution', contribOwn.contribtribution]]}/>
+					<div class="sub">window {contribOwn.period_from} → {contribOwn.period_to}
+						· status: {statusOf(one)}
+						· realized {money(contribOwn.realized)} · unrealized {money(contribOwn.unrealized_pnl)}</div>
 				{:else}
 					<div class="sub">no contribution row for {one} in this book</div>
 				{/if}
@@ -454,7 +456,7 @@ import { money, pct } from './fmt.js';
 
 	<div class="grid g2">
 		{#if showRoll}
-			<Panel title={isGroup ? 'Futures roll · book' : 'Futures roll'} klass={has('trade-summary') ? '' : 'span'}
+			<Panel title={isGroup ? 'Futures roll · book' : 'Futures roll'} klass={tradesAll.length ? '' : 'span'}
 				notes={notesFor('roll-yield', ['rolls are inferred'])} sub={wsub('roll-yield')}>
 				<Table rows={isGroup || !rollOwn.length ? rollBook : rollOwn} cols={rollCols}/>
 				{#if t('roll-yield').total_roll_cost != null}
@@ -462,14 +464,14 @@ import { money, pct } from './fmt.js';
 				{/if}
 			</Panel>
 		{/if}
-		{#if has('trade-summary')}
-			<Panel title={isGroup ? 'Trades in window · book' : 'Trades in window'} klass={showRoll ? '' : 'span'} sub={wsub('trade-summary', true)}>
+		{#if tradesAll.length}
+			<Panel title={isGroup ? 'Trades in window · book' : 'Trades in window'} klass={showRoll ? '' : 'span'} sub={wsub('symbol-pnl')}>
 				{#if isGroup}
 					<Table cap rows={tradesAll} cols={tradeCols} classOf={symClass}/>
 				{:else if tradesOwn.length}
 					<Table rows={tradesOwn} cols={tradeCols} classOf={symClass}/>
 				{:else}
-					<div class="sub">no trade-summary row for {one} in this book</div>
+					<div class="sub">no trades for {one} in this book</div>
 				{/if}
 			</Panel>
 		{/if}

@@ -11,7 +11,7 @@ import Term from '$lib/Term.svelte';
 	import { monthsOf, windowOf, per, windowSub, chrono, spanOf } from '$lib/period.js';
 	import { mask } from '$lib/privacy.svelte.js';
 	import { notesOf } from '$lib/notes.js';
-	import { tradeFlat } from '$lib/instruments.js';
+	import { openFlagIf, perfFlat, spRow, tradeFlat } from '$lib/instruments.js';
 	import { buildAllocBand } from '$lib/alloc.js';
 	import { windowLead } from '$lib/summary.js';
 	import { fetchFor } from '$lib/rows.js';
@@ -255,8 +255,9 @@ import { packLeads } from '$lib/laws.js';
 	});
 	const windowsRecs = $derived(per(t('window-performance').records ?? [], w));
 	const attrib = $derived(t('perf-attribution'));
-	const contribRecs = $derived(per(t('contribution').records ?? [], w).map(openFlag));
-	const tradeRows = $derived(per(t('trade-summary').records ?? [], w).map(tradeFlat));
+	const spRecs = $derived(per(t('symbol-pnl').records ?? [], w));
+	const contribRecs = $derived(spRecs.filter((r) => r.performance).map((r) => openFlagIf(perfFlat(r))));
+	const tradeRows = $derived(spRecs.filter((r) => r.trading).map(tradeFlat));
 	const retHead = $derived.by(() => {
 		const r = retLast && lit(retLast.rec, 'return_pct');
 		return r == null ? 'n/a' : pctVal(parseFloat(r));
@@ -570,8 +571,8 @@ import { packLeads } from '$lib/laws.js';
 			<Table
 				cap
 				count={t('symbol-pnl').rows_count}
-				rows={per(t('symbol-pnl').symbols ?? [], w).map(openFlag)}
-				fetchRows={srv ? fetchFor('symbol-pnl', seriesAccount, openFlag) : null}
+				rows={per(t('symbol-pnl').records ?? [], w).map((r) => openFlag(spRow(r)))}
+				fetchRows={srv ? fetchFor('symbol-pnl', seriesAccount, (r) => openFlag(spRow(r))) : null}
 				win={w}
 			/>
 		</Panel>
@@ -710,30 +711,32 @@ import { packLeads } from '$lib/laws.js';
 					]}
 				/>
 			</Panel>
-			<Panel title="Contribution by symbol" klass="span" notes={notes('contribution')} sub={wsub('contribution', true)}>
+			<Panel title="Contribution by symbol" klass="span" notes={notes('symbol-pnl')} sub={wsub('symbol-pnl')}>
 				<Table
 					rows={contribRecs}
-					count={t('contribution').rows_count}
-					fetchRows={srv ? fetchFor('contribution', seriesAccount, openFlag) : null}
+					count={t('symbol-pnl').rows_count}
+					fetchRows={srv ? fetchFor('symbol-pnl', seriesAccount, (r) => (r.performance ? openFlagIf(perfFlat(r)) : r)) : null}
 					win={w}
 					cols={[
 						{ k: 'symbol', label: 'Symbol', right: false },
 						{ k: 'description', label: 'Description', right: false },
 						{ k: 'sector', label: 'Sector', right: false },
-						{ k: 'avg_weight_pct', label: 'Avg weight %' },
-						{ k: 'return_pct', label: 'Return %' },
-						{ k: 'contribution_pct', label: 'Contribution %' },
-						{ k: 'realized_pnl', label: 'Realized' },
-						{ k: 'unrealized_pnl', label: 'Unrealized' },
+						{ k: 'period_from' },
+						{ k: 'period_to' },
+						{ k: 'avg_weight' },
+						{ k: 'return' },
+						{ k: 'contribution' },
+						{ k: 'realized' },
+						{ k: 'unrealized_pnl' },
 						{ k: 'is_open', label: 'Status', right: false }
 					]}
 				/>
 			</Panel>
-			<Panel title="Trade summary" klass="span" notes={notes('trade-summary')} sub={wsub('trade-summary', true)}>
+			<Panel title="Trade summary" klass="span" notes={notes('symbol-pnl')} sub={wsub('symbol-pnl')}>
 				<Table
 					rows={tradeRows}
-					count={t('trade-summary').rows_count}
-					fetchRows={srv ? fetchFor('trade-summary', seriesAccount, tradeFlat) : null}
+					count={t('symbol-pnl').rows_count}
+					fetchRows={srv ? fetchFor('symbol-pnl', seriesAccount, tradeFlat) : null}
 					win={w}
 					cols={[
 						{ k: 'symbol', label: 'Symbol', right: false },

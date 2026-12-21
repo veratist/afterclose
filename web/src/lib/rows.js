@@ -7,7 +7,14 @@ import { rows } from '$lib/api.js';
 const ROWS_LAW = {
 	'window-performance': { list: 'records' },
 	holdings: { list: 'records' },
-	'symbol-pnl': { list: 'records' }
+	'symbol-pnl': {
+		list: 'records',
+		paths: {
+			avg_weight: 'performance.avg_weight',
+			return: 'performance.return',
+			contribution: 'performance.contribution'
+		}
+	}
 };
 
 // fetchFor builds Table's fetchRows prop for one heavy target of one

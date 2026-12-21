@@ -62,6 +62,16 @@ export function per(arr, w) {
 	});
 }
 
+// True when a dated row's own window lies INSIDE the pick (month
+// granularity): a ten-month statement row contains the month inside it,
+// never the other way. A day pick contains no monthly row.
+export function contained(r, w) {
+	const s = span(r ?? {});
+	if (!s || !w || dayOnly(w)) return false;
+	return s[0] >= String(w.from ?? '0000-01').slice(0, 7)
+		&& s[1] <= String(w.to ?? '9999-12').slice(0, 7);
+}
+
 // windowSub reads sources[name].window: the span the overlay's rows for
 // that target cover. wide=true skips the whole gate so undated aggregate
 // cards state their coverage too.

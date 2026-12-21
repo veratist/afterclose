@@ -76,7 +76,7 @@ export const signOf = (v, fmt) => {
 // (and any *_over_nav*) print 3dp; COUNT keys print exact integers; MONEY
 // keys follow the dollar rule (header). Unknown keys fall back to
 // integer-ness (count vs money).
-const PCTV = new Set(['tracking_error']);
+const PCTV = new Set(['avg_weight', 'contribution', 'return', 'tracking_error']);
 const FRAC = new Set([
 	'annualized_yield', 'annualized_yield_on_collateral', 'behavior_gap_annualized',
 	'cost_ratio', 'coverage', 'cum_ratio', 'cumulative_return',
@@ -121,7 +121,7 @@ export const negable = (k) => NEGA.has(k);
 // PNL keys carry a profit/loss direction: Table marks the displayed number
 // with a tinted ▲/▼, the same rule as the sign:true column flag. Expense
 // and income components are not P&L deltas and stay unmarked.
-const PNL = /(^|_)(pnl|mtm|expectancy|loss|profit)$|^net$|(^|_)realized(_total|_pnl)?$|unrealized$|(^|_)(all_in|contribution_pct|difference_pct|effect_pct|fallback|twr_stated)$|return.*_pct$|(^|_)(next|prior)_drift$/;
+const PNL = /(^|_)(pnl|mtm|expectancy|loss|profit)$|^net$|(^|_)realized(_total|_pnl)?$|unrealized$|(^|_)(all_in|contribution|contribution_pct|difference_pct|effect_pct|fallback|twr_stated)$|return.*_pct$|(^|_)return$|(^|_)(next|prior)_drift$/;
 export const isPnl = (k) => PNL.test(k);
 
 // Previous-vs-current figure pairs: when a table shows both keys of a pair
@@ -193,6 +193,7 @@ const NAMES = {
 	amount_usd: 'USD',
 	as_of: 'As of',
 	avg_nav: 'Avg NAV',
+	avg_weight: 'Avg weight',
 	avg_weight_pct: 'Avg weight',
 	base_currency: 'Base ccy',
 	benchmark: 'Benchmark',
@@ -219,6 +220,7 @@ const NAMES = {
 	collateral: 'Collateral',
 	combined_nav_files: 'Combined-NAV files',
 	commissions: 'Commissions',
+	contribution: 'Contribution',
 	contribution_pct: 'Contribution',
 	coverage: 'Coverage',
 	credit_interest: 'Credit interest',
@@ -316,6 +318,7 @@ const NAMES = {
 	return_3m_period: '3m period',
 	return_annualized: 'Return (ann.)',
 	return_cumulative_pct: 'Cumulative return',
+	return: 'Return',
 	return_pct: 'Return',
 	roll_cost: 'Roll cost',
 	rows: 'Rows',
