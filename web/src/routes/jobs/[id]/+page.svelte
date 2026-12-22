@@ -87,18 +87,21 @@ import { notesOf } from '$lib/notes.js';
 				/>
 			</Panel>
 		</div>
-		<Panel title="Family stated" klass="span" notes={notes('family-stated')}>
+		<Panel title="Family" klass="span" notes={notes('family')}>
 			<Table
-				rows={(t('family-stated').families ?? []).map((f) => ({ ...f, members: (f.members ?? []).join(' ') }))}
+				rows={(t('family').families ?? []).map((f) => ({ ...f, members: (f.members ?? []).join(' ') }))}
 				cols={[
 					{ k: 'account', right: false },
 					{ k: 'marker', right: false },
 					{ k: 'account_type', right: false },
 					{ k: 'capabilities', right: false },
+					{ k: 'master_name', right: false },
 					{ k: 'members', right: false },
+					{ k: 'legs' },
 					{ k: 'files' },
 					{ k: 'nav_files' },
-					{ k: 'combined_nav_files' }
+					{ k: 'combined_nav_files' },
+					{ k: 'combine_reason', right: false }
 				]}
 			/>
 		</Panel>

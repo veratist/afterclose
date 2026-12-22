@@ -1,7 +1,7 @@
 <script>
 	// P&L calendar: trading days as heat cells. Teal gains, coral losses.
 	// The figure is the printed dollar where statements carry daily files,
-	// else the upstream-derived NAV delta (implied_pnl), else the analysis
+	// else the upstream-derived NAV delta (period_pnl), else the analysis
 	// return; heat reads the return when it exists (flow-safe), else the
 	// dollar. Nothing computed in the view is called P&L — a derived dollar
 	// comes from the report, carries a † mark, and the footer note explains
@@ -41,6 +41,15 @@
 	};
 	const dim = (m) => new Date(Date.UTC(+m.slice(0, 4), +m.slice(5, 7), 0)).getUTCDate();
 	const pad = (n) => String(n).padStart(2, '0');
+
+	// v0.7.9 unified nav-series P&L under period_pnl: statement blocks always
+	// carry opening_nav, PA point records never do — only a point's
+	// period_pnl is the derived ΔNAV figure the † mark labels.
+	const periodPnl = (rec) => {
+		const raw = lit(rec, 'period_pnl');
+		if (raw == null) return null;
+		return { raw, d: !/"opening_nav"\s*:/.test(String(rec)) };
+	};
 
 	// Robust heat scale: p75 of magnitudes; outliers clamp at 1.4x.
 	const scale = (arr) => {
@@ -86,19 +95,17 @@
 		const books = new Map(); // date -> attributed member rows (dim = account)
 		for (const p of nav) {
 			if (p.frequency !== 'daily') continue;
-			const raw = lit(p.rec, 'period_pnl');
-			const imp = raw == null ? lit(p.rec, 'implied_pnl') : null; // upstream ΔNAV derivation
-			const pn = raw ?? imp;
+			const pn = periodPnl(p.rec);
 			const fr = flowLit(p.rec);
 			if (p.dim) {
 				const l = books.get(p.period_to) ?? [];
-				l.push({ acct: p.dim, pnl: pn, flow: fr });
+				l.push({ acct: p.dim, pnl: pn?.raw ?? null, flow: fr });
 				books.set(p.period_to, l);
 				continue;
 			}
 			map.set(p.period_to, {
 				d: p.period_to,
-				pnl: pn == null ? null : { raw: pn, n: parseFloat(pn), d: imp != null },
+				pnl: pn && { raw: pn.raw, n: parseFloat(pn.raw), d: pn.d },
 				flow: fr == null || parseFloat(fr) === 0 ? null : { raw: fr, n: parseFloat(fr) },
 				nav: lit(p.rec, 'closing_nav'),
 				ret: null
@@ -175,15 +182,17 @@
 			if (p.frequency === 'daily' || !p.period_from) continue;
 			const v = slot(p.period_from.slice(0, 7));
 			if (p.dim) {
-				const r = num(p.rec, 'period_pnl') ?? num(p.rec, 'implied_pnl');
-				if (r != null) v.sumPnl = (v.sumPnl ?? 0) + r;
+				const pn = periodPnl(p.rec);
+				if (pn) {
+					v.sumPnl = (v.sumPnl ?? 0) + parseFloat(pn.raw);
+					if (pn.d) v.sumPnlDerived = true;
+				}
 				const f = flowNum(p.rec);
 				if (f != null && f !== 0) v.sumFlows = (v.sumFlows ?? 0) + f;
 				continue;
 			}
-			const r = lit(p.rec, 'period_pnl');
-			const imp = r == null ? lit(p.rec, 'implied_pnl') : null;
-			if (r != null || imp != null) v.pnl = { raw: r ?? imp, n: parseFloat(r ?? imp), d: imp != null };
+			const pn = periodPnl(p.rec);
+			if (pn) v.pnl = { raw: pn.raw, n: parseFloat(pn.raw), d: pn.d };
 			const f = flowLit(p.rec);
 			if (f != null && parseFloat(f) !== 0) v.flows = parseFloat(f);
 		}
@@ -280,7 +289,9 @@
 	const dlrOf = (v) => (v?.pnl ? v.pnl.n : v?.sumPnl ?? v?.attr ?? v?.sumAttr ?? null);
 	// A month value whose $ is a REPORTED figure (printed P&L, Σ of
 	// members' printed P&L, or attribution dollars).
-	const repDlr = (v) => !!((v?.pnl && !v.pnl.d) || v?.attr != null || v?.sumAttr != null || v?.sumPnl != null);
+	const repDlr = (v) =>
+		!!((v?.pnl && !v.pnl.d) || v?.attr != null || v?.sumAttr != null ||
+			(v?.sumPnl != null && !v.sumPnlDerived));
 	// Months containing at least one ΔNAV-derived day cell.
 	const derM = $derived(new Set([...days.values()].filter((d) => d.pnl?.d).map((d) => d.d.slice(0, 7))));
 	// Last resort when no monthly record covers the month: Σ of the
@@ -389,8 +400,8 @@
 		});
 	});
 
-	// † marks exist iff a $ in view is not a reported figure: an
-	// implied_pnl print, a NAV-change fallback dollar, or a Σ covering
+	// † marks exist iff a $ in view is not a reported figure: a ΔNAV
+	// period_pnl point, a NAV-change fallback dollar, or a Σ covering
 	// derived days. The footer explains the marks and hides with them.
 	const impliedNote = $derived(
 		mode === 'm' ? !!mrows && (mrows.implied || (mrows.sum == null && mrows.chg != null))

@@ -266,6 +266,7 @@ func seriesLawHash() string {
 	fmt.Fprint(h, "route:account-space+attributed-dim-v1\n")
 	fmt.Fprint(h, "implied-pnl-v1\n")
 	fmt.Fprint(h, "flex-dw-title-v1\n")
+	fmt.Fprint(h, "unified-period-pnl-v1\n")
 	return hex.EncodeToString(h.Sum(nil))
 }
 

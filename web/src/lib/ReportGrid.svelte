@@ -267,6 +267,7 @@ import { packLeads } from '$lib/laws.js';
 	const allocBand = $derived.by(() =>
 		buildAllocBand({
 			pts: chrono(per(ser['allocation-series'] ?? [], w)),
+			stacks: per(t('weights').snapshots ?? [], w),
 			navs: per(flat(ser['nav-series'] ?? []), w),
 			width: cwAlloc || 1000
 		})
@@ -537,8 +538,7 @@ import { packLeads } from '$lib/laws.js';
 					{ k: 'class', label: 'Asset class', right: false },
 					{ k: 'long', label: 'Long', bar: true },
 					{ k: 'short', label: 'Short', bar: true },
-					{ k: 'total', label: 'Total', bar: true },
-					{ k: 'weight', label: '% of NAV' }
+					{ k: 'total', label: 'Total', bar: true }
 				]}
 			/>
 			{/if}

@@ -217,7 +217,7 @@ import { money, pct } from './fmt.js';
 	const showRoll = $derived(has('roll-yield') && anyFutures && rollBook.length > 0);
 	// The subset card rides only rows whose root equals a pick.
 	const subsetRoots = $derived(
-		per(t('subset-ledger').roots ?? [], w).filter((r) => pickedRoots.has(r.root))
+		per(t('ledger').roots ?? [], w).filter((r) => pickedRoots.has(r.root))
 	);
 
 	const rightMoney = (keys) => keys.map((k) => ({ k, right: true }));

@@ -9,7 +9,7 @@ import (
 	sk "github.com/grossrisk/statementkit/bindings/go"
 )
 
-// Targets lists every named statementkit target (statementkit v0.7.4).
+// Targets lists every named statementkit target (statementkit v0.7.9).
 // Knob targets are requested with the session syntax, e.g.
 // "risk-ratios?rf=0.04".
 var Targets = []string{
@@ -18,8 +18,7 @@ var Targets = []string{
 	"cash-books", "allocation", "weights", "trades", "quality",
 	"realized-stlt", "symbol-pnl", "dividends", "stock-loan", "idle-cash",
 	"fx-exposure", "wash-sales", "roll-yield", "flow-timing",
-	"family-stated", "family-detected", "subaccount-ledger", "capital-base",
-	"economics", "financing-legs", "ticker-map", "subset-ledger",
+	"family", "ledger", "economics", "financing-legs", "ticker-map",
 	"subset-calendar", "income",
 	"perf-summary", "account-rollup", "return-series", "growth-series",
 	"benchmark-series",
@@ -27,16 +26,22 @@ var Targets = []string{
 	"window-performance", "perf-attribution",
 }
 
-// Version is the linked statementkit library version.
+// Version returns the linked statementkit library version.
 func Version() string { return sk.Version() }
 
 // Retired maps target names statementkit has dropped to their successors,
 // so jobs whose stored target list predates a retirement still reparse.
 // v0.7.8 removed the PA twins; their content rides symbol-pnl's PA rows.
+// v0.7.9 merged the family scanners and the three ledger targets.
 var Retired = map[string]string{
-	"cash-coverage": "cash-books",
-	"trade-summary": "symbol-pnl",
-	"contribution":  "symbol-pnl",
+	"cash-coverage":     "cash-books",
+	"trade-summary":     "symbol-pnl",
+	"contribution":      "symbol-pnl",
+	"family-stated":     "family",
+	"family-detected":   "family",
+	"capital-base":      "ledger",
+	"subaccount-ledger": "ledger",
+	"subset-ledger":     "ledger",
 }
 
 // resolve swaps retired names and de-dupes, preserving order.
