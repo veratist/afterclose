@@ -366,7 +366,7 @@ the count in Driftwood. Sorting flattens the bands and each symbol's class
 returns as a chip (the flag recipe at 16px) on the first column; a third click
 on the sorted column releases the sort and the bands return. The card head
 carries the class legend (`.cstrip`) as the card's static tell.
-- **Sort + search chrome:** header labels are bare `.sortbtn` buttons — the caret is invisible at rest, ghosted at hover, lit on the sorted column; search is one field in the card head (`.hfind`), magnifier glyph in the well, activation a tinted well with a hue ring — never the pressed tile; hits highlight with `mark.hl`, a 30% destination-hue wash (42% on Sand, where pale wash swallows 30) — never a foreign yellow.
+- **Sort + search chrome:** header labels are bare `.sortbtn` buttons — the caret is invisible at rest, ghosted at hover, lit on the sorted column (`↕` idle, `▲`/`▼` sorted; three states: none → asc → desc → none); search is one field in the card head (`.hfind`), magnifier glyph in the well, activation a tinted well with a hue ring — never the pressed tile; hits highlight with `mark.hl`, a 30% destination-hue wash (42% on Sand, where pale wash swallows 30) — never a foreign yellow. Filterable text columns add a funnel `.fbtn` beside the caret (ghosted, lit in the destination hue while the column carries terms); its `.fmenu` menu is the panel face at 260px with the popover cast and 8px corner, a value-search well, a Select all / Clear foot, and count-desc `value · count` checkbox rows hovering to the groove — checks rewrite `col:"value"` tokens into the card-head box, the only filter state.
 
 ### Navigation — the rainbow rail
 - **Style:** cut column at groove depth; 0.94rem links, stroke glyphs at 72% opacity.
@@ -403,4 +403,4 @@ in bone over driftwood captions.
 - **Don't** press controls into the surface (no inset shadows as the resting state); controls ride raised.
 - **Don't** add a CDN font, icon script, or external asset of any kind; every byte ships from the single binary.
 - **Don't** round-trip a number that reaches the page through a float — display values keep exact decimals.
-- **Don't** light a sort caret on an unsorted column or paint filter highlights with an off-palette yellow; the caret ladder is rest→ghost→lit and the wash is the destination hue.
+- **Don't** light a sort caret on an unsorted column or paint filter highlights with an off-palette yellow; the caret ladder is rest→ghost→lit and the wash is the destination hue. Don't give the column filter menu a private face or a foreign accent — it wears the panel face and the destination hue like every popover.
