@@ -78,6 +78,29 @@ func TestRowsEndpoint(t *testing.T) {
 	}
 }
 
+func TestRowsValuesEndpoint(t *testing.T) {
+	srv := newTest(t)
+	importJobs(t, srv, "", fixture(t, "U88611452_20220101_20221016.csv"))
+	base := srv.URL + "/api/accounts/U88611452/rows/symbol-pnl"
+	code, body := getCode(t, base+"/values?col=symbol")
+	if code != 200 || !strings.Contains(body, `"values"`) || !strings.Contains(body, `"distinct"`) {
+		t.Fatalf("values %d %.120s", code, body)
+	}
+	for _, bad := range []struct {
+		url  string
+		code int
+	}{
+		{base + "/values", 400},
+		{base + "/values?col=account", 400},
+		{base + "/values?col=members", 400},
+		{srv.URL + "/api/accounts/U88611452/rows/twr/values?col=symbol", 404},
+	} {
+		if c, b := getCode(t, bad.url); c != bad.code || !strings.Contains(b, `"err"`) {
+			t.Errorf("%s -> %d %.60s", bad.url, c, b)
+		}
+	}
+}
+
 func getCode(t *testing.T, url string) (int, string) {
 	t.Helper()
 	resp, err := http.Get(url)

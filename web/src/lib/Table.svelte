@@ -1,6 +1,7 @@
 <script>
 	import { getContext } from 'svelte';
 	import { cell, kind, label, isAlloc, isPnl, negable, prevOf, esc, signOf } from '$lib/fmt.js';
+	import { parseQ, formatQ, foldQ } from '$lib/query.js';
 	import { dayOnly } from '$lib/period.js';
 
 	// rows: plain objects (or scalars under `key`); cols: optional
@@ -64,12 +65,13 @@
 
 	// Head search: the card head — Panel's 'panel-head' context —
 	// carries the single field and the count. One input for the whole
-	// table; setq paints at once and applies 200ms later. Predicate:
-	// the query term (case-folded, comma-stripped) matches the cell() text
-	// OR the raw value text of ANY non-masked column; account/members
-	// never take part, so search cannot probe id existence (the server's
-	// rowMatches is the same rule). search={false} opts a table out (a
-	// card with two visible tables keeps one field, one driver).
+	// table; setq paints at once and applies 200ms later. query.js parses
+	// the box text: bare terms AND over folded substrings across the
+	// non-masked columns; col:"value" terms OR within a column and AND
+	// across, equalling the column's displayed cell text (folded).
+	// store/rows.go rowMatches is the server twin. search={false} opts a
+	// table out (a card with two visible tables keeps one field, one
+	// driver).
 	const head = getContext('panel-head', null);
 	const wired = head && search;
 	let qApplied = $state('');
@@ -84,22 +86,61 @@
 		head.onq = setq;
 		return () => (head.onq = null);
 	});
-	const fold = (s) => String(s).toLowerCase().replaceAll(',', '');
-	let needle = $derived(qApplied ? fold(qApplied) : '');
-	let hasQ = $derived(!!needle);
+	const fold = foldQ;
 	const NOMASK = new Set(['account', 'members']);
-	let flat = $derived.by(() => {
-		if (!hasQ) return sorted;
-		return sorted.filter((r) =>
-			columns.some((c) => {
+	// is_open prints a synthesized label (openFlag maps), not the stored
+	// value; masked columns never filter.
+	const SYNTH = new Set(['is_open']);
+	const colName = (c) => c.label ?? label(c.k);
+	// Filterable columns show plain text: text-kind, unmasked, not
+	// synthesized, with a string value among the rows seen so far (server
+	// tables sample the loaded pages).
+	let sample = $derived.by(() => {
+		if (!fetchRows) return all;
+		ver;
+		return [...pages.values()].flatMap((p) => p.rows);
+	});
+	const canFilter = (c) =>
+		!NOMASK.has(c.k) && !SYNTH.has(c.k) && kind(c.k) == null &&
+		sample.some((r) => typeof r?.[c.k] === 'string');
+	// Filterable labels and keys resolve to the column key; anything else
+	// stays bare text, as typed.
+	const byName = $derived.by(() => {
+		const m = new Map();
+		for (const c of columns) {
+			if (!canFilter(c)) continue;
+			for (const nm of [colName(c), c.k])
+				if (!m.has(nm.toLowerCase())) m.set(nm.toLowerCase(), c.k);
+		}
+		return m;
+	});
+	const nameOf = (k) => {
+		const c = columns.find((x) => x.k === k);
+		return c ? colName(c) : k;
+	};
+	const resolveCol = (nm) => byName.get(String(nm).toLowerCase()) ?? null;
+	let pred = $derived(parseQ(qApplied, resolveCol));
+	let hasQ = $derived(pred.bare.length > 0 || pred.cols.size > 0);
+	let needles = $derived(pred.bare.map(fold).filter(Boolean));
+	const isBlank = (v) => v == null || v === '' || (Array.isArray(v) && !v.length);
+	const rowHit = (r) => {
+		for (const b of needles) {
+			const hit = columns.some((c) => {
 				if (NOMASK.has(c.k)) return false;
 				const raw = r?.[c.k];
-				if (fold(cell(raw, c.k)).includes(needle)) return true;
+				if (fold(cell(raw, c.k)).includes(b)) return true;
 				const t = raw == null ? '' : Array.isArray(raw) ? raw.join(', ') : String(raw);
-				return fold(t).includes(needle);
-			})
-		);
-	});
+				return fold(t).includes(b);
+			});
+			if (!hit) return false;
+		}
+		for (const [k, vals] of pred.cols) {
+			const txt = fold(cell(r?.[k], k));
+			if (!vals.some((v) => fold(v) === txt || (fold(v) === '(blank)' && isBlank(r?.[k])))) return false;
+		}
+		return true;
+	};
+	let flat = $derived.by(() => (hasQ ? sorted.filter(rowHit) : sorted));
 	// Grouping (banded): while unsorted, one tint band precedes each class
 	// run, in rank-then-name order; sorting flattens back to chips. Bands
 	// ride the uniform rowH — their few extra px per class only nudge the
@@ -126,15 +167,17 @@
 		if (box) box.scrollTop = 0;
 	});
 
-	// Highlight: mark case-folded, comma-stripped needle spans inside the
-	// DISPLAYED text; escaped first, marked second.
-	function hlText(t, needle) {
+	// Highlight: mark case-folded, comma-stripped bare-term spans inside
+	// the DISPLAYED text (column terms never paint marks); escaped first,
+	// marked second.
+	function hlText(t, needles) {
 		const idx = [];
 		for (let j = 0; j < t.length; j++) if (t[j] !== ',') idx.push(j);
 		const fs = idx.map((j) => t[j].toLowerCase()).join('');
 		const mark = new Array(t.length).fill(false);
-		for (let at = needle ? fs.indexOf(needle) : -1; at >= 0; at = fs.indexOf(needle, at + needle.length))
-			for (let u = at; u < at + needle.length; u++) mark[idx[u]] = true;
+		for (const needle of needles)
+			for (let at = fs.indexOf(needle); at >= 0; at = fs.indexOf(needle, at + needle.length))
+				for (let u = at; u < at + needle.length; u++) mark[idx[u]] = true;
 		let html = '', prev = 0, open = -1;
 		for (let j = 0; j < t.length; j++) {
 			if (!mark[j]) continue;
@@ -150,7 +193,7 @@
 		return html + esc(t.slice(prev));
 	}
 	const cellHtml = (c, v) =>
-		hasQ && !NOMASK.has(c.k) ? hlText(cell(v, c.k), needle) : esc(cell(v, c.k));
+		needles.length && !NOMASK.has(c.k) ? hlText(cell(v, c.k), needles) : esc(cell(v, c.k));
 
 	// Class chip: names the class on the first column whenever rows are
 	// flat (a sorted or unbanded table); bands already carry the name.
@@ -166,7 +209,10 @@
 	// A day pick matches nothing server-side either: render empty, fetch nothing.
 	const dayEmpty = $derived(isSrv && dayOnly(win));
 	const wFrom = $derived(win?.from ?? ''), wTo = $derived(win?.to ?? '');
-	const sig = $derived(`${sort.k}|${sort.dir}|${qApplied}|${wFrom}|${wTo}`);
+	// The wire form of the box: column terms carry column keys; fetchFor
+	// maps the keys to stored paths (rows.js ROWS_LAW).
+	const wireQ = $derived(formatQ(pred));
+	const sig = $derived(`${sort.k}|${sort.dir}|${wireQ}|${wFrom}|${wTo}`);
 	let total = $state(0);
 	let matched = $state(0);
 	let done = $state(false);
@@ -197,18 +243,19 @@
 		flying.add(key);
 		try {
 			const r = await fetchRows({
-				sort: sort.k, dir: sort.dir, q: qApplied,
+				sort: sort.k, dir: sort.dir, q: wireQ,
 				from: wFrom, to: wTo, offset: off, limit: ps
 			});
 			if (g !== gen) return; // a newer sort/filter superseded this
 			pages.set(key, { o: off, rows: r.rows.slice(0, ps) });
-			// A short page means the list ended below the reply's count:
-			// trim the virtual height to what the server says exists.
+			// A short page is the true end of the list it pages: clamp the
+			// filtered count, and the unfiltered total only when no q is
+			// set (a filtered page ending early says nothing about it).
 			let t = r.total,
 				mt = r.matched;
 			if (r.rows.length < ps) {
-				t = Math.min(t, off + r.rows.length);
 				mt = Math.min(mt, off + r.rows.length);
+				if (!hasQ) t = Math.min(t, off + r.rows.length);
 			}
 			total = t;
 			matched = mt;
@@ -352,6 +399,118 @@
 	$effect(() => {
 		if (wired) head.count = isEmpty ? '' : barTxt;
 	});
+
+	// Column filter menu: a checklist of the column's distinct values that
+	// writes col:"value" terms into the card-head box. The box stays the
+	// only filter state; reopening derives the checks from the box.
+	let menu = $state(null); // { k, left, top, up }
+	let menuEl = $state(null);
+	let mq = $state('');
+	let mvals = $state(null); // server reply { k, values, distinct }
+	let mgen = 0;
+	let mtimer = 0;
+	const checks = $derived(new Set((menu ? (pred.cols.get(menu.k) ?? []) : []).map(fold)));
+	const localVals = $derived.by(() => {
+		if (!menu || isSrv) return [];
+		const m = new Map();
+		for (const r of all) {
+			const txt = cell(r?.[menu.k], menu.k);
+			const key = fold(txt);
+			if (!m.has(key)) m.set(key, { v: txt, n: 0 });
+			m.get(key).n++;
+		}
+		return [...m.values()].sort(
+			(a, b) =>
+				b.n - a.n ||
+				(fold(a.v) < fold(b.v) ? -1 : fold(a.v) > fold(b.v) ? 1 : a.v < b.v ? -1 : a.v > b.v ? 1 : 0)
+		);
+	});
+	const shownVals = $derived.by(() => {
+		if (!menu) return [];
+		if (isSrv) return mvals?.k === menu.k ? mvals.values : null;
+		const f = fold(mq);
+		return f ? localVals.filter((v) => fold(v.v).includes(f)) : localVals;
+	});
+	const distinctN = $derived(
+		!menu ? 0 : isSrv ? (mvals?.k === menu.k ? mvals.distinct : 0) : localVals.length
+	);
+	function loadVals(k, text) {
+		if (!fetchRows?.values) return;
+		const g = ++mgen;
+		fetchRows
+			.values(k, text, wFrom, wTo)
+			.then((r) => {
+				if (g === mgen && menu?.k === k) mvals = { k, values: r?.values ?? [], distinct: r?.distinct ?? 0 };
+			})
+			.catch(() => {
+				if (g === mgen && menu?.k === k) mvals = { k, values: [], distinct: 0 };
+			});
+	}
+	function setmq(v) {
+		mq = v;
+		if (!isSrv || !menu) return;
+		clearTimeout(mtimer);
+		const k = menu.k;
+		mtimer = setTimeout(() => loadVals(k, mq), 200);
+	}
+	function openMenu(c, ev) {
+		if (menu?.k === c.k) {
+			menu = null;
+			return;
+		}
+		const r = ev.currentTarget.getBoundingClientRect();
+		const up = innerHeight - r.bottom < 300 && r.top > 300;
+		menu = {
+			k: c.k,
+			left: Math.max(8, Math.min(r.left, innerWidth - 268)),
+			top: r.bottom + 6,
+			up: up ? innerHeight - r.top + 6 : null
+		};
+		mq = '';
+		mvals = null;
+		if (isSrv) loadVals(c.k, '');
+	}
+	function editCol(k, upd) {
+		const p = parseQ(head?.q ?? '', resolveCol);
+		const next = upd([...(p.cols.get(k) ?? [])]);
+		if (next.length) p.cols.set(k, next);
+		else p.cols.delete(k);
+		setq(formatQ(p, nameOf));
+	}
+	const toggleVal = (v) =>
+		editCol(menu.k, (cur) => {
+			const at = cur.findIndex((x) => fold(x) === fold(v));
+			return at >= 0 ? cur.filter((_, i) => i !== at) : [...cur, v];
+		});
+	const selectAll = () =>
+		editCol(menu.k, (cur) => {
+			const out = [...cur];
+			for (const v of shownVals ?? [])
+				if (!out.some((x) => fold(x) === fold(v.v))) out.push(v.v);
+			return out;
+		});
+	const clearCol = () => editCol(menu.k, () => []);
+	$effect(() => {
+		if (!menu) return;
+		const away = (e) => {
+			if (menuEl?.contains(e.target) || e.target?.closest?.('.fbtn')) return;
+			menu = null;
+		};
+		const key = (e) => {
+			if (e.key === 'Escape') menu = null;
+		};
+		const scroll = (e) => {
+			if (!menuEl?.contains(e.target)) menu = null;
+		};
+		window.addEventListener('pointerdown', away, true);
+		window.addEventListener('keydown', key);
+		window.addEventListener('scroll', scroll, true);
+		return () => {
+			window.removeEventListener('pointerdown', away, true);
+			window.removeEventListener('keydown', key);
+			window.removeEventListener('scroll', scroll, true);
+		};
+	});
 </script>
 
 {#if isEmpty}
@@ -374,6 +533,18 @@
 									>{sort.k === c.k ? (sort.dir === 'asc' ? '▲' : '▼') : '↕'}</span
 								>
 							</button>
+							{#if wired && canFilter(c)}
+								<button
+									class="fbtn{(pred.cols.get(c.k) ?? []).length ? ' on' : ''}"
+									aria-label={`Filter ${colName(c)}`}
+									aria-expanded={menu?.k === c.k}
+									onclick={(ev) => openMenu(c, ev)}
+								>
+									<svg viewBox="0 0 24 24" aria-hidden="true"
+										><path d="M22 3H2l8 9.46V19l4 2v-8.54L22 3z" /></svg
+									>
+								</button>
+							{/if}
 						</th>
 					{/each}
 				</tr>
@@ -454,4 +625,49 @@
 			{/if}
 		</table>
 	</div>
+	{#if menu}
+		<div
+			class="fmenu"
+			bind:this={menuEl}
+			role="group"
+			aria-label={`Filter ${nameOf(menu.k)} values`}
+			style={menu.up != null
+				? `left:${menu.left}px; bottom:${menu.up}px`
+				: `left:${menu.left}px; top:${menu.top}px`}
+		>
+			<input
+				class="fq"
+				type="text"
+				placeholder="search values"
+				aria-label="Search values"
+				value={mq}
+				oninput={(e) => setmq(e.currentTarget.value)}
+			/>
+			<div class="fact">
+				<button type="button" onclick={selectAll}>Select all</button>
+				<button type="button" onclick={clearCol}>Clear</button>
+				{#if shownVals && distinctN > shownVals.length}
+					<span>{shownVals.length} of {distinctN}</span>
+				{/if}
+			</div>
+			<div class="flist">
+				{#if shownVals == null}
+					<div class="fe">loading…</div>
+				{:else}
+					{#each shownVals as v (fold(v.v))}
+						<label class="fv">
+							<input
+								type="checkbox"
+								checked={checks.has(fold(v.v))}
+								onchange={() => toggleVal(v.v)}
+							/>
+							<span class="fvt" title={v.v}>{v.v}</span><span class="fvn">{v.n}</span>
+						</label>
+					{:else}
+						<div class="fe">no values</div>
+					{/each}
+				{/if}
+			</div>
+		</div>
+	{/if}
 {/if}

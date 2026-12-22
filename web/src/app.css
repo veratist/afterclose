@@ -345,6 +345,35 @@ tfoot td{ border-top:2px solid var(--carve); border-bottom:none; font-weight:600
 .sortbtn .car{ font-size:.75em; opacity:0; margin-left:3px; }
 .sortbtn:hover .car{ opacity:.45; }
 .sortbtn.on .car{ opacity:1; }
+/* Column filter (Table.svelte): a funnel sits beside the sort caret, lit
+   while the column carries terms in the head box. The menu is a fixed
+   checklist of the column's distinct values — checks rewrite that box. */
+.fbtn{ display:inline-flex; align-items:center; vertical-align:middle; margin-left:5px;
+       padding:2px; border:0; border-radius:4px; background:none; color:var(--text-3);
+       cursor:pointer; }
+.fbtn svg{ width:12px; height:12px; fill:none; stroke:currentColor; stroke-width:2; }
+.fbtn:hover{ color:var(--text-1); background:var(--groove); }
+.fbtn.on{ color:var(--hue); }
+.fmenu{ position:fixed; z-index:40; width:260px; padding:8px; display:flex;
+        flex-direction:column; gap:6px; background:var(--panel);
+        border:1px solid var(--edge); border-radius:10px;
+        box-shadow:0 14px 24px -12px var(--bleed, rgba(0,0,0,.9)), inset 0 1px 0 var(--rule); }
+.fq{ width:100%; height:29px; padding:0 9px; border:1px solid var(--edge); border-radius:7px;
+     background:var(--inset); font:inherit; font-size:.84rem; color:var(--text-1); }
+.fq:focus{ outline:none; border-color:color-mix(in srgb, var(--hue) 45%, transparent); }
+.fact{ display:flex; align-items:center; gap:10px; padding:0 2px; font-size:.78rem;
+       color:var(--text-2); }
+.fact button{ border:0; background:none; padding:0; font:inherit; color:var(--hue); cursor:pointer; }
+.fact button:hover{ text-decoration:underline; }
+.fact span{ margin-left:auto; color:var(--text-3); }
+.flist{ max-height:260px; overflow:auto; display:flex; flex-direction:column; }
+.fv{ display:flex; align-items:center; gap:8px; padding:5px 6px; border-radius:5px;
+     font-size:.86rem; cursor:pointer; }
+.fv:hover{ background:var(--groove); }
+.fv input{ margin:0; accent-color:var(--hue); flex:none; }
+.fvt{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.fvn{ margin-left:auto; color:var(--text-3); font-size:.78rem; font-variant-numeric:tabular-nums; }
+.fe{ padding:8px 6px; font-size:.82rem; color:var(--text-3); }
 /* Head search (Panel head, driven by Table via the panel-head context):
    the field lives in the card's title row; activation is a tinted well
    with a hue ring — never the pressed-tile treatment. The count prints

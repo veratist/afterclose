@@ -427,6 +427,119 @@ func TestRowsRecordSetLaw(t *testing.T) {
 	}
 }
 
+// Filter grammar: bare terms AND, quoted phrases stay whole, column terms
+// match folded cell text ((blank) for missing), masked columns never match.
+func TestRowsGrammar(t *testing.T) {
+	s, _ := imported(t)
+	const acct = "GRAM"
+	injectRows(t, s, acct, "holdings", "g|1", "",
+		`{"symbol":"AAA","sector":"Technology","account":"SECRET1","members":["SECRET2"]}`)
+	injectRows(t, s, acct, "holdings", "g|2", "",
+		`{"symbol":"AAB","sector":"Technology","currency":null}`)
+	injectRows(t, s, acct, "holdings", "g|3", "",
+		`{"symbol":"BBB","sector":"Health","currency":"USD"}`)
+	injectRows(t, s, acct, "holdings", "g|4", "",
+		`{"symbol":"CCC","sector":"Tech Corp","currency":""}`)
+	match := func(q string) int {
+		body, err := s.Rows(acct, 0, "holdings", RowsQuery{Q: q, Limit: 10})
+		if err != nil {
+			t.Fatalf("q %q: %v", q, err)
+		}
+		_, _, m := rowsAll(t, body, "records")
+		return m
+	}
+	for _, c := range []struct {
+		q    string
+		want int
+	}{
+		{`AA`, 2},                               // bare substring
+		{`AAA BBB`, 0},                          // bare terms AND
+		{`AAA Technology`, 1},                   // both hit row 1
+		{`symbol:"AAA"`, 1},                     // column exact
+		{`symbol:"aaa"`, 1},                     // value folds
+		{`symbol:"AA"`, 0},                      // exact, not substring
+		{`symbol:"AAA" symbol:"BBB"`, 2},        // same column OR
+		{`symbol:"AAA" sector:"Technology"`, 1}, // cross-column AND
+		{`sector:"Tech Corp"`, 1},               // quoted value with space
+		{`currency:"(blank)"`, 3},               // missing, null and ""
+		{`currency:"n/a"`, 2},                   // missing/null print n/a
+		{`currency:"USD"`, 1},
+		{`account:"SECRET1"`, 0}, // masked column never matches
+		{`members:"SECRET2"`, 0},
+		{`SECRET1`, 0},   // bare probe skips masked
+		{`"AAA BBB"`, 0}, // quoted phrase stays whole
+	} {
+		if got := match(c.q); got != c.want {
+			t.Errorf("q %q matched %d, want %d", c.q, got, c.want)
+		}
+	}
+}
+
+func TestRowValues(t *testing.T) {
+	s, _ := imported(t)
+	const acct = "VALS"
+	injectRows(t, s, acct, "holdings", "v|1", "", `{"symbol":"AAA","sector":"Technology","account":"SECRET1"}`)
+	injectRows(t, s, acct, "holdings", "v|2", "", `{"symbol":"AAA","sector":"Technology"}`)
+	injectRows(t, s, acct, "holdings", "v|3", "", `{"symbol":"BBB","sector":"Health"}`)
+	injectRows(t, s, acct, "holdings", "v|4", "", `{"symbol":"CCC"}`)
+	decode := func(body []byte) (vals []ValueCount, distinct int) {
+		var v struct {
+			Values   []ValueCount `json:"values"`
+			Distinct int          `json:"distinct"`
+		}
+		if err := json.Unmarshal(body, &v); err != nil {
+			t.Fatal(err)
+		}
+		return v.Values, v.Distinct
+	}
+	body, err := s.RowValues(acct, "holdings", "symbol", "", "", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	vals, distinct := decode(body)
+	want := map[string]int{"AAA": 2, "BBB": 1, "CCC": 1}
+	if distinct != 3 || len(vals) != 3 || vals[0].V != "AAA" || vals[0].N != 2 {
+		t.Errorf("values %+v distinct %d", vals, distinct)
+	}
+	for _, x := range vals {
+		if want[x.V] != x.N {
+			t.Errorf("value %q count %d want %d", x.V, x.N, want[x.V])
+		}
+	}
+	// q filters the value list (folded substring).
+	body, err = s.RowValues(acct, "holdings", "symbol", "", "", "bb")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if vals, distinct = decode(body); distinct != 1 || len(vals) != 1 || vals[0].V != "BBB" {
+		t.Errorf("filtered values %+v distinct %d", vals, distinct)
+	}
+	// missing column values print n/a and count together.
+	body, err = s.RowValues(acct, "holdings", "sector", "", "", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	vals, _ = decode(body)
+	var na int
+	for _, x := range vals {
+		if x.V == "n/a" {
+			na = x.N
+		}
+	}
+	if na != 1 {
+		t.Errorf("n/a count %d want 1 (v|4 has no sector); values %+v", na, vals)
+	}
+	if _, err := s.RowValues(acct, "holdings", "account", "", "", ""); err != ErrMaskedCol {
+		t.Errorf("masked col err %v", err)
+	}
+	if _, err := s.RowValues(acct, "holdings", "a.account", "", "", ""); err != ErrMaskedCol {
+		t.Errorf("nested masked col err %v", err)
+	}
+	if _, err := s.RowValues(acct, "twr", "symbol", "", "", ""); err != ErrNoRowsTarget {
+		t.Errorf("target err %v", err)
+	}
+}
+
 func TestSpanOfParity(t *testing.T) {
 	cases := []struct {
 		json     string

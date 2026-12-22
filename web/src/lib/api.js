@@ -57,6 +57,15 @@ export function rows(acct, target, p = {}) {
 	return jget(`/api/accounts/${encodeURIComponent(acct)}/rows/${encodeURIComponent(target)}?${q}`);
 }
 
+// Distinct values of one heavy-list column over a window (the filter menu).
+export function rowValues(acct, target, p = {}) {
+	const q = new URLSearchParams();
+	for (const k of ['col', 'from', 'to', 'q']) if (p[k]) q.set(k, p[k]);
+	return jget(
+		`/api/accounts/${encodeURIComponent(acct)}/rows/${encodeURIComponent(target)}/values?${q}`
+	);
+}
+
 export function dropReportAll() {
 	areports.clear();
 }

@@ -53,6 +53,30 @@ func rowsRoutes(m *http.ServeMux, st *store.Store) {
 		}
 		handle(w, r, "", id)
 	})
+	// Column filter menu: distinct displayed values of one heavy-list
+	// column over a window; q searches the value list.
+	m.HandleFunc("GET /api/accounts/{id}/rows/{target}/values", func(w http.ResponseWriter, r *http.Request) {
+		q := r.URL.Query()
+		col := q.Get("col")
+		if col == "" {
+			jsonErr(w, 400, "col required")
+			return
+		}
+		body, err := st.RowValues(r.PathValue("id"), r.PathValue("target"), col, q.Get("from"), q.Get("to"), q.Get("q"))
+		if errors.Is(err, store.ErrNoRowsTarget) {
+			jsonErr(w, 404, "unknown rows target")
+			return
+		}
+		if errors.Is(err, store.ErrMaskedCol) {
+			jsonErr(w, 400, "column not filterable")
+			return
+		}
+		if err != nil {
+			jsonErr(w, 500, err.Error())
+			return
+		}
+		writeRaw(w, body)
+	})
 }
 
 // queryInt parses a non-negative query int (empty = 0).

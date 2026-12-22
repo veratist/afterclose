@@ -19,8 +19,14 @@ import (
 // ErrNoRowsTarget: the endpoint serves only the heavy set below.
 var ErrNoRowsTarget = errors.New("unknown rows target")
 
+// ErrMaskedCol: masked columns answer no filter and no value list.
+var ErrMaskedCol = errors.New("column not filterable")
+
 // rowsLimitMax is the per-request cap (250).
 const rowsLimitMax = 250
+
+// valuesLimit caps the filter menu's distinct-value reply (top by count).
+const valuesLimit = 300
 
 type rowsSpec struct {
 	list  string // the array key to page over
@@ -73,10 +79,10 @@ func (s *Store) Rows(account string, jobID int64, target string, q RowsQuery) ([
 	}
 	total := len(kept)
 	if q.Q != "" {
-		needle := foldMatch(q.Q)
+		terms := parseQ(q.Q)
 		var hit []*rowItem
 		for _, it := range kept {
-			if rowMatches(it.f, needle) {
+			if rowMatchesTerms(it.f, terms) {
 				hit = append(hit, it)
 			}
 		}
@@ -224,8 +230,9 @@ func jstrOf(raw json.RawMessage) (string, bool) {
 var maskedKeys = map[string]bool{"account": true, "members": true}
 
 // rowMatches reports whether any non-masked value of the row folds to
-// text containing the needle. The web twin is Table.svelte's single-needle
-// OR across the card's non-masked columns (cell() text or raw value text).
+// text containing the needle. The web twin is Table.svelte's folded
+// substring match across the card's non-masked columns (cell() text or
+// raw value text), one term of the query grammar below.
 func rowMatches(f map[string]json.RawMessage, needle string) bool {
 	for k, raw := range f {
 		if maskedKeys[k] {
@@ -335,4 +342,226 @@ func cmpCol(a, b json.RawMessage) (less, tie bool) {
 	}
 	x, y := foldMatch(as), foldMatch(bs)
 	return x < y, x == y
+}
+
+// --- query grammar (mirror of web/src/lib/query.js) -------------------
+//
+// q is whitespace-separated terms; "..." quotes a term or value, \" and \\
+// escape. A bare word or quoted phrase is a folded substring match across
+// the row's non-masked values (rowMatches); bare terms AND together. A
+// col:value term (col = stored path, dotted for nested records) requires
+// the column's cell text to equal value folded (commas stripped); repeated
+// terms for one column OR, different columns AND. "(blank)" matches
+// missing/null/empty cells. Masked columns never match.
+
+type qTerms struct {
+	bare []string            // folded substrings
+	cols map[string][]string // stored path -> folded values (OR)
+}
+
+func parseQ(q string) qTerms {
+	t := qTerms{cols: map[string][]string{}}
+	n := len(q)
+	i := 0
+	quoted := func() string {
+		var b strings.Builder
+		j := i + 1
+		for j < n && q[j] != '"' {
+			if q[j] == '\\' && j+1 < n {
+				b.WriteByte(q[j+1])
+				j += 2
+			} else {
+				b.WriteByte(q[j])
+				j++
+			}
+		}
+		i = min(j+1, n)
+		return b.String()
+	}
+	until := func(stop string) string {
+		st := i
+		for i < n && strings.IndexByte(stop, q[i]) < 0 {
+			i++
+		}
+		return q[st:i]
+	}
+	for i < n {
+		for i < n && strings.IndexByte(" 	\r\n", q[i]) >= 0 {
+			i++
+		}
+		if i >= n {
+			break
+		}
+		var key string
+		if q[i] == '"' {
+			key = quoted()
+		} else {
+			key = until(" 	\r\n\":")
+		}
+		if i < n && q[i] == ':' {
+			i++
+			var val string
+			if i < n && q[i] == '"' {
+				val = quoted()
+			} else {
+				val = until(" 	\r\n")
+			}
+			if val == "" {
+				continue
+			}
+			v := foldMatch(val)
+			dup := false
+			for _, x := range t.cols[key] {
+				if x == v {
+					dup = true
+					break
+				}
+			}
+			if !dup {
+				t.cols[key] = append(t.cols[key], v)
+			}
+		} else if key != "" {
+			t.bare = append(t.bare, foldMatch(key))
+		}
+	}
+	return t
+}
+
+func rowMatchesTerms(f map[string]json.RawMessage, t qTerms) bool {
+	for _, b := range t.bare {
+		if !rowMatches(f, b) {
+			return false
+		}
+	}
+	for col, vals := range t.cols {
+		if maskedCol(col) {
+			return false
+		}
+		raw := fieldOf(f, col)
+		txt := foldMatch(colText(raw))
+		hit := false
+		for _, v := range vals {
+			if txt == v || (v == "(blank)" && isBlankCol(raw)) {
+				hit = true
+				break
+			}
+		}
+		if !hit {
+			return false
+		}
+	}
+	return true
+}
+
+// maskedCol reports whether a dotted column path touches a masked key.
+func maskedCol(col string) bool {
+	for _, seg := range strings.Split(col, ".") {
+		if maskedKeys[seg] {
+			return true
+		}
+	}
+	return false
+}
+
+// colText is the filter twin of fmt.js cell() for text columns:
+// missing/null print "n/a", strings pass through, arrays join ", ".
+func colText(raw json.RawMessage) string {
+	if len(raw) == 0 || string(raw) == "null" {
+		return "n/a"
+	}
+	if s, ok := jstrOf(raw); ok {
+		return s
+	}
+	var arr []json.RawMessage
+	if json.Unmarshal(raw, &arr) == nil {
+		parts := make([]string, len(arr))
+		for i, e := range arr {
+			parts[i] = colText(e)
+		}
+		return strings.Join(parts, ", ")
+	}
+	return string(raw)
+}
+
+func isBlankCol(raw json.RawMessage) bool {
+	if len(raw) == 0 {
+		return true
+	}
+	s := string(raw)
+	return s == "null" || s == `""`
+}
+
+// ValueCount is one distinct value of a column filter menu.
+type ValueCount struct {
+	V string `json:"v"`
+	N int    `json:"n"`
+}
+
+// RowValues lists the distinct displayed cell texts (with row counts) of
+// one heavy-list column over a window, top valuesLimit by count; q filters
+// the value list by folded substring. Distinct counts the matches before
+// the cap. col is a stored path (rows.js maps card keys through ROWS_LAW).
+func (s *Store) RowValues(account, target, col, from, to, q string) ([]byte, error) {
+	spec, ok := rowsLaw[target]
+	if !ok {
+		return nil, ErrNoRowsTarget
+	}
+	if col == "" {
+		return nil, errors.New("col required")
+	}
+	if maskedCol(col) {
+		return nil, ErrMaskedCol
+	}
+	items, err := s.rowsSource(account, 0, target, spec)
+	if err != nil {
+		return nil, err
+	}
+	needle := foldMatch(q)
+	type vc struct {
+		v string
+		n int
+	}
+	counts := map[string]*vc{}
+	for _, raw := range items {
+		var f map[string]json.RawMessage
+		if err := json.Unmarshal(raw, &f); err != nil {
+			return nil, err
+		}
+		if !windowKeeps(f, from, to) {
+			continue
+		}
+		txt := colText(fieldOf(f, col))
+		k := foldMatch(txt)
+		if needle != "" && !strings.Contains(k, needle) {
+			continue
+		}
+		c, ok := counts[k]
+		if !ok {
+			c = &vc{v: txt}
+			counts[k] = c
+		}
+		c.n++
+	}
+	list := make([]ValueCount, 0, len(counts))
+	for _, c := range counts {
+		list = append(list, ValueCount{V: c.v, N: c.n})
+	}
+	sort.Slice(list, func(i, j int) bool {
+		if list[i].N != list[j].N {
+			return list[i].N > list[j].N
+		}
+		x, y := foldMatch(list[i].V), foldMatch(list[j].V)
+		if x != y {
+			return x < y
+		}
+		return list[i].V < list[j].V
+	})
+	distinct := len(list)
+	if len(list) > valuesLimit {
+		list = list[:valuesLimit]
+	}
+	return json.Marshal(struct {
+		Values   []ValueCount `json:"values"`
+		Distinct int          `json:"distinct"`
+	}{list, distinct})
 }
