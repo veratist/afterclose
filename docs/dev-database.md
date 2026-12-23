@@ -5,10 +5,11 @@ One SQLite file is the single durable store. Production default
 (override with `AFTERCLOSE_DATA_DIR`). Opened WAL with `busy_timeout=5000`
 and `synchronous=NORMAL` (`store.Open`). The DDL lives in `store/store.go`
 (`migrations`); batch *i* lands `PRAGMA user_version = i+1` and replays as
-a no-op on an upgraded database (current version: 7). `reports` and
+a no-op on an upgraded database (current version: 8). `reports` and
 `series` are rebuildable caches: `Store.StartBackfill()` re-parses the
 stored `files.blob` whenever a job's `sk_version` differs from the linked
-statementkit or a done job has no series rows — at serve start this runs
+statementkit or its `series_law` stamp differs from the current series-law
+hash — at serve start this runs
 in the background (each job swaps atomically on success; progress via
 `GET /api/backfill`). `overlay` is a cache of a cache — rebuilt from
 `reports` without any parsing.
@@ -85,7 +86,8 @@ leave a phantom entry.
 CREATE TABLE jobs(
   id INTEGER PRIMARY KEY, account_id TEXT, created_at TEXT,
   targets TEXT, tickers TEXT, status TEXT, err TEXT,
-  meta TEXT NOT NULL DEFAULT '', sk_version TEXT NOT NULL DEFAULT '');
+  meta TEXT NOT NULL DEFAULT '', sk_version TEXT NOT NULL DEFAULT '',
+  series_law TEXT NOT NULL DEFAULT '');
 ```
 
 One import job = one statementkit session over its files. `status` is
@@ -96,7 +98,8 @@ detection, else `unknown`; a session whose meta proves exactly one account
 re-labels an `unknown` job, and an entity-scoped PortfolioAnalyst session
 takes the configured consolidated account (see `settings`). `sk_version`
 pins the parser that produced the reports; a mismatch is what triggers
-re-parse backfill.
+re-parse backfill. `series_law` pins the snapshot-law hash the job's
+series rows were built under (even when the job has no dated rows).
 
 | id | account_id | created_at | targets | tickers | status | err | sk_version |
 |---|---|---|---|---|---|---|---|
@@ -315,9 +318,10 @@ next boot wipes and replays the overlay automatically; and
 `series_law`, the same trick for `store/series.go` (`seriesLawHash()`):
 a sha256 over the `seriesTargets` rows plus a marker for the nested
 weights walk. On mismatch (or absence, as in a pre-series DB)
-the boot-time `syncSeriesLaw` empties `series` and writes the current
-hash, and `staleSQL` then re-lists every done job (a job with no series
-rows is stale), so the backfill refills the table. Wipe-and-refill,
+the boot-time `syncSeriesLaw` empties `series`, clears every job's
+`series_law` stamp and writes the current hash, and `staleSQL` then
+re-lists every job whose stamp differs, so the backfill refills the table.
+Wipe-and-refill,
 never diff-and-migrate: `series` is a cache. Only code ever writes the
 rule-version keys.
 

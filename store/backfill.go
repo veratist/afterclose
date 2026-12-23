@@ -92,23 +92,22 @@ func (s *Store) Backfill() BackfillStatus {
 }
 
 // staleSQL is the done-job staleness predicate shared by the whole-list
-// scan and the single-job re-check; bound arg = the linked lib version.
-// A migration that changes the SHAPE of a rebuildable cache must leave
-// the affected jobs detectable here (migration 5 rebuilds `series` empty
-// and the no-rows clause refills every job) — user_version DDL always
-// completes inside store.Open, before StartBackfill lists jobs.
-const staleSQL = `status='done' AND (sk_version <> ? OR NOT EXISTS (
-    SELECT 1 FROM series WHERE job_id = jobs.id)
+// scan and the single-job re-check; bound args = the linked lib version
+// and the current series-law stamp. A migration that changes the SHAPE of
+// a rebuildable cache must clear the affected jobs' stamps here
+// (migration 5 rebuilds `series` empty and clears stamps) — user_version
+// DDL always completes inside store.Open, before StartBackfill lists jobs.
+const staleSQL = `status='done' AND (sk_version <> ? OR series_law <> ?
   OR (meta LIKE '%"ibkr-portfolio-csv"%' AND NOT EXISTS (
     SELECT 1 FROM series WHERE job_id = jobs.id
       AND account = jobs.account_id AND target IN (
       'return-series','growth-series','perf-summary','allocation-series'))))`
 
 // staleJobIDs lists done jobs whose stored reports/series need a re-parse;
-// backfillLibrary documents the three stale shapes.
+// backfillLibrary documents the stale shapes.
 func (s *Store) staleJobIDs() ([]int64, error) {
 	rows, err := s.db.Query(`SELECT id FROM jobs WHERE `+staleSQL,
-		parse.Version())
+		parse.Version(), seriesLawVersion)
 	if err != nil {
 		return nil, err
 	}
@@ -121,6 +120,6 @@ func (s *Store) staleJobIDs() ([]int64, error) {
 func (s *Store) stillStale(id int64) bool {
 	var ok bool
 	s.db.QueryRow(`SELECT EXISTS(SELECT 1 FROM jobs WHERE id=? AND `+
-		staleSQL+`)`, id, parse.Version()).Scan(&ok)
+		staleSQL+`)`, id, parse.Version(), seriesLawVersion).Scan(&ok)
 	return ok
 }

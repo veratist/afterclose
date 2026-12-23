@@ -78,6 +78,9 @@ key TEXT PRIMARY KEY, value TEXT NOT NULL DEFAULT '');`,
   source TEXT NOT NULL DEFAULT '', applied_at TEXT NOT NULL DEFAULT '',
   PRIMARY KEY (account, target, mkey));
 CREATE TABLE IF NOT EXISTS overlay_jobs(job_id INTEGER PRIMARY KEY);`,
+	// A job with no dated records legitimately has zero series rows; the
+	// per-job law stamp separates that from a cache that still needs filling.
+	`ALTER TABLE jobs ADD COLUMN series_law TEXT NOT NULL DEFAULT '';`,
 }
 
 type Store struct {
@@ -378,8 +381,8 @@ func (s *Store) writeSession(tx *sql.Tx, jobID int64, acct string,
 		return "", err
 	}
 	if _, err := tx.Exec(`UPDATE jobs SET status='done', meta=?,
-	  sk_version=? WHERE id=?`, string(meta), parse.Version(),
-		jobID); err != nil {
+  sk_version=?, series_law=? WHERE id=?`, string(meta), parse.Version(),
+		seriesLawVersion, jobID); err != nil {
 		return "", err
 	}
 	if err := remergeJob(tx, jobID); err != nil {

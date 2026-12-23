@@ -537,10 +537,14 @@ func TestBackfillAfterCacheRebuild(t *testing.T) {
 	if s.stillStale(job.ID) {
 		t.Fatal("fresh job listed stale")
 	}
-	// Migration-5 pattern: the series cache is rebuilt empty while the
-	// stamp stays current — the stale predicate must still see the job
-	// and the async backfill must refill it.
+	// Migration-5 pattern: the series cache is rebuilt empty and the law
+	// stamp cleared while sk_version stays current — the stale predicate
+	// must still see the job and the async backfill must refill it.
 	if _, err := s.db.Exec(`DELETE FROM series`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.db.Exec(`UPDATE jobs SET series_law='' WHERE id=?`,
+		job.ID); err != nil {
 		t.Fatal(err)
 	}
 	if !s.stillStale(job.ID) {
@@ -563,6 +567,31 @@ func TestBackfillAfterCacheRebuild(t *testing.T) {
 	}
 	if s.stillStale(job.ID) {
 		t.Fatal("deleted job still counts stale")
+	}
+}
+
+// A job whose reports legitimately carry no dated records has zero series
+// rows; its law stamp keeps it out of every boot's stale list.
+func TestBackfillNoSeriesJobConverges(t *testing.T) {
+	s := open(t)
+	job, err := s.Import(fixture(t, "U88611452_20220101_20221016.csv"),
+		[]string{"trades"}, nil, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var n int
+	s.db.QueryRow(`SELECT COUNT(*) FROM series WHERE job_id=?`, job.ID).Scan(&n)
+	if n != 0 {
+		t.Fatalf("premise: series rows %d, want 0", n)
+	}
+	if s.stillStale(job.ID) {
+		t.Fatal("fresh zero-series job listed stale")
+	}
+	if err := s.backfillLibrary(); err != nil {
+		t.Fatal(err)
+	}
+	if s.stillStale(job.ID) {
+		t.Fatal("zero-series job stayed stale after backfill")
 	}
 }
 

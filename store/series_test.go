@@ -402,8 +402,8 @@ func TestSeriesWeightsNestedSymbols(t *testing.T) {
 	}
 }
 
-// A series rule-hash mismatch wipes the snapshot cache and every job is
-// re-listed once (staleSQL's no-rows clause); the refill converges and a
+// A series rule-hash mismatch wipes the snapshot cache and clears every
+// job's law stamp, so each is re-listed once; the refill converges and a
 // second listing is empty.
 func TestSeriesLawWipeAndRefill(t *testing.T) {
 	s := open(t)

@@ -175,14 +175,15 @@ between variants (`TestLightOverlayReport`).
 `reports` and `series` are caches over `files.blob`:
 
 - `BackfillLibrary` re-parses done jobs when `sk_version` differs from
-  the linked lib, OR the job has no series rows (a rebuild migration
-  emptied the table), OR a portfolio job's series rows sit outside its
+  the linked lib, OR the job's `series_law` stamp differs from the current
+  snapshot-law hash (a rebuild migration or a series-law edit cleared it),
+  OR a portfolio job's series rows sit outside its
   recorded account (the consolidated setting moved spaces). At the top of
   `StartBackfill`, `syncSeriesLaw` compares the `series_law` settings
   row to a content hash of the snapshot rules (`seriesLawHash()` in
-  `store/series.go`) and on mismatch empties `series` and writes the
-  current hash —
-  the wiped jobs then match the no-rows staleness clause, so the very
+  `store/series.go`) and on mismatch empties `series`, clears every job's
+  stamp and writes the current hash —
+  the wiped jobs then match the stamp staleness clause, so the very
   same walk refills the cache; the symbol-dim `holdings`/`weights` feeds inherit the
   open per-record session-space gap, see dev-database.md
   "Known gap"). A failed re-parse logs

@@ -271,9 +271,9 @@ func seriesLawHash() string {
 }
 
 // syncSeriesLaw wipes the snapshot cache when the rule hash changed. Wiped jobs
-// match staleSQL's no-rows clause, so the backfill pass re-lists and
-// re-parses every done job through the existing one-tx-per-job path; a
-// crash mid-run resumes because wiped jobs stay stale.
+// lose their law stamp and match staleSQL's stamp clause, so the backfill
+// pass re-lists and re-parses every done job through the existing
+// one-tx-per-job path; a crash mid-run resumes because wiped jobs stay stale.
 func (s *Store) syncSeriesLaw() error {
 	v, err := getSetting(s.db, seriesLawKey)
 	if err != nil {
@@ -288,6 +288,9 @@ func (s *Store) syncSeriesLaw() error {
 	}
 	defer tx.Rollback()
 	if _, err := tx.Exec(`DELETE FROM series`); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(`UPDATE jobs SET series_law=''`); err != nil {
 		return err
 	}
 	if err := putSetting(tx, seriesLawKey, seriesLawVersion); err != nil {
