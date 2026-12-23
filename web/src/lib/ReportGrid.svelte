@@ -240,6 +240,11 @@ import { packLeads } from '$lib/laws.js';
 	// chart (the old code paired a windowed table with the globally-last
 	// snapshot's chart).
 	const wsnap = $derived(last(per(t('weights').snapshots ?? [], w)));
+	const allocSnap = $derived(last(per(t('allocation').snapshots ?? [], w)));
+	const allocTop = $derived.by(() => {
+		const rows = (allocSnap?.classes ?? []).filter((c) => (c.total ?? 0) !== 0);
+		return rows.sort((a, b) => Math.abs(b.total ?? 0) - Math.abs(a.total ?? 0)).slice(0, 5);
+	});
 	const concByDim = $derived.by(() => {
 		const out = [];
 		for (const r of per(t('concentration').records ?? [], w)) {
@@ -476,6 +481,18 @@ import { packLeads } from '$lib/laws.js';
 				<p class="sub">No TWR periods in this window.</p>
 			{/if}
 		</Panel>
+		{#if allocSnap && allocTop.length}
+			<Panel title="Holdings snapshot" sub={allocSnap.nav != null ? `${allocSnap.period_end} · NAV ${money(allocSnap.nav)}` : allocSnap.period_end}>
+				<Table
+					search={false}
+					rows={allocTop}
+					cols={[
+						{ k: 'class', label: 'Asset class', right: false },
+						{ k: 'total', label: 'Total' }
+					]}
+				/>
+			</Panel>
+		{/if}
 	</div>
 {:else if tab === 'holdings'}
 	<div class="grid g2">
