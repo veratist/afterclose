@@ -164,11 +164,15 @@ The account report ships in two variants (`store/rows.go` `rowsLaw`
 names the heavy list targets): `LightOverlayReport` — the `/report`
 DEFAULT — answers each heavy list as `[]` plus a `"rows_count"` sibling
 (and, for `holdings`, the newest stripped record's `as_of` as a scalar,
-which the card title reads); `OverlayReport` (`?full=1`, the Instruments
-tab) ships the complete lists. The strip is READ-PATH only: the overlay
-table keeps every row, and the paged `…/rows/{target}` endpoints read
-the table, never the fragment. Non-heavy fragments are byte-identical
-between variants (`TestLightOverlayReport`).
+which the card title reads); `OverlayReport` (`?full=1`) ships the
+complete lists. The strip is READ-PATH only: the overlay table keeps
+every row, and the paged `…/rows/{target}` and `…/instruments` endpoints
+read the table, never the fragment. Non-heavy fragments are byte-identical
+between variants (`TestLightOverlayReport`). The Instruments tab no
+longer requests the full report: `store/instruments.go` builds its roster
+server-side from the stored fragments with the same window and class rules
+as the old client vocabulary, copying numeric literals raw and paging the
+result.
 
 ### Rebuild paths
 
@@ -214,7 +218,8 @@ between variants (`TestLightOverlayReport`).
 ## API surface
 
 All bodies JSON; errors are `{"err": msg}`. Routes registered in
-`server/server.go`, `server/series.go`, `server/flex.go`.
+`server/server.go`, `server/series.go`, `server/rows.go`,
+`server/instruments.go`, `server/flex.go`.
 
 | Route | Store call | Notes |
 |---|---|---|
@@ -226,7 +231,11 @@ All bodies JSON; errors are `{"err": msg}`. Routes registered in
 | `GET /api/accounts/{id}/report` | `LightOverlayReport` / `OverlayReport` | merged fragments `{targets, sources}`; fragments share the `/api/jobs/{id}/view` shape; default LIGHT (`rowsLaw` lists empty + `rows_count`), `?full=1` complete; `?targets=a,b` keeps only named targets |
 | `GET /api/accounts/{id}/rows/{target}` | `Rows` | one paged window of a heavy list: collect → period window → text filter → sort → slice; reply `{<list>, total, matched}` with rows as raw stored bytes; params `q,sort,dir,from,to,offset,limit` (limit ≤250; `q` is whitespace terms — bare words AND as folded substrings across non-masked fields, `col:"value"` terms exact-folded equal a stored path's displayed cell text (same col OR, cols AND, `(blank)` = missing/null/empty; masked account/members paths never match); sort on one column, ties keep document order) |
 | `GET /api/accounts/{id}/rows/{target}/values` | `RowValues` | distinct displayed cell texts with counts of one heavy-list column over the window: reply `{values:[{v,n}], distinct}` (top 300 by count then name; `q` filters values by folded substring); params `col,from,to,q`; `col` is a stored path, masked ⇒ 400, unknown target ⇒ 404 |
+| `GET /api/accounts/{id}/instruments` | `Instruments` | server-built Instruments roster page: `{rows, total, matched, counts, all_total, as_of}`; params `q,sort,dir,from,to,offset,limit`; same window/filter/sort grammar as `/rows`; rows carry `symbol,description,instrument,sector,currency,is_open,market_value,unrealized_pnl` with raw numeric literals; `all_total` counts the unwindowed roster |
+| `GET /api/accounts/{id}/instruments/values` | `InstrumentValues` | distinct displayed values of one roster column: reply `{values:[{v,n}], distinct}`, top 300; params `col,from,to,q` |
 | `GET /api/jobs/{id}/rows/{target}` | `Rows` | same window over one job's stored report |
+| `GET /api/jobs/{id}/instruments` | `Instruments` | same roster over one job's stored reports |
+| `GET /api/jobs/{id}/instruments/values` | `InstrumentValues` | same filter-menu values over one job's stored reports |
 | `POST /api/import` | `Import` per group | multipart `files[]` + `targets`/`tickers` (comma-joined) + `account` (`""`/`auto` = one job per detected account, `all` = one consolidated session); reply always `{"jobs":[…]}`; 422 if any job errored |
 | `GET /api/jobs/{id}` | `Jobs`+`Files`+`Periods` | `{job, files, periods}` |
 | `GET /api/jobs/{id}/report/{target}` | `Report` | stored bytes, verbatim |

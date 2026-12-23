@@ -120,9 +120,9 @@ not a consumer of the shared modules.
 | `laws.js` | `packLeads()`: measures lead cards and figure grids, writes inline `grid-template-columns` (the packing law cannot live in CSS) |
 | `Skel.svelte` / `Skeleton.svelte` | shimmer placeholders sized to the real controls (no drop-in shift when data mounts) |
 | `Upload.svelte` | `label.slab` drop/pick zone; starts the import itself and routes to the new job |
-| `ReportGrid.svelte` | the seven report tabs as one component: renders a fragment dict (`{target: report}` — identical shape from the account overlay or a job view) as Panel cards; the eighth `instruments` tab-delegate renders `Instruments.svelte`; props `{tab, period, frag, sources, seriesAccount, strict, syms, setsyms}` |
-| `Instruments.svelte` | the instruments tab: the symbol vocabulary (`vocabOf`) as chips + ledger; a pick re-slices the SAME fragments per symbol — sums only over additive rows, non-additive values print nothing; absent family prints the book rows; history lines from `/api/series/{holdings,weights}` per `dim` |
-| `instruments.js` | `vocabOf(frag, w)`: the roster — under All periods the book-wide union of symbol lists; under a window pick it COLLAPSES to symbols carrying a dated per-symbol row in the window (holdings `as_of`, weights snapshot `date`, loan-window `start`); undated aggregate lists never contribute roster rows under a pick (currency `Cash` identities excluded); `identityIndex`: description/instrument/sector with holdings > contribution > trade-summary precedence |
+| `ReportGrid.svelte` | the seven report tabs as one component: renders a fragment dict (`{target: report}` — identical shape from the account overlay or a job view) as Panel cards; the eighth `instruments` tab-delegate renders `Instruments.svelte`; props `{tab, period, frag, sources, seriesAccount, strict, jobID}` |
+| `Instruments.svelte` | the instruments tab: the server-paged symbol vocabulary; reads `instrumentsPage(account/job)` with `counts`/`all_total`/`as_of`, passes a `fetchRows` that also stores the roster meta for the lead count and class legend, and feeds Table's filter menu through `instrumentValues` |
+| `instruments.js` | shared report-fragment row adapters (`tradeFlat`, `openFlagIf`, `spRow`, `perfFlat`) and the instrument-class descriptor `classOf` used by Instruments and Table chips |
 | `rows.js` | the client mirror of `store/rows.go` `rowsLaw`: `ROWS_LAW` (list key + nested-path map, e.g. `bought_proceeds → bought.proceeds_base`) and `fetchFor(target, acct, map)`, which builds `Table`'s `fetchRows` prop over `api.rows()` (column terms ride the law to stored paths; `.values(col, q, from, to)` feeds the filter menu via `api.rowValues()`) |
 | `Settings.svelte` | analysis knobs (rf/alpha/horizon/tickers/account) persisted to localStorage, applied silently to every import |
 | `Consolidated.svelte` | the `consolidated` account setting (`GET/POST /api/settings`) |
@@ -137,15 +137,15 @@ not a consumer of the shared modules.
   `r.text()` fallback so a non-JSON error body still surfaces), `say(e)`
   (one human sentence per known failure), `importFiles` (multipart
   `files[]`). Two report caches, both module-global: `jview(id)` holds
-  each job's `{job, view}` (immutable per import), `areport(acct, {full,
-  targets})` holds the account's overlay promise — LIGHT variant under
-  `${acct}|0|` (default tabs), FULL under `${acct}|1|<targets>` (Instruments
-  tab requests only its target list). `rows(acct,
+  each job's `{job, view}` (immutable per import), `areport(acct)` holds
+  the account's light overlay promise shared by every tab. `rows(acct,
   target, p)` fetches one page from the `/rows` endpoint (reply
-  `{list, total, matched}`), cached by request URL (bounded 64 pages,
-  busted with the report caches); `rowValues(acct, target, p)` fetches one
-  column filter menu page from `/rows/{target}/values` (reply
-  `{values:[{v,n}], distinct}`). Every mutation busts them:
+  `{list, total, matched}`), `instrumentsPage(acct, jobID, p)` fetches
+  one Instruments roster page (`{rows, total, matched, counts, all_total,
+  as_of}`), both cached by request URL in the same bounded 64-page map
+  busted with the report caches; `rowValues(acct, target, p)` and
+  `instrumentValues(acct, jobID, p)` fetch one column filter menu page
+  (reply `{values:[{v,n}], distinct}`). Every mutation busts them:
   `dropReport(id)` on delete, `dropReportAll()` after an import (any
   import can move any overlay), `clearReports()` when a backfill swaps
   report generations.
