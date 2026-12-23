@@ -192,13 +192,10 @@ import { packLeads } from '$lib/laws.js';
 			return v == null || !/^-?[\d.]+$/.test(v) ? p : { ...p, rec: String(p.rec).replace('{"', `{"nav":${v},"`) };
 		});
 	});
-	// PortfolioAnalyst report cards: activity parses ship a perf-summary
-	// stub with empty records, so the gate is the records themselves.
-	const isPA = $derived(!!t('perf-summary').records?.length);
+	// The perf-summary components block feeds the fallback NAV waterfall.
 	const psRec = $derived((t('perf-summary').records ?? [])[0] ?? null);
-	// The perf-summary components block feeds the NAV waterfall.
 	const psWfRows = $derived.by(() => {
-		if (!psRec?.components) return [];
+		if (!psRec?.components || psRec.opening_nav == null || psRec.closing_nav == null) return [];
 		const out = [{ k: 'Opening', to: psRec.opening_nav, kind: 'anchor' }];
 		let cum = psRec.opening_nav;
 		for (const [k, v] of Object.entries(psRec.components)) {
@@ -209,8 +206,6 @@ import { packLeads } from '$lib/laws.js';
 		out.push({ k: 'Closing', to: psRec.closing_nav, kind: 'anchor' });
 		return out;
 	});
-	let cwWfPa = $state(0);
-	const svgWfPa = $derived(isPA ? waterfall(psWfRows, cwWfPa || 1000) : '');
 	// Risk measures are long (one record per measure); pivot measures ×
 	// benchmarks into columns. The measure name is the field key, so cell()
 	// formats each row by it (ratio 3dp, *_pct 2dp, vami 2dp…).
@@ -277,30 +272,54 @@ import { packLeads } from '$lib/laws.js';
 	const allocHead = $derived(allocLast ? '$' + litFmt(allocLast.nav, 'closing_nav') : 'n/a');
 	// Waterfall pairs the newest windowed attribution record with the NAV
 	// record of the same period for honest opening/closing anchors.
-	const wfRows = $derived.by(() => {
-		const a = last(per(flat(ser.attribution ?? []), w));
-		const nv = a && per(flat(ser['nav-series'] ?? []), w).find((p) => p.period_from === a.period_from);
-		if (!nv) return [];
-		const open = num(nv.rec, 'opening_nav'),
-			close = num(nv.rec, 'closing_nav');
-		if (open == null || close == null) return [];
-		const rows = [{ k: 'Opening', to: open, kind: 'anchor' }];
-		let cum = open;
-		for (const k of ATTR_ORDER) {
-			const v = num(a.rec, k);
-			if (v == null || v === 0) continue;
-			rows.push({
-				k: label(k),
-				from: cum,
-				to: cum + v,
-				v,
-				raw: litFmt(lit(a.rec, k), k),
-				kind: k === 'flows' ? 'flow' : v >= 0 ? 'up' : 'down'
-			});
-			cum += v;
+	const bridge = $derived.by(() => {
+		const attrs = recs('attribution');
+		if (attrs.length) {
+			const allNav = t('nav-series').records ?? [];
+			const from = attrs[0].period_from;
+			const to = attrs[attrs.length - 1].period_to;
+			const navRows = allNav.filter((r) => r.period_to >= from && r.period_from <= to);
+			const nav = last(navRows) ?? last(recs('perf-summary'));
+			const lead = windowLead(allNav, navRows, nav);
+			const attr = mergeAttr(attrs);
+			if (attr && lead.open != null && lead.close != null) {
+				const rows = [{ k: 'Opening', to: lead.open, kind: 'anchor' }];
+				let cum = lead.open;
+				for (const k of ATTR_ORDER) {
+					const v = attr.buckets?.[k];
+					if (v == null || v === 0) continue;
+					rows.push({
+						k: label(k),
+						from: cum,
+						to: cum + v,
+						v,
+						raw: money(v),
+						kind: k === 'flows' ? 'flow' : v >= 0 ? 'up' : 'down'
+					});
+					cum += v;
+				}
+				if (attr.residual != null && attr.residual !== 0) {
+					rows.push({
+						k: 'Residual',
+						from: cum,
+						to: cum + attr.residual,
+						v: attr.residual,
+						raw: money(attr.residual),
+						kind: attr.residual >= 0 ? 'up' : 'down'
+					});
+					cum += attr.residual;
+				}
+				rows.push({ k: 'Closing', to: lead.close, kind: 'anchor' });
+				const sub = attrs.length > 1 ? spanOf(attrs) : (attrs[0].period ?? attrs[0].period_from);
+				return { rows, sub, notes: notes('attribution') };
+			}
+			return { rows: [], sub: '', notes: notes('attribution') };
 		}
-		rows.push({ k: 'Closing', to: close, kind: 'anchor' });
-		return rows;
+		if (psWfRows.length) {
+			const sub = psRec?.period_from && psRec?.period_to ? `${psRec.period_from} → ${psRec.period_to}` : '';
+			return { rows: psWfRows, sub, notes: notes('perf-summary') };
+		}
+		return { rows: [], sub: '', notes: [] };
 	});
 
 	// as-of charts read the report fragments like every other card.
@@ -371,7 +390,7 @@ import { packLeads } from '$lib/laws.js';
 	const allocReady = $derived(
 		!seriesAccount || !!(serReady['allocation-series'] && serReady['nav-series'])
 	);
-	const svgWf = $derived(waterfall(wfRows, cwWf || 1000));
+	const svgWf = $derived(waterfall(bridge.rows, cwWf || 1000));
 	const svgHour = $derived(hourHist(hourRows, cwHour || 1000));
 	const svgWash = $derived(hbars(washRows, cwWash || 460));
 	const svgHold = $derived(hbars(holdRows, cwHold || 460));
@@ -609,24 +628,6 @@ import { packLeads } from '$lib/laws.js';
 	{@const chain = t('twr').chain}
 	{@const x = last(recs('xirr'))}
 	<div class="grid g2">
-		{#if isPA}
-			<Panel title="Analysis summary" klass="span" lead notes={notes('perf-summary')} sub={wsub('perf-summary')}>
-				<div class="big">{pctVal(psRec?.return_cumulative_pct)}</div>
-				<div class="grid g4" style="margin:14px 0">
-					<div><span class="sub">Opening NAV</span><div class="big">${money(psRec?.opening_nav)}</div></div>
-					<div><span class="sub">Closing NAV</span><div class="big">${money(psRec?.closing_nav)}</div></div>
-					<div>
-						<span class="sub">Best {psRec?.best_return_period}</span>
-						<div class="big">{pctVal(psRec?.best_return_pct)}</div>
-					</div>
-					<div>
-						<span class="sub">Worst {psRec?.worst_return_period}</span>
-						<div class="big">{pctVal(psRec?.worst_return_pct)}</div>
-					</div>
-				</div>
-				<div bind:clientWidth={cwWfPa}>{@html svgWfPa}</div>
-			</Panel>
-		{/if}
 			<Panel title="Risk measures" klass="span" notes={notes('risk-measures')} sub={wsub('risk-measures', true)}>
 				<Table rows={riskRows} cols={riskCols} />
 			</Panel>
@@ -744,7 +745,7 @@ import { packLeads } from '$lib/laws.js';
 				<AnalysisCharts points={retPts} mode="bars" height={320} />
 			</Panel>
 		{/if}
-		<Panel title="Attribution bridge" klass="span" notes={notes('attribution')}>
+		<Panel title="Bridge, opening NAV to closing NAV" klass="span" notes={bridge.notes} sub={bridge.sub}>
 			{#if svgWf}<div bind:clientWidth={cwWf}>{@html svgWf}</div>{:else}<p class="sub">Needs an attribution period paired with its NAV record.</p>{/if}
 		</Panel>
 		<Panel title="Risk ratios" klass="span" notes={notes('risk-ratios', [], ['files skipped', 'same-date points'])}>
