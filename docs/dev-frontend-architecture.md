@@ -175,7 +175,8 @@ so the rail deep-links) from a fragment dict. Rules that shape them:
   cards (the undated aggregates: window-performance, risk-measures,
   financing-legs) state their
   coverage regardless of the whole flag.
-  Charts use `series()`.
+  Charts use `series()`; `ReportGrid` fetches only the active tab's series
+  targets and accumulates them per account space across tab switches.
 - `/jobs/[id]` feeds it the job's stored `view` with `strict`; charts
   then use `ownSeries()` (audit only), window `.sub`s never print, and
   the caption reads `audit · job #N · statementkit X`. Both pages fetch

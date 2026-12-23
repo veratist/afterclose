@@ -109,16 +109,31 @@ import { packLeads } from '$lib/laws.js';
 	// fallback never paints first and then swaps to the chart (the
 	// Allocation flicker). A failed fetch settles too — fallback still wins.
 	let serReady = $state({});
+	const SERIES_TARGETS = {
+		summary: ['nav-series', 'twr', 'attribution', 'return-series', 'growth-series', 'holdings'],
+		holdings: ['nav-series', 'allocation-series'],
+		perf: ['nav-series', 'twr', 'idle-cash', 'return-series'],
+		income: ['idle-cash']
+	};
+	let serSpace = '';
+	let asked = new Set();
 	$effect(() => {
 		const acct = seriesAccount;
-		if (!acct) return;
-		ser = {};
-		serReady = {}; // a new space must not paint the previous account's charts
-		readSeries(['nav-series', 'twr', 'attribution', 'idle-cash',
-			'return-series', 'growth-series', 'perf-summary', 'allocation-series', 'holdings'],
-			acct, strict,
-			(tg, p) => (ser = { ...ser, [tg]: p }),
-			(tg) => (serReady = { ...serReady, [tg]: true }));
+		const space = `${acct}|${strict ? 1 : 0}`;
+		if (serSpace !== space) {
+			serSpace = space;
+			asked = new Set();
+			ser = {};
+			serReady = {}; // a new space must not paint the previous account's charts
+		}
+		const want = SERIES_TARGETS[tab] ?? [];
+		if (!acct || !want.length) return;
+		const todo = want.filter((tg) => !asked.has(tg));
+		if (!todo.length) return;
+		for (const tg of todo) asked.add(tg);
+		readSeries(todo, acct, strict,
+			(tg, p) => { if (serSpace === space) ser = { ...ser, [tg]: p }; },
+			(tg) => { if (serSpace === space) serReady = { ...serReady, [tg]: true }; });
 	});
 
 	// On nav-series/twr/attribution the dim column carries an account
