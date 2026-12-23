@@ -247,6 +247,23 @@ func TestImportPerAccountAndConsolidated(t *testing.T) {
 	}
 }
 
+func TestReportTargetsFilter(t *testing.T) {
+	srv := newTest(t)
+	importJobs(t, srv, "", fixture(t, "U63921102_20220803.csv"))
+	var rep struct {
+		Targets map[string]json.RawMessage `json:"targets"`
+		Sources map[string]json.RawMessage `json:"sources"`
+	}
+	url := srv.URL + "/api/accounts/U63921102/report?full=1&targets=symbol-pnl"
+	if get(t, url, &rep) != 200 {
+		t.Fatal("filtered report fetch")
+	}
+	if len(rep.Targets) != 1 || len(rep.Sources) != 1 ||
+		rep.Targets["symbol-pnl"] == nil {
+		t.Fatalf("targets %v sources %v", rep.Targets, rep.Sources)
+	}
+}
+
 func TestSettingsRoundTrip(t *testing.T) {
 	srv := newTest(t)
 	get := func() string {

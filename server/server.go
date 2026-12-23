@@ -40,7 +40,7 @@ func New(st *store.Store) http.Handler {
 	// The account's merged report (store/overlay.go): fragments in the
 	// same shapes as /api/jobs/{id}/view, plus per-target provenance.
 	// Default is the LIGHT variant (rowsLaw lists stripped + rows_count);
-	// ?full=1 (Instruments tab) ships the complete lists.
+	// ?full=1 ships complete lists. &targets=a,b slices to named targets.
 	m.HandleFunc("GET /api/accounts/{id}/report", func(w http.ResponseWriter, r *http.Request) {
 		acct := r.PathValue("id")
 		var targets map[string]json.RawMessage
@@ -54,6 +54,20 @@ func New(st *store.Store) http.Handler {
 		if err != nil {
 			jsonErr(w, 500, err.Error())
 			return
+		}
+		if raw := r.URL.Query().Get("targets"); raw != "" {
+			keep := map[string]bool{}
+			for _, name := range strings.Split(raw, ",") {
+				if name = strings.TrimSpace(name); name != "" {
+					keep[name] = true
+				}
+			}
+			for name := range targets {
+				if !keep[name] {
+					delete(targets, name)
+					delete(sources, name)
+				}
+			}
 		}
 		writeJSON(w, map[string]any{"account": acct,
 			"targets": targets, "sources": sources}, nil)
