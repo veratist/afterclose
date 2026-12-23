@@ -149,6 +149,7 @@ func New(st *store.Store) http.Handler {
 	flexRoutes(m, st)
 	seriesRoutes(m, st)
 	rowsRoutes(m, st)
+	instrumentsRoutes(m, st)
 	return m
 }
 
