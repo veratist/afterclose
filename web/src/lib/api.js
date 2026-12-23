@@ -47,15 +47,16 @@ export function dropReport(id) {
 // Account overlay cache: one /api/accounts/{id}/report per account,
 // module-globally like jview, so rail nav paints from cache. The light
 // variant (heavy lists stripped, rows_count instead) rides the default
-// key; ?full=1 (Instruments tab) is cached under `${acct}|1`.
+// key; ?full=1 rides the targets-scoped key (Instruments tab).
 const areports = new Map();
-const akey = (acct, opts) => `${acct}|${opts.full ? 1 : 0}`;
+const akey = (acct, opts) => `${acct}|${opts.full ? 1 : 0}|${opts.targets ?? ''}`;
 
 export function areport(acct, opts = {}) {
 	const key = akey(acct, opts);
 	let ent = areports.get(key);
 	if (!ent) {
-		const url = `/api/accounts/${encodeURIComponent(acct)}/report${opts.full ? '?full=1' : ''}`;
+		let url = `/api/accounts/${encodeURIComponent(acct)}/report${opts.full ? '?full=1' : ''}`;
+		if (opts.targets) url += `${opts.full ? '&' : '?'}targets=${encodeURIComponent(opts.targets)}`;
 		ent = { p: null, v: null };
 		ent.p = jget(url)
 			.then((v) => {

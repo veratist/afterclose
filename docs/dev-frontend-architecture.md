@@ -140,9 +140,10 @@ not a consumer of the shared modules.
   `r.text()` fallback so a non-JSON error body still surfaces), `say(e)`
   (one human sentence per known failure), `importFiles` (multipart
   `files[]`). Two report caches, both module-global: `jview(id)` holds
-  each job's `{job, view}` (immutable per import), `areport(acct, {full})`
-  holds the account's overlay promise — LIGHT variant under `${acct}|0`
-  (default tabs), FULL under `${acct}|1` (Instruments tab). `rows(acct,
+  each job's `{job, view}` (immutable per import), `areport(acct, {full,
+  targets})` holds the account's overlay promise — LIGHT variant under
+  `${acct}|0|` (default tabs), FULL under `${acct}|1|<targets>` (Instruments
+  tab requests only its target list). `rows(acct,
   target, p)` fetches one page from the `/rows` endpoint (reply
   `{list, total, matched}`); `rowValues(acct, target, p)` fetches one
   column filter menu page from `/rows/{target}/values` (reply

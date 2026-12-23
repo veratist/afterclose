@@ -23,11 +23,14 @@
 	let repKey = '';
 	let seenGen = -1;
 
+	const INSTRUMENTS_TARGETS = 'holdings,weights,symbol-pnl,trades,dividends,borrow-fees,stock-loan,wash-sales,basis-recon,ledger,roll-yield';
+
 	$effect(() => {
 		const gen = backfill.gen; // a completed background re-parse swaps the overlay
 		const sel = account.sel;
 		const tab = cur.tab;
 		const full = tab === 'instruments';
+		const opts = full ? { full, targets: INSTRUMENTS_TARGETS } : { full };
 		const k = `${sel}|${full ? 1 : 0}`;
 		err = '';
 		if (gen !== seenGen) {
@@ -37,14 +40,14 @@
 		}
 		// Only the Instruments tab needs the full lists (ledgers); every
 		// other tab drives heavy cards from /rows and takes the light one.
-		const hit = areportPeek(sel, { full });
+		const hit = areportPeek(sel, opts);
 		if (hit) {
 			rep = hit;
 			repKey = k;
 		} else if (repKey !== k) {
 			rep = null;
 		}
-		areport(sel, { full })
+		areport(sel, opts)
 			.then((r) => {
 				if (account.sel === sel && cur.tab === tab) {
 					rep = r;
