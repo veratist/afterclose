@@ -143,10 +143,20 @@ import { money, pct } from './fmt.js';
 
 	// --- snapshot history (symbol-grained series rows) -------------------
 	let ser = $state({});
+	let serSpace = '';
+	let askedSpace = '';
 	$effect(() => {
 		const acct = seriesAccount;
-		if (!acct || !picked.length) return;
-		readSeries(['holdings', 'weights'], acct, strict, (tg, p) => (ser = { ...ser, [tg]: p }));
+		const space = `${acct}|${strict ? 1 : 0}`;
+		if (serSpace !== space) {
+			serSpace = space;
+			askedSpace = '';
+			ser = {};
+		}
+		if (!acct || !picked.length || askedSpace === space) return;
+		askedSpace = space;
+		readSeries(['holdings', 'weights'], acct, strict,
+			(tg, p) => { if (serSpace === space) ser = { ...ser, [tg]: p }; });
 	});
 	// A group line sums a date only when EVERY picked symbol reported it —
 	// a partial book is not a group total. Labels join the stored literals.
