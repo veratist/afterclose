@@ -96,9 +96,10 @@ func (s *Store) Backfill() BackfillStatus {
 // staleSQL is the done-job staleness predicate shared by the whole-list
 // scan and the single-job re-check; bound args = the linked lib version
 // and the current series-law stamp. A migration that changes the SHAPE of
-// a rebuildable cache must clear the affected jobs' stamps here
-// (migration 5 rebuilds `series` empty and clears stamps) — user_version
-// DDL always completes inside store.Open, before StartBackfill lists jobs.
+// a rebuildable cache must leave affected jobs stale here (migration 5
+// rebuilds `series` empty; migration 8 adds the stamp default, and
+// syncSeriesLaw clears stamps on a law mismatch) — user_version DDL always
+// completes inside store.Open, before StartBackfill lists jobs.
 const staleSQL = `status='done' AND (sk_version <> ? OR series_law <> ?
   OR (meta LIKE '%"ibkr-portfolio-csv"%' AND NOT EXISTS (
     SELECT 1 FROM series WHERE job_id = jobs.id

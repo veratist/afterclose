@@ -26,8 +26,8 @@ import (
 // with the original four tables) replays batch 1 as a no-op and then upgrades.
 // DDL here is synchronous inside Open and therefore predates every other
 // writer; a batch that changes the SHAPE of a rebuildable cache rebuilds it
-// and must leave the affected jobs matching staleSQL (store/backfill.go) so
-// the async re-parse converges them (migration 5 / series is the pattern).
+// and leaves the affected jobs stale (the series_law stamp clears or a new
+// column defaults empty) so the async re-parse converges them.
 var migrations = []string{
 	`CREATE TABLE IF NOT EXISTS accounts(
   id TEXT PRIMARY KEY, first_seen TEXT);
