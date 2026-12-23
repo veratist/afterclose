@@ -4,9 +4,10 @@
 import { jget } from '$lib/api.js';
 
 const KEY = 'afterclose.acct';
+const saved = typeof localStorage !== 'undefined' ? localStorage.getItem(KEY) : '';
 
 export const account = $state({
-	sel: 'all',
+	sel: saved || 'all',
 	known: [],
 	cov: null // null until the first coverage read; the rail draws a placeholder
 });
