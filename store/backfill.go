@@ -4,20 +4,22 @@ import (
 	"database/sql"
 	"errors"
 	"log"
+	"time"
 
 	"github.com/heshiming/afterclose/parse"
 )
 
 // BackfillStatus describes the background re-parse that serve starts when
 // jobs were parsed by a different statementkit version: done/total jobs
-// swapped, re-parses that failed (those jobs keep their old reports), and
-// the linked library version everything is converging to.
+// swapped, re-parses that failed (those jobs keep their old reports), the
+// linked library version everything is converging to, and the boot run id.
 type BackfillStatus struct {
 	Running bool   `json:"running"`
 	Total   int    `json:"total"`
 	Done    int    `json:"done"`
 	Failed  int    `json:"failed"`
 	Version string `json:"version"`
+	Run     string `json:"run"`
 }
 
 // StartBackfill re-runs staleJobIDs in a background goroutine (see
@@ -38,7 +40,7 @@ func (s *Store) StartBackfill() error {
 		return err
 	}
 	st := &BackfillStatus{Running: len(ids) > 0, Total: len(ids),
-		Version: parse.Version()}
+		Version: parse.Version(), Run: time.Now().UTC().Format(time.RFC3339Nano)}
 	s.bfMu.Lock()
 	s.bf = st
 	s.bfMu.Unlock()

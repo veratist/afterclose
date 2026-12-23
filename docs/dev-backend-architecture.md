@@ -189,7 +189,8 @@ between variants (`TestLightOverlayReport`).
   "Known gap"). A failed re-parse logs
   and retries next start. `serve` runs the same list through
   `StartBackfill`: a goroutine walks the stale jobs after boot, counters
-  ride `GET /api/backfill` (`{running,total,done,failed,version}`), and
+  ride `GET /api/backfill` (`{running,total,done,failed,version,run}`; `run`
+  is the boot run id), and
   the rail shows a progress strip; each job's swap is one tx commit, so
   readers see the old report until it succeeds. Coexistence with the
   migration sequence: `user_version` DDL completes inside `store.Open`, and
@@ -219,7 +220,7 @@ All bodies JSON; errors are `{"err": msg}`. Routes registered in
 |---|---|---|
 | `GET /api/accounts` | `Accounts()` | only meta-proven ids |
 | `GET /api/coverage` | `Coverage()` | `{files, accounts, through}` |
-| `GET /api/backfill` | `Backfill()` | re-parse progress `{running,total,done,failed,version}` |
+| `GET /api/backfill` | `Backfill()` | re-parse progress `{running,total,done,failed,version,run}` |
 | `GET /api/jobs` | `Jobs("")` | newest first; Format/Accounts/Source derived |
 | `GET /api/accounts/{id}/jobs` | `Jobs(id)` | |
 | `GET /api/accounts/{id}/report` | `LightOverlayReport` / `OverlayReport` | merged fragments `{targets, sources}`; fragments share the `/api/jobs/{id}/view` shape; default LIGHT (`rowsLaw` lists empty + `rows_count`), `?full=1` complete |
