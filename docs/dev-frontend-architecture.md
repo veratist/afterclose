@@ -177,6 +177,8 @@ so the rail deep-links) from a fragment dict. Rules that shape them:
   coverage regardless of the whole flag.
   Charts use `series()`; `ReportGrid` fetches only the active tab's series
   targets and accumulates them per account space across tab switches.
+  A cached report variant (`areportPeek`) paints without blanking, so
+  light-tab switches keep `ReportGrid` mounted instead of re-fetching rows.
 - `/jobs/[id]` feeds it the job's stored `view` with `strict`; charts
   then use `ownSeries()` (audit only), window `.sub`s never print, and
   the caption reads `audit · job #N · statementkit X`. Both pages fetch

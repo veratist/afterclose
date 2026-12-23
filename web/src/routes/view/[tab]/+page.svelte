@@ -1,7 +1,7 @@
 <script>
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
-	import { areport, say } from '$lib/api.js';
+	import { areport, areportPeek, say } from '$lib/api.js';
 	import Panel from '$lib/Panel.svelte';
 	import ReportGrid from '$lib/ReportGrid.svelte';
 	import Skeleton from '$lib/Skeleton.svelte';
@@ -20,23 +20,42 @@
 
 	let rep = $state(null); // {account, targets, sources}
 	let err = $state('');
+	let repKey = '';
+	let seenGen = -1;
 
 	$effect(() => {
-		backfill.gen; // a completed background re-parse swaps the overlay
+		const gen = backfill.gen; // a completed background re-parse swaps the overlay
 		const sel = account.sel;
 		const tab = cur.tab;
+		const full = tab === 'instruments';
+		const k = `${sel}|${full ? 1 : 0}`;
 		err = '';
+		if (gen !== seenGen) {
+			seenGen = gen;
+			rep = null;
+			repKey = '';
+		}
 		// Only the Instruments tab needs the full lists (ledgers); every
 		// other tab drives heavy cards from /rows and takes the light one.
-		rep = null;
-		areport(sel, { full: tab === 'instruments' })
+		const hit = areportPeek(sel, { full });
+		if (hit) {
+			rep = hit;
+			repKey = k;
+		} else if (repKey !== k) {
+			rep = null;
+		}
+		areport(sel, { full })
 			.then((r) => {
-				if (account.sel === sel && cur.tab === tab) rep = r;
+				if (account.sel === sel && cur.tab === tab) {
+					rep = r;
+					repKey = k;
+				}
 			})
 			.catch((e) => {
 				console.error(e);
 				if (account.sel === sel && cur.tab === tab) {
 					rep = { targets: {}, sources: {} }; // honest empty
+					repKey = k;
 					err = say(e);
 				}
 			});

@@ -49,20 +49,32 @@ export function dropReport(id) {
 // variant (heavy lists stripped, rows_count instead) rides the default
 // key; ?full=1 (Instruments tab) is cached under `${acct}|1`.
 const areports = new Map();
+const akey = (acct, opts) => `${acct}|${opts.full ? 1 : 0}`;
 
 export function areport(acct, opts = {}) {
-	const key = `${acct}|${opts.full ? 1 : 0}`;
-	if (!areports.has(key)) {
+	const key = akey(acct, opts);
+	let ent = areports.get(key);
+	if (!ent) {
 		const url = `/api/accounts/${encodeURIComponent(acct)}/report${opts.full ? '?full=1' : ''}`;
-		areports.set(
-			key,
-			jget(url).catch((e) => {
-				areports.delete(key);
-				throw e;
+		ent = { p: null, v: null };
+		ent.p = jget(url)
+			.then((v) => {
+				ent.v = v;
+				return v;
 			})
-		);
+			.catch((err) => {
+				areports.delete(key);
+				throw err;
+			});
+		areports.set(key, ent);
 	}
-	return areports.get(key);
+	return ent.p;
+}
+
+// Synchronous cache hit for tab switches: a cached variant paints without
+// blanking the page or remounting ReportGrid.
+export function areportPeek(acct, opts = {}) {
+	return areports.get(akey(acct, opts))?.v ?? null;
 }
 
 // One page of a heavy table list: window/filter/sort server-side
