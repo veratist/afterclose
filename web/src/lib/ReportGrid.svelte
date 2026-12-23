@@ -61,6 +61,7 @@ import { packLeads } from '$lib/laws.js';
 
 	// Attribution buckets print in this order under plain-English names.
 	const ATTR_ORDER = ['mtm', 'income', 'fees', 'tax', 'fx', 'flows'];
+	const RATIO_KEYS = ['return_annualized', 'volatility_annualized', 'sharpe_annualized', 'sortino_annualized'];
 	const attrRows = (attr) => {
 		const b = attr?.buckets ?? {};
 		const rows = ATTR_ORDER.filter((k) => k in b).map((k) => ({ bucket: label(k), usd: b[k] }));
@@ -687,8 +688,6 @@ import { packLeads } from '$lib/laws.js';
 						{ k: 'avg_weight' },
 						{ k: 'return' },
 						{ k: 'contribution' },
-						{ k: 'realized' },
-						{ k: 'unrealized_pnl' },
 						{ k: 'is_open', label: 'Status', right: false }
 					]}
 				/>
@@ -751,8 +750,8 @@ import { packLeads } from '$lib/laws.js';
 		<Panel title="Risk ratios" klass="span" notes={notes('risk-ratios', [], ['files skipped', 'same-date points'])}>
 			{@const r = last(per(t('risk-ratios').series ?? [], w))}
 			<div class="grid g4">
-				{#each Object.entries(r ?? {}).filter(([, v]) => typeof v === 'number').slice(0, 4) as [key, v]}
-					<div><span class="sub">{label(key)}</span><div class="big">{cell(v, key)}</div></div>
+				{#each RATIO_KEYS as key}
+					<div><span class="sub">{label(key)}</span><div class="big">{cell(r?.[key], key)}</div></div>
 				{/each}
 			</div>
 		</Panel>
@@ -785,7 +784,7 @@ import { packLeads } from '$lib/laws.js';
 				{ k: 'frequency', right: false },
 				{ k: 'from' },
 				{ k: 'to' },
-				{ k: 'alpha' },
+				{ k: 'alpha', label: 'Confidence' },
 				{ k: 'var_hist_ratio' },
 				{ k: 'cvar_hist_ratio' },
 				{ k: 'var_norm_ratio' },
