@@ -162,8 +162,8 @@ so the rail deep-links) from a fragment dict. Rules that shape them:
   panel `.sub` (the flag comes from the server merge rules, not a JS
   re-derivation).
   `period.js` `windowSub(sources, name, wide)` is the one helper; `wide`
-  cards (the undated aggregates: contribution, trade-summary,
-  window-performance, risk-measures, financing-legs) state their
+  cards (the undated aggregates: window-performance, risk-measures,
+  financing-legs) state their
   coverage regardless of the whole flag.
   Charts use `series()`.
 - `/jobs/[id]` feeds it the job's stored `view` with `strict`; charts
@@ -179,8 +179,8 @@ so the rail deep-links) from a fragment dict. Rules that shape them:
   and the DAY pick drops everything — monthly files only, the page
   prints that note. Server tables take the same window through `Table`'s
   `win` prop (`from`/`to`; day → empty), so local and server paths agree.
-- On `/view/` pages the five heavy lists (trade-summary, contribution,
-  window-performance, holdings, symbol-pnl) are SERVER tables: the light
+- On `/view/` pages the heavy targets (symbol-pnl, holdings,
+  window-performance) are SERVER tables: the light
   report strips them to `rows_count` (mechanism: dev-backend-architecture.md
   "Account overlay"), which seeds the head count; pages, filters and sorts
   go to `/rows` — one `q` carrying the query.js grammar (server twin
@@ -211,5 +211,25 @@ so the rail deep-links) from a fragment dict. Rules that shape them:
   `stackArea`) return markup strings injected via `{@html}`; they must
   wear the global `.cx-*` token classes (parent-scoped rules never reach
   injected nodes) and carry no font-size attributes.
-- Cards with no data self-hide — an empty card is a pass, not a
-  bug; null-valued records display `—` verbatim.
+- Card ownership: Summary is the quick-look tab (Net assets, P&L
+  attribution, Trading calendar, NAV/TWR charts, Holdings snapshot — the
+  latest allocation snapshot, top 5 non-zero classes by absolute total;
+  brief repeats of detail tabs are intended). Holdings owns positions and
+  exposure: Allocation, Holdings, Concentration, Position weights, Cash
+  books, Leverage, FX exposure, Symbol P&L; Concentration is one flat
+  table with an explicit Dimension column so columns align, sub = as_of.
+  Performance owns time series, the Bridge and risk: Risk measures,
+  Windows, Attribution vs benchmark, Contribution by symbol, Chain (sole
+  lead), Money-weighted, Dated flows, Period returns, Monthly returns vs
+  benchmarks, Bridge, Risk ratios, Risk series, Tail risk. The Bridge
+  (opening NAV to closing NAV) prefers windowed attribution merged
+  buckets anchored by NAV records across the attribution span, falls back
+  to perf-summary components. Income owns Dividends, Dividend symbols,
+  Interest, Idle cash and Economics; Trading owns Fill structure, Holding
+  time, Flow timing, Fills by hour, Trade summary and Futures roll cost;
+  Costs owns Borrow fees, Financing legs and Cost lines by account-year;
+  Tax owns Wash sales, Basis reconciliation and Realized short/long term.
+- Cards with no data self-hide — an empty card is a pass, not a bug;
+  null-valued records display `—` verbatim. Gates key on windowed/merged
+  rows or, for heavy `/view/` targets, `rows_count` from the light payload
+  (which ships `records: []`); a server table mounts when `rows_count > 0`.
