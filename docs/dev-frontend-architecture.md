@@ -238,6 +238,9 @@ so the rail deep-links) from a fragment dict. Rules that shape them:
   time, Flow timing, Fills by hour, Trade summary and Futures roll cost;
   Costs owns Borrow fees, Financing legs and Cost lines by account-year;
   Tax owns Wash sales, Basis reconciliation and Realized short/long term.
+  Realized short/long term prints the selected account's year rows as tiles
+  (realized_total headline, ST/LT gain/loss buckets, unrealized block when
+  the record carries it); the consolidated `all` space keeps the table.
 - Cards with no data self-hide — an empty card is a pass, not a bug;
   null-valued records display `—` verbatim. Gates key on windowed/merged
   rows or, for heavy `/view/` targets, `rows_count` from the light payload

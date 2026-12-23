@@ -917,6 +917,8 @@ import { packLeads } from '$lib/laws.js';
 		{/if}
 	</div>
 {:else if tab === 'tax'}
+	{@const stlt = recs('realized-stlt', 'account_years')}
+	{@const oneAcct = !!seriesAccount && seriesAccount !== 'all'}
 	<div class="grid g2">
 		{#if per(t('wash-sales').symbols ?? [], w).length}
 		<Panel title="Wash sales" lead notes={notes('wash-sales', [], ['duplicate fills dropped'])} sub={wsub('wash-sales')}>
@@ -931,9 +933,32 @@ import { packLeads } from '$lib/laws.js';
 		</Panel>
 		{/if}
 	</div>
-	{#if recs('realized-stlt', 'account_years').length}
+	{#if stlt.length}
 	<Panel title="Realized short/long term" klass="span" notes={notes('realized-stlt')}>
-		<Table rows={recs('realized-stlt', 'account_years')} />
+		{#if oneAcct}
+			<!-- one account selected: the account column is fixed, so print the year's figures as tiles -->
+			{#each stlt as r (r.year)}
+				<div class="big">{cell(r.realized_total, 'realized_total')}</div>
+				<div class="sub">realized total · {r.year} · {r.symbol_rows} symbol rows</div>
+				<Tiles style="margin-top:14px" pairs={[
+					['Short-term gains', 'st_profit', r.st_profit],
+					['Short-term losses', 'st_loss', r.st_loss],
+					['Long-term gains', 'lt_profit', r.lt_profit],
+					['Long-term losses', 'lt_loss', r.lt_loss]
+				]}/>
+				{#if r.unreal_st_profit != null}
+					<div class="sub" style="margin-top:14px">unrealized at year end</div>
+					<Tiles style="margin-top:8px" pairs={[
+						['Short-term gains', 'unreal_st_profit', r.unreal_st_profit],
+						['Short-term losses', 'unreal_st_loss', r.unreal_st_loss],
+						['Long-term gains', 'unreal_lt_profit', r.unreal_lt_profit],
+						['Long-term losses', 'unreal_lt_loss', r.unreal_lt_loss]
+					]}/>
+				{/if}
+			{/each}
+		{:else}
+			<Table rows={stlt} />
+		{/if}
 	</Panel>
 	{/if}
 {:else if tab === 'trading'}
