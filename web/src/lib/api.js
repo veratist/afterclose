@@ -19,10 +19,29 @@ export async function jview(id) {
 	return reports.get(id);
 }
 
+// Series cache: snapshot responses are immutable per generation like
+// reports, so tab remounts reuse them instead of refetching.
+const seriesData = new Map();
+
+export function fetchSeries(target, account) {
+	const key = `${account ?? ''}|${target}`;
+	if (!seriesData.has(key)) {
+		seriesData.set(
+			key,
+			jget(`/api/series/${encodeURIComponent(target)}?account=${encodeURIComponent(account ?? '')}`).catch((e) => {
+				seriesData.delete(key);
+				throw e;
+			})
+		);
+	}
+	return seriesData.get(key);
+}
+
 export function dropReport(id) {
 	reports.delete(id);
 	// Any import/delete changes every account's overlay merge.
 	areports.clear();
+	seriesData.clear();
 }
 
 // Account overlay cache: one /api/accounts/{id}/report per account,
@@ -68,6 +87,7 @@ export function rowValues(acct, target, p = {}) {
 
 export function dropReportAll() {
 	areports.clear();
+	seriesData.clear();
 }
 
 // A background re-parse swaps a job's stored reports, so the "immutable"
@@ -76,6 +96,7 @@ export function dropReportAll() {
 export function clearReports() {
 	reports.clear();
 	areports.clear();
+	seriesData.clear();
 }
 
 export async function jsend(url, method) {

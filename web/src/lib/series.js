@@ -1,4 +1,4 @@
-import { jget } from '$lib/api.js';
+import { fetchSeries } from '$lib/api.js';
 
 // Series points carry rec as TEXT on purpose: JSON.parse would turn the
 // exact decimals into floats before any label could show them. lit()
@@ -18,7 +18,7 @@ export const flowLit = (rec) => lit(rec, 'flows_net') ?? lit(rec, 'Deposits & Wi
 export const flowNum = (rec) => num(rec, 'flows_net') ?? num(rec, 'Deposits & Withdrawals');
 
 export async function series(target, account) {
-	const r = await jget(`/api/series/${target}?account=${encodeURIComponent(account ?? '')}`);
+	const r = await fetchSeries(target, account);
 	return r.points ?? [];
 }
 
@@ -26,7 +26,7 @@ export async function series(target, account) {
 // activity job would paint the entity's portfolio rows as its own.
 // Account pages use series(), which takes the API's `all` fallback.
 export async function ownSeries(target, account) {
-	const r = await jget(`/api/series/${target}?account=${encodeURIComponent(account ?? '')}`);
+	const r = await fetchSeries(target, account);
 	return (r.account_used ?? '') === (account ?? '') ? (r.points ?? []) : [];
 }
 

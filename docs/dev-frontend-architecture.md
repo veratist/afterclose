@@ -157,7 +157,9 @@ not a consumer of the shared modules.
   refuses the fallback by checking `account_used`) — the fallback rules
   are in dev-database.md "Account space"; `lit(rec, key)` regexes a
   numeric literal out of the stored record TEXT (labels print the exact
-  stored decimal), `num()` floats it for geometry only.
+  stored decimal), `num()` floats it for geometry only. Both read through
+  `api.js` `fetchSeries()`, a module cache keyed account|target busted
+  with the report caches.
 
 ## The report pages (`/view/[tab]` + `/jobs/[id]`)
 
