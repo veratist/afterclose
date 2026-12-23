@@ -38,11 +38,12 @@ func lawHash() string {
 		l := overlayLaw[t]
 		fmt.Fprintf(h, "%s\x1e%d\x1e%s\x1e%s\x1e%s\x1e%s\x1e%s\x1e%s\n",
 			t, l.kind, l.list, l.freq, l.dim, l.date,
-			strings.Join(l.extra, ","), l.probe)
+			strings.Join(l.extra, ","), strings.Join(l.probe, ","))
 	}
 	// Merge-gate semantics that live outside the merge-rule table
-	// (flex-seed relaxes the wholeFragment isFlex veto) must move the hash too.
-	fmt.Fprint(h, "flex-seed-v1\n")
+	// (flex-seed relaxes the wholeFragment isFlex veto; splitFragment
+	// routes per-account blocks to member spaces) must move the hash too.
+	fmt.Fprint(h, "flex-seed-v1\nsplit-accounts-v1\n")
 	return hex.EncodeToString(h.Sum(nil))
 }
 
@@ -68,12 +69,17 @@ const (
 	// (a fills table, a FIFO view) cannot be row-merged across sessions
 	// without re-doing parse math in Go, which AGENTS rule 3 forbids.
 	wholeFragment
+	// splitFragment is wholeFragment for a spanning session: the
+	// fragment carries an accounts[] list of complete per-account
+	// blocks. The stamp space keeps the whole fragment; each member
+	// space named in it keeps its own block verbatim.
+	splitFragment
 )
 
 // law names the merge machinery for one target: the list key to merge,
 // the record fields feeding the merge key (mkey = account + frequency +
-// dim + date + extras), and for wholeFragment the probe key whose
-// emptiness marks a stub fragment.
+// dim + date + extras), and for wholeFragment/splitFragment the probe
+// keys whose emptiness marks a stub fragment (any non-empty passes).
 type law struct {
 	kind  lawKind
 	list  string
@@ -81,7 +87,7 @@ type law struct {
 	dim   string   // record field lifted into mkey
 	date  string   // record date field (also the assembly order key)
 	extra []string // record identity fields
-	probe string   // wholeFragment: empty-check key
+	probe []string // whole/splitFragment: content-check keys
 }
 
 // overlayLaw covers every target the app's import list ships. Date/
@@ -89,55 +95,58 @@ type law struct {
 // docs/src/extractors.md "Merge keys").
 var overlayLaw = map[string]law{
 	// dated record sets — the same keying seriesCfg uses for charts
-	"nav-series":        {recordSet, "records", "rec", "", "period_from", nil, ""},
-	"twr":               {recordSet, "records", "rec", "", "period_from", nil, ""},
-	"attribution":       {recordSet, "records", "rec", "", "period_from", nil, ""},
-	"return-series":     {recordSet, "records", "top", "", "period_from", nil, ""},
-	"growth-series":     {recordSet, "records", "top", "", "period_from", nil, ""},
-	"perf-summary":      {wholeFragment, "", "", "", "", nil, "records"},
-	"allocation-series": {recordSet, "records", "top", "class", "period_from", nil, ""},
-	"xirr":              {recordSet, "records", "", "", "period_from", nil, ""},
-	"idle-cash":         {recordSet, "months", "", "", "month", nil, ""},
-	"income":            {recordSet, "account_years", "", "", "year", nil, ""},
-	"realized-stlt":     {recordSet, "account_years", "", "", "year", nil, ""},
-	"fx-exposure":       {recordSet, "months", "", "", "month", nil, ""},
+	"nav-series":        {recordSet, "records", "rec", "", "period_from", nil, nil},
+	"twr":               {recordSet, "records", "rec", "", "period_from", nil, nil},
+	"attribution":       {recordSet, "records", "rec", "", "period_from", nil, nil},
+	"return-series":     {recordSet, "records", "top", "", "period_from", nil, nil},
+	"growth-series":     {recordSet, "records", "top", "", "period_from", nil, nil},
+	"perf-summary":      {wholeFragment, "", "", "", "", nil, []string{"records"}},
+	"allocation-series": {recordSet, "records", "top", "class", "period_from", nil, nil},
+	"xirr":              {recordSet, "records", "", "", "period_from", nil, nil},
+	"idle-cash":         {recordSet, "months", "", "", "month", nil, nil},
+	"income":            {recordSet, "account_years", "", "", "year", nil, nil},
+	"realized-stlt":     {recordSet, "account_years", "", "", "year", nil, nil},
+	"fx-exposure":       {recordSet, "months", "", "", "month", nil, nil},
 	// snapshot sets (same machinery, date key)
-	"weights":    {recordSet, "snapshots", "", "", "date", nil, ""},
-	"cash-books": {recordSet, "books", "", "", "as_of", nil, ""},
-	"leverage":   {recordSet, "snapshots", "", "", "period_end", nil, ""},
-	"allocation": {recordSet, "snapshots", "", "", "period_end", nil, ""},
+	"weights":    {recordSet, "snapshots", "", "", "date", nil, nil},
+	"cash-books": {recordSet, "books", "", "", "as_of", nil, nil},
+	"leverage":   {recordSet, "snapshots", "", "", "period_end", nil, nil},
+	"allocation": {recordSet, "snapshots", "", "", "period_end", nil, nil},
 	// identity-keyed record sets
-	"concentration":      {recordSet, "records", "", "", "as_of", []string{"dimension", "name"}, ""},
-	"holdings":           {recordSet, "records", "", "", "as_of", []string{"symbol"}, ""},
-	"risk-measures":      {recordSet, "records", "", "", "", []string{"measure"}, ""},
-	"window-performance": {recordSet, "records", "", "", "", []string{"dimension", "name", "window"}, ""},
+	"concentration":      {recordSet, "records", "", "", "as_of", []string{"dimension", "name"}, nil},
+	"holdings":           {recordSet, "records", "", "", "as_of", []string{"symbol"}, nil},
+	"risk-measures":      {recordSet, "records", "", "", "", []string{"measure"}, nil},
+	"window-performance": {recordSet, "records", "", "", "", []string{"dimension", "name", "window"}, nil},
 	// symbol-pnl v2: one dated row per symbol per unit per window. The
 	// in-record window makes row-merge honest — mkey = account +
 	// frequency + period_from + symbol + period_to, pdate = period_from.
-	"symbol-pnl": {recordSet, "records", "rec", "", "period_from", []string{"symbol", "period_to"}, ""},
+	"symbol-pnl": {recordSet, "records", "rec", "", "period_from", []string{"symbol", "period_to"}, nil},
 	// one leg per account, no date
-	"financing-legs": {recordSet, "legs", "", "", "", nil, ""},
+	"financing-legs": {recordSet, "legs", "", "", "", nil, nil},
 	// window aggregates: newest qualifying fragment replaces wholesale
-	"trades":           {wholeFragment, "", "", "", "", nil, "fills"},
-	"wash-sales":       {wholeFragment, "", "", "", "", nil, "symbols"},
-	"basis-recon":      {wholeFragment, "", "", "", "", nil, "symbols"},
-	"economics":        {wholeFragment, "", "", "", "", nil, "records"},
-	"borrow-fees":      {wholeFragment, "", "", "", "", nil, "blocks"},
-	"quality":          {wholeFragment, "", "", "", "", nil, "checks"},
-	"account-rollup":   {wholeFragment, "", "", "", "", nil, "records"},
-	"risk-series":      {wholeFragment, "", "", "", "", nil, "series"},
-	"risk-ratios":      {wholeFragment, "", "", "", "", nil, "series"},
-	"tail-risk":        {wholeFragment, "", "", "", "", nil, "series"},
-	"interest":         {wholeFragment, "", "", "", "", nil, "rows"},
-	"dividends":        {wholeFragment, "", "", "", "", nil, "symbols"},
-	"perf-attribution": {wholeFragment, "", "", "", "", nil, "effects"},
-	"flow-timing":      {wholeFragment, "", "", "", "", nil, "events"},
-	"roll-yield":       {wholeFragment, "", "", "", "", nil, "rolls"},
-	"stock-loan":       {wholeFragment, "", "", "", "", nil, "symbols"},
-	"ledger":           {wholeFragment, "", "", "", "", nil, "legs"},
-	"family":           {wholeFragment, "", "", "", "", nil, "families"},
-	"subset-calendar":  {wholeFragment, "", "", "", "", nil, "calendar"},
-	"ticker-map":       {wholeFragment, "", "", "", "", nil, "sections"},
+	"wash-sales":       {wholeFragment, "", "", "", "", nil, []string{"symbols"}},
+	"basis-recon":      {wholeFragment, "", "", "", "", nil, []string{"symbols"}},
+	"economics":        {wholeFragment, "", "", "", "", nil, []string{"records"}},
+	"borrow-fees":      {wholeFragment, "", "", "", "", nil, []string{"blocks"}},
+	"quality":          {wholeFragment, "", "", "", "", nil, []string{"checks"}},
+	"account-rollup":   {wholeFragment, "", "", "", "", nil, []string{"records"}},
+	"risk-series":      {wholeFragment, "", "", "", "", nil, []string{"series"}},
+	"risk-ratios":      {wholeFragment, "", "", "", "", nil, []string{"series"}},
+	"tail-risk":        {wholeFragment, "", "", "", "", nil, []string{"series"}},
+	"interest":         {wholeFragment, "", "", "", "", nil, []string{"rows"}},
+	"dividends":        {wholeFragment, "", "", "", "", nil, []string{"symbols"}},
+	"perf-attribution": {wholeFragment, "", "", "", "", nil, []string{"effects"}},
+	"stock-loan":       {wholeFragment, "", "", "", "", nil, []string{"symbols"}},
+	"ledger":           {wholeFragment, "", "", "", "", nil, []string{"legs"}},
+	"family":           {wholeFragment, "", "", "", "", nil, []string{"families"}},
+	"subset-calendar":  {wholeFragment, "", "", "", "", nil, []string{"calendar"}},
+	"ticker-map":       {wholeFragment, "", "", "", "", nil, []string{"sections"}},
+	// per-account aggregates: spanning sessions carry an accounts[] list
+	// of complete per-account blocks; the stamp space keeps the whole
+	// fragment, each named member space its own block verbatim.
+	"trades":      {splitFragment, "accounts", "", "", "", nil, []string{"fills"}},
+	"flow-timing": {splitFragment, "accounts", "", "", "", nil, []string{"events", "dated_flows"}},
+	"roll-yield":  {splitFragment, "accounts", "", "", "", nil, []string{"rolls"}},
 }
 
 // accountSpaces are the overlay spaces one job touches: its own stamp
@@ -221,33 +230,33 @@ func applyJob(tx *sql.Tx, jobID int64, only string) error {
 	return nil
 }
 
+const upsertOverlay = `INSERT INTO overlay(account, target, mkey, pdate, rec,
+  source_job, source, applied_at) VALUES(?,?,?,?,?,?,?,?)
+  ON CONFLICT(account, target, mkey) DO UPDATE SET
+  pdate=excluded.pdate, rec=excluded.rec,
+  source_job=excluded.source_job, source=excluded.source,
+  applied_at=excluded.applied_at`
+
 func mergeFrag(tx *sql.Tx, acct, stamp, target string, l law, raw []byte,
 	jobID int64, source string, isFlex bool, now string) error {
-	upsertHead := `INSERT INTO overlay(account, target, mkey, pdate, rec,
-	  source_job, source, applied_at) VALUES(?,?,?,?,?,?,?,?)
-	  ON CONFLICT(account, target, mkey) DO UPDATE SET
-	  pdate=excluded.pdate, rec=excluded.rec,
-	  source_job=excluded.source_job, source=excluded.source,
-	  applied_at=excluded.applied_at`
-	upsert := upsertHead + ` WHERE overlay.source_job < excluded.source_job`
-	if l.kind == wholeFragment {
-		// A stub never writes. A session aggregate describes its own
-		// scope: it lands only in the space the session is stamped
-		// for, never a member's.
-		if acct != stamp || !probeNonEmpty(raw, l.probe) {
-			return nil
+	upsert := upsertOverlay + ` WHERE overlay.source_job < excluded.source_job`
+	if l.kind == wholeFragment || l.kind == splitFragment {
+		if acct == stamp {
+			// A stub never writes. The session aggregate lands in the
+			// space the session is stamped for.
+			if !probeNonEmpty(raw, l.probe) {
+				return nil
+			}
+			return writeFragment(tx, acct, target, raw, jobID, source, isFlex, now)
 		}
-		guard := "overlay.source_job < excluded.source_job"
-		if isFlex {
-			// flex-seed-v1: a Flex pull may seed or
-			// refresh its own space's aggregate — newest flex wins —
-			// but never replaces an uploaded fragment (an upload is
-			// explicit user intent; it may replace a flex seed).
-			guard = "overlay.source <> 'upload' AND " + guard
+		if l.kind == splitFragment {
+			// A spanning session ships one block per account; the
+			// member space it names gets that block verbatim.
+			if blk := accountBlock(raw, l.list, acct); blk != nil {
+				return writeFragment(tx, acct, target, blk, jobID, source, isFlex, now)
+			}
 		}
-		_, err := tx.Exec(upsertHead+" WHERE "+guard,
-			acct, target, "", "", string(raw), jobID, source, now)
-		return err
+		return nil
 	}
 	items, topFreq := elems(raw, l.list)
 	if len(items) == 0 {
@@ -302,36 +311,82 @@ func mergeFrag(tx *sql.Tx, acct, stamp, target string, l law, raw []byte,
 	return nil
 }
 
-// probeNonEmpty reports whether a wholeFragment carries content: a
-// stub (empty list / null / zero count) must never overwrite.
-func probeNonEmpty(raw []byte, key string) bool {
+// probeNonEmpty reports whether a whole/split fragment carries content:
+// any probe key non-empty passes; a stub (empty list / null / zero
+// count) must never overwrite.
+func probeNonEmpty(raw []byte, keys []string) bool {
 	var f map[string]json.RawMessage
 	if json.Unmarshal(raw, &f) != nil {
 		return false
 	}
-	v, ok := f[key]
-	if !ok {
-		return false
+	for _, key := range keys {
+		v, ok := f[key]
+		if !ok {
+			continue
+		}
+		var x any
+		if json.Unmarshal(v, &x) != nil {
+			return true
+		}
+		switch t := x.(type) {
+		case nil:
+		case []any:
+			if len(t) > 0 {
+				return true
+			}
+		case map[string]any:
+			if len(t) > 0 {
+				return true
+			}
+		case bool:
+			if t {
+				return true
+			}
+		case string:
+			if t != "" {
+				return true
+			}
+		case float64:
+			if t != 0 {
+				return true
+			}
+		default:
+			return true
+		}
 	}
-	var x any
-	if json.Unmarshal(v, &x) != nil {
-		return true
+	return false
+}
+
+// writeFragment stores one whole fragment at the space's whole-fragment
+// row (empty mkey). flex-seed-v1: a Flex pull may seed or refresh its
+// own space's aggregate — newest flex wins — but never replaces an
+// uploaded fragment (an upload is explicit user intent; it may replace
+// a flex seed).
+func writeFragment(tx *sql.Tx, acct, target string, raw []byte,
+	jobID int64, source string, isFlex bool, now string) error {
+	guard := "overlay.source_job < excluded.source_job"
+	if isFlex {
+		guard = "overlay.source <> 'upload' AND " + guard
 	}
-	switch t := x.(type) {
-	case nil:
-		return false
-	case []any:
-		return len(t) > 0
-	case map[string]any:
-		return len(t) > 0
-	case bool:
-		return t
-	case string:
-		return t != ""
-	case float64:
-		return t != 0
+	_, err := tx.Exec(upsertOverlay+" WHERE "+guard,
+		acct, target, "", "", string(raw), jobID, source, now)
+	return err
+}
+
+// accountBlock returns the split fragment's accounts[] element naming
+// acct, verbatim; nil when the session carried no block for it.
+func accountBlock(raw []byte, list, acct string) []byte {
+	items, _ := elems(raw, list)
+	for _, item := range items {
+		var m map[string]json.RawMessage
+		if json.Unmarshal(item, &m) != nil {
+			continue
+		}
+		if keyStr(m["account"]) == acct {
+			return item
+		}
 	}
-	return true
+	return nil
 }
 
 // scalars returns the fragment without its merged list and notes, as
@@ -591,7 +646,7 @@ func (s *Store) OverlayReport(account string) (map[string]json.RawMessage,
 	for _, target := range order {
 		m := byTarget[target]
 		l, known := overlayLaw[target]
-		whole := !known || l.kind == wholeFragment
+		whole := !known || l.kind == wholeFragment || l.kind == splitFragment
 		src := OverlaySource{Job: m.job, Kind: m.kind, Whole: whole}
 		switch {
 		case m.pmin != "":

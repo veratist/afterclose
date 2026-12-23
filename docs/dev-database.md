@@ -269,9 +269,15 @@ from `reports` with text plus SQL, never through the parser;
 
 - The merge rules are a table in `store/overlay.go` (`overlayLaw`), one entry per import
   target: `recordSet` targets merge one row per (account, frequency,
-  dim?, period); `wholeFragment` targets (window aggregates — `trades`,
-  `symbol-pnl`, `perf-summary`, `wash-sales`, …) keep one whole fragment
-  per account, never re-merged record by record.
+  dim?, period); `wholeFragment` targets (window aggregates — `perf-summary`,
+  `wash-sales`, `basis-recon`, …) keep one whole fragment per account,
+  never re-merged record by record; `splitFragment` targets (`trades`,
+  `flow-timing`, `roll-yield`) are spanning-session aggregates that carry
+  an `accounts[]` list of per-account blocks — the stamp space keeps the
+  whole fragment and each member space named by a block gets that block
+  verbatim, under the same guards. A whole/split fragment's `probe` keys
+  mark content: any non-empty probe key passes; an empty stub never
+  writes.
 - A stored row is only replaced by a HIGHER `source_job` — import order
   is the clock. Absence never overwrites: an empty stub keeps older
   data; a Flex pull never replaces an activity job's whole fragment;

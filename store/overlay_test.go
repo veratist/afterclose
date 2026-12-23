@@ -549,3 +549,95 @@ func TestOverlayFixturesRoundTrip(t *testing.T) {
 		}
 	}
 }
+
+// splitFragment: a spanning session's accounts[] blocks land verbatim in
+// the member spaces they name; the stamp space keeps the whole fragment;
+// the flex-seed and newer-job guards hold for member blocks too.
+func TestOverlaySplitFragmentFeedsMemberSpaces(t *testing.T) {
+	s := open(t)
+	meta := `{"files":[],"accounts":["U88611452","U63921102","U70000003"]}`
+	blkA := `{"account":"U88611452","fills":2,"records":[{"account":"U88611452","symbol":"AAA"}]}`
+	blkB := `{"account":"U63921102","fills":1,"records":[{"account":"U63921102","symbol":"ZZZ"}]}`
+	frag := `{"fills":3,"records":[{"symbol":"AAA"}],"accounts":[` + blkA + `,` + blkB +
+		`],"notes":["session note"]}`
+	addJob(t, s, "all", meta, map[string]string{"trades": frag}, true)
+	if err := s.BackfillOverlay(); err != nil {
+		t.Fatal(err)
+	}
+	tg := func(acct string) (string, OverlaySource) {
+		targets, sources, err := s.OverlayReport(acct)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(targets["trades"]), sources["trades"]
+	}
+	if got, _ := tg("all"); got != frag {
+		t.Errorf("stamp space lost the whole fragment: %s", got)
+	}
+	gotA, srcA := tg("U88611452")
+	if gotA != blkA {
+		t.Errorf("member block not verbatim: %s", gotA)
+	}
+	if !srcA.Whole || srcA.Kind != "flex" || srcA.Job != 1 {
+		t.Errorf("member source %+v, want flex job 1 whole", srcA)
+	}
+	if gotB, _ := tg("U63921102"); gotB != blkB {
+		t.Errorf("second member block: %s", gotB)
+	}
+	if gotC, _ := tg("U70000003"); gotC != "" {
+		t.Errorf("member without a block got one: %s", gotC)
+	}
+	// A member's own upload beats a newer flex block; a newer upload
+	// spanning job then replaces the flex block.
+	addJob(t, s, "U88611452", `{"files":[],"accounts":[]}`, map[string]string{
+		"trades": `{"fills":70}`}, false)
+	addJob(t, s, "all", meta, map[string]string{
+		"trades": `{"fills":4,"accounts":[{"account":"U88611452","fills":4}]}`}, true)
+	if err := s.BackfillOverlay(); err != nil {
+		t.Fatal(err)
+	}
+	if got, src := tg("U88611452"); !strings.Contains(got, `"fills":70`) || src.Kind != "upload" {
+		t.Errorf("flex block replaced an uploaded fragment: %s (%+v)", got, src)
+	}
+	addJob(t, s, "all", meta, map[string]string{
+		"trades": `{"fills":5,"accounts":[{"account":"U88611452","fills":5}]}`}, false)
+	if err := s.BackfillOverlay(); err != nil {
+		t.Fatal(err)
+	}
+	if got, src := tg("U88611452"); !strings.Contains(got, `"fills":5`) || src.Kind != "upload" {
+		t.Errorf("upload spanning fragment did not replace the flex block: %s (%+v)", got, src)
+	}
+}
+
+// flow-timing: an empty events list is not a stub while dated_flows
+// carries content — the probe is any-key-non-empty. A true stub still
+// never overwrites.
+func TestOverlayProbeListPassesDatedFlows(t *testing.T) {
+	s := open(t)
+	meta := `{"files":[],"accounts":["U88611452"]}`
+	addJob(t, s, "all", meta, map[string]string{
+		"flow-timing": `{"events":[],"dated_flows":[{"date":"2026-01-10","flow_usd":5}],` +
+			`"accounts":[{"account":"U88611452","window":{"from":"2026-01-01","to":"2026-01-31","periods":1},` +
+			`"events":[],"dated_flows":[{"date":"2026-01-10","flow_usd":5}]}]}`}, true)
+	if err := s.BackfillOverlay(); err != nil {
+		t.Fatal(err)
+	}
+	ft := func() string {
+		targets, _, err := s.OverlayReport("U88611452")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(targets["flow-timing"])
+	}
+	if got := ft(); !strings.Contains(got, `"dated_flows":[{"date":"2026-01-10"`) {
+		t.Errorf("flow-timing probe missed dated_flows: %s", got)
+	}
+	addJob(t, s, "all", meta, map[string]string{
+		"flow-timing": `{"events":[],"dated_flows":[]}`}, true)
+	if err := s.BackfillOverlay(); err != nil {
+		t.Fatal(err)
+	}
+	if got := ft(); !strings.Contains(got, `"dated_flows":[{"date":"2026-01-10"`) {
+		t.Errorf("stub overwrote the populated flow-timing fragment: %s", got)
+	}
+}

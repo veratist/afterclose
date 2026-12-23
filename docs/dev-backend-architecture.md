@@ -136,13 +136,17 @@ rules 3–4; still one SQLite file). The merge rules, keyed by target
 
 - Absence never overwrites: an empty stub never clears stored
   records; a record wins only against the same merge key.
-- Window aggregates (`trades`, `symbol-pnl`, `perf-summary`,
-  `wash-sales`, …) are one WHOLE fragment per account, replaced wholesale
-  by a newer session's own fragment; they are never re-merged record by
-  record.
+- Window aggregates (`perf-summary`, `wash-sales`, …) are one WHOLE
+  fragment per account, replaced wholesale by a newer session's own
+  fragment; they are never re-merged record by record. Split aggregates
+  (`trades`, `flow-timing`, `roll-yield`) carry per-account blocks in an
+  `accounts[]` list on spanning sessions: the stamp space keeps the
+  whole fragment and each member space the session names receives its
+  own block verbatim (`splitFragment`, hash token `split-accounts-v1`).
 - A Flex pull never replaces an activity upload's whole fragment;
   it may only seed an empty space or refresh its own kind's fragment
-  (newest flex wins) — the check `flex-seed-v1` enforces.
+  (newest flex wins) — the check `flex-seed-v1` enforces; split member
+  blocks ride the same guard.
 - Records flow across spaces only by their own `account` key: a
   consolidated bundle's keyed records feed each member's space; unkeyed
   records stay in the session's own space.
