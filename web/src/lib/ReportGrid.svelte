@@ -40,6 +40,11 @@ import { packLeads } from '$lib/laws.js';
 	const last = (arr) => (Array.isArray(arr) && arr.length ? arr[arr.length - 1] : null);
 	// recs returns a target's period-window rows (all rows when unpicked).
 	const recs = (name, key = 'records') => per(t(name)[key] ?? [], w);
+	// Heavy targets ship rows_count on the light account payload.
+	const hasRows = (name, key = 'records') => {
+		const f = t(name);
+		return (f[key] ?? []).length > 0 || (f.rows_count ?? 0) > 0;
+	};
 
 	// cashRows prints the three ledgers as statementkit gives them;
 	// per-record notes flatten to one column.
@@ -453,20 +458,20 @@ import { packLeads } from '$lib/laws.js';
 				</div>
 			{/if}
 		</Panel>
+		{#if attr}
 		<Panel title="P&L attribution" notes={notes('attribution')}>
-			{#if attr}
-				<!-- attribution only exists where statementkit reported it;
-				     show the merged records' actual span, not the pick's -->
-				<div class="sub" style="margin:0 0 10px">
-					{attrs.length > 1 ? spanOf(attrs) : (attrs[0].period ?? attrs[0].period_from)}
-				</div>
-			{/if}
+			<!-- attribution only exists where statementkit reported it;
+			     show the merged records' actual span, not the pick's -->
+			<div class="sub" style="margin:0 0 10px">
+				{attrs.length > 1 ? spanOf(attrs) : (attrs[0].period ?? attrs[0].period_from)}
+			</div>
 			<Table
 				rows={attrRows(attr)}
 				cols={[{ k: 'bucket', label: 'Where it came from', right: false }, { k: 'usd', label: 'USD', sign: true }]}
 				foot={attr ? ['Total', attrTotal(attr)] : null}
 			/>
 		</Panel>
+		{/if}
 	</div>
 	{#if (ser['nav-series'] ?? []).length || (ser['return-series'] ?? []).length || (ser.twr ?? []).length}
 		<Panel title="Trading calendar" klass="span">
@@ -480,22 +485,20 @@ import { packLeads } from '$lib/laws.js';
 		</Panel>
 	{/if}
 	<div class="grid g2">
+		{#if groPts.length || navPts.length > 1}
 		<Panel title={groPts.length ? 'Net Asset Value' : 'NAV over time'} klass="span">
 			{#if groPts.length}
 				<AnalysisCharts points={cmpPts} mode="navgrowth" height={320} />
-			{:else if navPts.length > 1}
+			{:else}
 				<AnalysisCharts points={navPts} mode="value" kind="line" label="Closing NAV" dollars height={280} />
-			{:else}
-				<p class="sub">Charts read the snapshot store: two or more dated NAV periods needed.</p>
 			{/if}
 		</Panel>
+		{/if}
+		{#if twrPts.length > 1}
 		<Panel title="TWR by period" notes={notes('twr', ['periods chain'])}>
-			{#if twrPts.length > 1}
-				<AnalysisCharts points={twrPts} mode="value" kind="bars" label="TWR" signed height={210} />
-			{:else}
-				<p class="sub">No TWR periods in this window.</p>
-			{/if}
+			<AnalysisCharts points={twrPts} mode="value" kind="bars" label="TWR" signed height={210} />
 		</Panel>
+		{/if}
 		{#if allocSnap && allocTop.length}
 			<Panel title="Holdings snapshot" sub={allocSnap.nav != null ? `${allocSnap.period_end} · NAV ${money(allocSnap.nav)}` : allocSnap.period_end}>
 				<Table
@@ -510,7 +513,11 @@ import { packLeads } from '$lib/laws.js';
 		{/if}
 	</div>
 {:else if tab === 'holdings'}
+	{@const allocSnaps = per(t('allocation').snapshots ?? [], w)}
+	{@const weightSnaps = per(t('weights').snapshots ?? [], w)}
+	{@const lev = last(per(t('leverage').snapshots ?? [], w))}
 	<div class="grid g2">
+		{#if !allocReady || allocSnaps.length || weightSnaps.length || allocBand.pts.length}
 		<Panel title="Allocation" lead klass="span" notes={notes('allocation')}>
 			{#if !allocReady}
 				<!-- .big present while loading too: the railed predicate is its
@@ -550,6 +557,8 @@ import { packLeads } from '$lib/laws.js';
 			/>
 			{/if}
 		</Panel>
+		{/if}
+		{#if hasRows('holdings')}
 		<Panel
 			title={period || !holdingsAsOf ? 'Holdings' : `Holdings as of ${holdingsAsOf}`}
 			klass="span"
@@ -573,29 +582,29 @@ import { packLeads } from '$lib/laws.js';
 				]}
 			/>
 		</Panel>
+		{/if}
+		{#if concRecs.length}
 		<Panel title="Concentration" klass="span" notes={notes('concentration')} sub={concAsOf}>
-			{#if concRecs.length}
-				<Table
-					rows={concRecs}
-					cols={[
-						{ k: 'dimension', label: 'Dimension', right: false },
-						{ k: 'name', label: 'Name', right: false },
-						{ k: 'net_pct', label: 'Net %' },
-						{ k: 'net_amount', label: 'Net amount' },
-						{ k: 'long_pct', label: 'Long %' },
-						{ k: 'short_pct', label: 'Short %' },
-						{ k: 'gross_pct', label: 'Gross %' }
-					]}
-				/>
-			{:else}
-				<p class="sub">No data in this statement set.</p>
-			{/if}
+			<Table
+				rows={concRecs}
+				cols={[
+					{ k: 'dimension', label: 'Dimension', right: false },
+					{ k: 'name', label: 'Name', right: false },
+					{ k: 'net_pct', label: 'Net %' },
+					{ k: 'net_amount', label: 'Net amount' },
+					{ k: 'long_pct', label: 'Long %' },
+					{ k: 'short_pct', label: 'Short %' },
+					{ k: 'gross_pct', label: 'Gross %' }
+				]}
+			/>
 		</Panel>
+		{/if}
+		{#if wsnap}
 		<Panel title="Position weights" notes={notes('weights')}>
-			<div class="sub">{wsnap ? `${wsnap.date} · NAV ${money(wsnap.nav)}` : 'no snapshot in this window'}</div>
+			<div class="sub">{wsnap.date} · NAV {money(wsnap.nav)}</div>
 			<Table
 				cap
-				rows={wsnap?.classes ?? []}
+				rows={wsnap.classes ?? []}
 				cols={[
 					{ k: 'class', label: 'Asset class', right: false },
 					{ k: 'current', label: 'Current' },
@@ -604,17 +613,24 @@ import { packLeads } from '$lib/laws.js';
 			/>
 			{#if svgHold}<div bind:clientWidth={cwHold}>{@html svgHold}</div>{/if}
 		</Panel>
+		{/if}
+		{#if cashRows().length}
 		<Panel title="Cash books">
 			<Table rows={cashRows()} />
 		</Panel>
+		{/if}
+		{#if lev}
 		<Panel title="Leverage" notes={notes('leverage', [], ['no margin requirement'])}>
-			{@const lev = last(per(t('leverage').snapshots ?? [], w))}
-			<Tiles pairs={[['Gross/NAV', 'gross_over_nav', lev?.gross_over_nav], ['Net/NAV', 'net_over_nav', lev?.net_over_nav], ['Cash', 'cash_total', lev?.cash_total], ['NAV', 'nav', lev?.nav]]}/>
+			<Tiles pairs={[['Gross/NAV', 'gross_over_nav', lev.gross_over_nav], ['Net/NAV', 'net_over_nav', lev.net_over_nav], ['Cash', 'cash_total', lev.cash_total], ['NAV', 'nav', lev.nav]]}/>
 		</Panel>
+		{/if}
+		{#if (t('fx-exposure').months ?? []).length}
 		<Panel title="FX exposure" notes={notes('fx-exposure')}>
 			{#if svgCcy}<div bind:clientWidth={cwCcy}>{@html svgCcy}</div>{/if}
 			<Table rows={per(t('fx-exposure').months ?? [], w)} />
 		</Panel>
+		{/if}
+		{#if hasRows('symbol-pnl')}
 		<Panel title="Symbol P&L" klass="span" notes={notes('symbol-pnl')} sub={wsub('symbol-pnl')}>
 			<Table
 				cap
@@ -624,14 +640,18 @@ import { packLeads } from '$lib/laws.js';
 				win={w}
 			/>
 		</Panel>
+		{/if}
 	</div>
 {:else if tab === 'perf'}
 	{@const chain = t('twr').chain}
 	{@const x = last(recs('xirr'))}
 	<div class="grid g2">
+			{#if (t('risk-measures').records ?? []).length}
 			<Panel title="Risk measures" klass="span" notes={notes('risk-measures')} sub={wsub('risk-measures', true)}>
 				<Table rows={riskRows} cols={riskCols} />
 			</Panel>
+			{/if}
+			{#if hasRows('window-performance')}
 			<Panel title="Windows" klass="span" notes={notes('window-performance')} sub={wsub('window-performance', true)}>
 				<Table
 					rows={windowsRecs}
@@ -644,9 +664,11 @@ import { packLeads } from '$lib/laws.js';
 						{ k: 'window', label: 'Window', right: false },
 						{ k: 'return_pct', label: 'Return %' },
 						{ k: 'pnl', label: 'P&L' }
-					]}
+				]}
 				/>
 			</Panel>
+		{/if}
+		{#if (attrib.effects ?? []).length || (attrib.contributions ?? []).length}
 			<Panel
 				title={`Attribution vs ${attrib.benchmark ?? 'benchmark'}`}
 				klass="span"
@@ -673,6 +695,8 @@ import { packLeads } from '$lib/laws.js';
 					]}
 				/>
 			</Panel>
+		{/if}
+		{#if hasRows('symbol-pnl') && (srv || contribRecs.length)}
 			<Panel title="Contribution by symbol" klass="span" notes={notes('symbol-pnl')} sub={wsub('symbol-pnl')}>
 				<Table
 					rows={contribRecs}
@@ -692,6 +716,7 @@ import { packLeads } from '$lib/laws.js';
 					]}
 				/>
 			</Panel>
+		{/if}
 		{#if recs('twr').length || flat(ser.twr).length}
 		<Panel title="Chain" lead notes={notes('twr')}>
 			{#if chain?.cumulative_return != null}
@@ -710,6 +735,7 @@ import { packLeads } from '$lib/laws.js';
 			</div>
 		</Panel>
 		{/if}
+		{#if recs('xirr').length}
 		<Panel title="Money-weighted" notes={notes('xirr')}>
 			<Tiles pairs={[['XIRR ann.', 'xirr_annualized', x?.xirr_annualized], ['P&L', 'pnl', x?.pnl != null ? '$' + money(x.pnl) : null], ['Flows net', 'flows_net', x?.flows_net != null ? '$' + money(x.flows_net) : null], ['TWR approx', 'twr_approx', x?.twr_approx]]}/>
 			<div class="sub">
@@ -717,13 +743,13 @@ import { packLeads } from '$lib/laws.js';
 				weights the periods by when money was actually at risk.
 			</div>
 		</Panel>
+		{/if}
+		{#if flowPts.length}
 		<Panel title="Dated flows" klass="span">
-			{#if flowPts.length}
-				<AnalysisCharts points={flowPts} mode="value" kind="bars" label="Flow" signed dollars height={170} />
-			{:else}
-				<p class="sub">No dated flows in this window.</p>
-			{/if}
+			<AnalysisCharts points={flowPts} mode="value" kind="bars" label="Flow" signed dollars height={170} />
 		</Panel>
+		{/if}
+		{#if recs('twr').length}
 		<Panel title="Period returns" klass="span" notes={notes('twr', ['files whose table 2'])}>
 			<Table
 				rows={recs('twr')}
@@ -737,6 +763,7 @@ import { packLeads } from '$lib/laws.js';
 				]}
 			/>
 		</Panel>
+		{/if}
 		{#if retPts.length}
 			<Panel title="Monthly returns vs benchmarks" klass="span">
 				<div class="big">{retHead}</div>
@@ -744,9 +771,12 @@ import { packLeads } from '$lib/laws.js';
 				<AnalysisCharts points={retPts} mode="bars" height={320} />
 			</Panel>
 		{/if}
+		{#if bridge.rows.length}
 		<Panel title="Bridge, opening NAV to closing NAV" klass="span" notes={bridge.notes} sub={bridge.sub}>
 			{#if svgWf}<div bind:clientWidth={cwWf}>{@html svgWf}</div>{:else}<p class="sub">Needs an attribution period paired with its NAV record.</p>{/if}
 		</Panel>
+		{/if}
+		{#if per(t('risk-ratios').series ?? [], w).length}
 		<Panel title="Risk ratios" klass="span" notes={notes('risk-ratios', [], ['files skipped', 'same-date points'])}>
 			{@const r = last(per(t('risk-ratios').series ?? [], w))}
 			<div class="grid g4">
@@ -755,7 +785,9 @@ import { packLeads } from '$lib/laws.js';
 				{/each}
 			</div>
 		</Panel>
+		{/if}
 	</div>
+	{#if per(t('risk-series').series ?? [], w).length}
 	<Panel title="Risk series" notes={notes('risk-series', ['files skipped', 'same-date points'])}>
 		<Table
 			rows={per(t('risk-series').series ?? [], w)}
@@ -771,6 +803,8 @@ import { packLeads } from '$lib/laws.js';
 			]}
 		/>
 	</Panel>
+	{/if}
+	{#if per(t('tail-risk').series ?? [], w).length}
 	<Panel title="Tail risk" klass="span" notes={notes('tail-risk', [], ['files skipped', 'same-date points'])}>
 		<div class="sub">
 			one row per (series, confidence level); <Term tip="Conditional VaR: the average loss in the worst-confidence tail, i.e. what losing looks like once VaR is already breached.">CVaR</Term>
@@ -794,11 +828,13 @@ import { packLeads } from '$lib/laws.js';
 			]}
 		/>
 	</Panel>
+	{/if}
 {:else if tab === 'income'}
 	{@const dv = t('dividends')}
 	{@const it = t('interest')}
 	{@const ic = t('idle-cash')}
 	<div class="grid g2">
+		{#if dv.net_by_pay_month?.length || dv.trailing_12m?.net != null}
 		<Panel title="Dividends" lead notes={notes('dividends', [], ['Gross Rate'])}>
 			{#if w}
 				{@const pms = per(dv.net_by_pay_month ?? [], w).slice().sort((a, b) => (String(a.month) < String(b.month) ? -1 : 1))}
@@ -810,18 +846,26 @@ import { packLeads } from '$lib/laws.js';
 			{/if}
 			<Table rows={per(dv.net_by_pay_month ?? [], w)} />
 		</Panel>
+		{/if}
+		{#if dv.symbols?.length}
 		<Panel title="Dividend symbols" notes={notes('dividends', ['Gross Rate'])} sub={wsub('dividends')}>
 			<Table cap rows={per(dv.symbols ?? [], w)} />
 		</Panel>
+		{/if}
+		{#if it.received_usd != null || it.paid_usd != null || it.net != null || it.rows != null}
 		<Panel title="Interest" notes={notes('interest')} sub={wsub('interest')}>
 			<Tiles pairs={[['Received', 'received_usd', it.received_usd], ['Paid', 'paid_usd', it.paid_usd], ['Net', 'net', it.net], ['Rows', 'rows', it.rows]]}/>
 		</Panel>
+		{/if}
+		{#if ic.sweep_posted_rate || cashPts.length}
 		<Panel title="Idle cash" notes={notes('idle-cash')}>
 			<Tiles pairs={[['Min', 'annualized_yield', ic.sweep_posted_rate?.min], ['Median', 'annualized_yield', ic.sweep_posted_rate?.median], ['Max', 'annualized_yield', ic.sweep_posted_rate?.max], ['Banks', 'banks', (ic.sweep_posted_rate?.banks ?? []).join(' ')]]}/>
 			{#if cashPts.length > 1}
 				<AnalysisCharts points={cashPts} mode="value" kind="bars" label="Realized" unit=" p.a." height={220} />
 			{/if}
 		</Panel>
+		{/if}
+		{#if recs('economics').length}
 		<Panel title="Economics" klass="span" notes={notes('economics')}>
 			<Table
 				cap
@@ -845,14 +889,18 @@ import { packLeads } from '$lib/laws.js';
 				]}
 			/>
 		</Panel>
+		{/if}
 	</div>
 {:else if tab === 'costs'}
 	{@const bf = t('borrow-fees')}
 	<div class="grid g2">
+		{#if bf.total != null || (bf.symbols ?? []).length}
 		<Panel title="Borrow fees" notes={notes('borrow-fees')} sub={wsub('borrow-fees')}>
 			<Tiles pairs={[['Fee', 'fee', bf.total?.fee], ['Symbol-days', 'symbol_days', bf.total?.symbol_days], ['Symbols', 'symbols', bf.total?.symbols], ['Blocks', 'blocks', bf.blocks]]}/>
 			<Table cap rows={per(bf.symbols ?? [], w)} />
 		</Panel>
+		{/if}
+		{#if per(t('financing-legs').legs ?? [], w).length}
 		<Panel title="Financing legs" notes={notes('financing-legs')} sub={wsub('financing-legs', true)}>
 			<Table
 				cap
@@ -861,40 +909,58 @@ import { packLeads } from '$lib/laws.js';
 				)}
 			/>
 		</Panel>
+		{/if}
+		{#if recs('income', 'account_years').length}
 		<Panel title="Cost lines by account-year" lead klass="span" notes={notes('income')}>
 			<Table rows={recs('income', 'account_years')} />
 		</Panel>
+		{/if}
 	</div>
 {:else if tab === 'tax'}
 	<div class="grid g2">
+		{#if per(t('wash-sales').symbols ?? [], w).length}
 		<Panel title="Wash sales" lead notes={notes('wash-sales', [], ['duplicate fills dropped'])} sub={wsub('wash-sales')}>
 			{#if svgWash}<div bind:clientWidth={cwWash}>{@html svgWash}</div>{/if}
 			<!-- card height rides the shared box cap; the ledger scrolls virtually: no dead half-cards -->
 			<Table rows={per(t('wash-sales').symbols ?? [], w)} />
 		</Panel>
+		{/if}
+		{#if per(t('basis-recon').symbols ?? [], w).length}
 		<Panel title="Basis reconciliation" notes={notes('basis-recon')} sub={wsub('basis-recon')}>
 			<Table rows={per(t('basis-recon').symbols ?? [], w)} />
 		</Panel>
+		{/if}
 	</div>
+	{#if recs('realized-stlt', 'account_years').length}
 	<Panel title="Realized short/long term" klass="span" notes={notes('realized-stlt')}>
 		<Table rows={recs('realized-stlt', 'account_years')} />
 	</Panel>
+	{/if}
 {:else if tab === 'trading'}
 	{@const tr = t('trades')}
 	<div class="grid g2">
+		{#if tr.fills != null}
 		<Panel title="Fill structure" notes={notes('trades', ['open rows', 'close rows', 'duplicate fills', 'rows with unparsable'])} sub={wsub('trades')}>
 			<Tiles pairs={[['Fills', 'fills', tr.fills], ['Blocks', 'blocks', tr.blocks], ['Transfers', 'transfers', tr.transfers], ['Closes matched', 'closes_matched', tr.closes_matched]]}/>
 		</Panel>
+		{/if}
+		{#if tr.hold_seconds != null}
 		<Panel title="Holding time" notes={notes('trades', ['holds are FIFO', 'censored closes', 'left-censored'])}>
 			<Tiles pairs={[['p25 s', 'p25', tr.hold_seconds?.p25], ['p50 s', 'p50', tr.hold_seconds?.p50], ['p75 s', 'p75', tr.hold_seconds?.p75], ['p90 s', 'p90', tr.hold_seconds?.p90]]}/>
 		</Panel>
+		{/if}
+		{#if per(t('flow-timing').events ?? [], w).length}
 		<Panel title="Flow timing" notes={notes('flow-timing')}>
 			<Table rows={per(t('flow-timing').events ?? [], w)} />
 		</Panel>
+		{/if}
+		{#if (tr.hours ?? []).length}
 		<Panel title="Fills by hour" klass="span" notes={notes('trades', [], ['holds are FIFO', 'censored closes', 'left-censored', 'open rows', 'close rows', 'duplicate fills', 'rows with unparsable'])} sub={wsub('trades')}>
 			{#if svgHour}<div bind:clientWidth={cwHour}>{@html svgHour}</div>{/if}
 			<Table cap rows={per(tr.hours ?? [], w)} />
 		</Panel>
+		{/if}
+		{#if hasRows('symbol-pnl') && (srv || tradeRows.length)}
 		<Panel title="Trade summary" klass="span" notes={notes('symbol-pnl')} sub={wsub('symbol-pnl')}>
 			<Table
 				rows={tradeRows}
@@ -914,9 +980,12 @@ import { packLeads } from '$lib/laws.js';
 				]}
 			/>
 		</Panel>
+		{/if}
+		{#if per(t('roll-yield').rolls ?? [], w).length}
 		<Panel title="Futures roll cost" klass="span" notes={notes('roll-yield')}>
 			<Table rows={per(t('roll-yield').rolls ?? [], w)} />
 		</Panel>
+		{/if}
 	</div>
 {:else if tab === 'instruments'}
 	<Instruments {syms} {frag} {sources} {w} {setsyms} {seriesAccount} {strict}/>
