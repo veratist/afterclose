@@ -198,8 +198,9 @@ so the rail deep-links) from a fragment dict. Rules that shape them:
   "Account overlay"), which seeds the head count; pages, filters and sorts
   go to `/rows` — one `q` carrying the query.js grammar (server twin
   `store/rows.go` `parseQ`/`rowMatchesTerms`; the wire maps column terms
-  to stored paths through `ROWS_LAW`), pages keyed by `offset|pageSize`, a
-  gen counter dropping responses superseded by a newer sort/filter. The
+  to stored paths through `ROWS_LAW`), loaded pages cover overlapping
+  offset/page-size requests (a settled page size never refetches page 0),
+  a gen counter dropping responses superseded by a newer sort/filter. The
   filter menu's distinct values come from `/rows/{target}/values` (window
   applied, top 300 by count + `distinct` total, `q` searches the list;
   masked col → 400).

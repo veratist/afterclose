@@ -219,7 +219,7 @@
 	let failed = $state('');
 	let ver = $state(0); // bumped when a page lands (pages is a plain Map)
 	let pages = new Map();
-	let flying = new Set();
+	let flying = new Map();
 	let sigNow = '', gen = 0;
 	let effLen = $derived(isSrv ? (hasQ ? matched : total) : view.length);
 	const isEmpty = $derived(isSrv ? dayEmpty || (done && effLen === 0) : !all.length);
@@ -240,14 +240,15 @@
 
 	async function loadPage(off, ps, key) {
 		const g = gen;
-		flying.add(key);
+		const fly = flying;
+		fly.set(key, { o: off, n: ps });
 		try {
 			const r = await fetchRows({
 				sort: sort.k, dir: sort.dir, q: wireQ,
 				from: wFrom, to: wTo, offset: off, limit: ps
 			});
 			if (g !== gen) return; // a newer sort/filter superseded this
-			pages.set(key, { o: off, rows: r.rows.slice(0, ps) });
+			pages.set(key, { o: off, rows: r.rows.slice(0, ps), end: r.rows.length < ps });
 			// A short page is the true end of the list it pages: clamp the
 			// filtered count, and the unfiltered total only when no q is
 			// set (a filtered page ending early says nothing about it).
@@ -262,7 +263,7 @@
 		} catch (e) {
 			if (g === gen) failed = String(e?.message ?? e);
 		} finally {
-			flying.delete(key);
+			fly.delete(key);
 			if (g === gen) {
 				done = true;
 				ver++;
@@ -271,14 +272,16 @@
 	}
 
 	// Every scroll/sort/filter/resize settles into ≤ two page-aligned
-	// fetches; sort/filter changes clear the cache and the gen guard.
+	// fetches; loaded/in-flight pages cover overlapping requests (a
+	// settled page size never refetches page 0). Sort/filter changes clear
+	// the cache and the gen guard.
 	$effect(() => {
 		if (!isSrv || dayEmpty) return;
 		if (sig !== sigNow) {
 			sigNow = sig;
 			gen++;
 			pages = new Map();
-			flying = new Set();
+			flying = new Map();
 			done = false;
 			failed = '';
 			total = count ?? 0;
@@ -292,11 +295,19 @@
 		const ps = psize;
 		const o0 = Math.floor(start / ps) * ps;
 		const need = start + psize > o0 + ps ? [o0, o0 + ps] : [o0];
+		const covered = (off) => {
+			const end = off + ps;
+			for (const p of pages.values())
+				if (p.o <= off && (p.end || end <= p.o + p.rows.length)) return true;
+			for (const f of flying.values())
+				if (f.o <= off && end <= f.o + f.n) return true;
+			return false;
+		};
 		for (const off of need) {
 			const key = off + '|' + ps;
 			// Page 0 always loads (it discovers the total); later pages
 			// only while the known length still covers their offset.
-			if ((off === 0 || off < effLen) && !pages.has(key) && !flying.has(key)) loadPage(off, ps, key);
+			if ((off === 0 || off < effLen) && !covered(off)) loadPage(off, ps, key);
 		}
 	});
 
