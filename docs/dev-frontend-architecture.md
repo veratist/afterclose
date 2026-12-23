@@ -47,21 +47,20 @@ Condensed + IBM Plex Sans, absolute `/fonts/…` `@font-face` srcs).
 | `/` | 307-redirects to `/data` (`+page.js`) |
 | `/data` | operator page: Upload, Analysis settings + Consolidated, Accounts, Jobs (undo-first delete), Flex reports |
 | `/jobs/[id]` | the AUDIT page: one job's stored reports through the shared `ReportGrid`, caption `audit · job #N · statementkit X` (`?tab=`, `?period=` ride the URL) |
-| `/view/[tab]` | the account page: the rail-selected account's overlay (`GET /api/accounts/{id}/report`) rendered by `ReportGrid`; no-statements slab CTA when the overlay is empty; the `instruments` tab swaps in `Instruments.svelte` and carries the pick in `?syms=` |
+| `/view/[tab]` | the account page: the rail-selected account's overlay (`GET /api/accounts/{id}/report`) rendered by `ReportGrid`; no-statements slab CTA when the overlay is empty; the `instruments` tab swaps in `Instruments.svelte` |
 | `/spike` | dev-only scratch page exercising the lightweight-charts control set; reads the real `/api/series` |
 | `+error.svelte` | catches bad `/view/<tab>` params |
 
 The shell (`+layout.svelte`): a full-width sticky desk bar carrying the
 wordmark (`Logo.svelte` inlines `logo.svg?raw`), the scope selects (the
 account `<select>` and the page-published report period), a 1px divider
-and the page tools (the Instruments `SymbolPicker` on that tab, plus
-`Controls`); below it the resizable rail with the nine rainbow nav links
+and the page tools (`Controls`); below it the resizable rail with the nine rainbow nav links
 from `views.js` (each `<a data-v>` carries a hue; `<main data-v>`
 inherits the section hue into every card) and the coverage line (`files
 read / accounts / through` from `/api/coverage`). Pages set no caption —
 the selected rail destination names the page. `navHref` carries
 `?period=` across `/view/` links; the report and job pages publish their
-period (and symbol picker) to the desk bar through `lib/desk.svelte.js`.
+period to the desk bar through `lib/desk.svelte.js`.
 
 ## Pages × components
 
@@ -75,7 +74,6 @@ statements; nesting listed under "composition"):
 | `Term.svelte` | | (via ReportGrid) | (via ReportGrid) | | | |
 | `ReportGrid.svelte` | | ✓ | ✓ | | | |
 | `Instruments.svelte` | | (via ReportGrid) | (via ReportGrid) | | | |
-| `SymbolPicker.svelte` | | | | ✓ | | |
 | `Skeleton.svelte` | | ✓ | ✓ | | | |
 | `Skel.svelte` | ✓ | (via Skeleton) | (via Skeleton) | | | |
 | `Upload.svelte` | ✓ | | | | | |
@@ -101,7 +99,7 @@ statements; nesting listed under "composition"):
 | `settings.svelte.js` | (via Settings/Upload) | | | | | |
 
 Composition edges: the layout desk bar → `Logo` + `PeriodPicker` +
-`SymbolPicker` + `Controls`; the layout rail → `Icon`; `Skeleton` →
+`Controls`; the layout rail → `Icon`; `Skeleton` →
 `Panel` + `Skel`; `ReportGrid` → `Panel`/`Table`/`Term`/`AnalysisCharts`
 + `fmt`/`period`/`series`/`charts`; both report pages → `ReportGrid`;
 `Upload` → `api.importFiles` + `settings`;
@@ -114,7 +112,7 @@ not a consumer of the shared modules.
 |---|---|
 | `Panel.svelte` | the card: `.panel` with title/src head and `notes` (statementkit's own provenance lines, rendered once per tab by `ReportGrid`'s pick/drop filter); optional `tag` snippet printed after the title (the Instruments card uses it for the class legend); provides the `panel-head` context — the card's single head-search field + count, claimed by the card's Table |
 | `PeriodPicker.svelte` | the report-period select rendered in the desk bar (All periods / Reports YTD·MTD·Day / Months by year / Years, calendar glyph, skeleton while pending); fed from the page's published `desk.period` |
-| `desk.svelte.js` | shared `$state` for what pages publish to the desk bar: `period` (report + job pages) and `syms` (the Instruments picker); each effect's cleanup clears only its own object |
+| `desk.svelte.js` | shared `$state` for what pages publish to the desk bar: `period` (report + job pages); each effect's cleanup clears only its own object |
 | `Table.svelte` | the report table, two modes: LOCAL (`rows` prop — filter/sort/windowed render in the browser) and SERVER (`fetchRows` fn — the `/rows` endpoint filters, sorts and pages; skeleton `<tr>`s hold the window while pages land). Virtualization both modes: measured fixed row height + spacer `<tr>`s, so one `.tbody` box never mounts more than ~a page of DOM. Click-to-sort headers cycle three states per column (none → asc → desc → none; money columns enter descending; a `banded` class table returns to bands on release); `classOf`/`banded` props carry instrument-class identity (`instruments.js` classOf): a banded local table runs unsorted rows by class under tint bands, a flat one prints the class chip on the first column — no other page passes either; one search field per card, printed in the card head via `panel-head`, parsed by `query.js`: bare terms AND (folded substring across the non-masked columns' display or raw text, marked with `<mark>`), `col:"value"` terms exact folded equality on the column's displayed cell text (same column OR, columns AND, `(blank)` for missing; column terms never paint marks) — account/members never take part, so a masked id cannot be probed; `search={false}` opts a table out (two visible tables in one card keep one field, one driver); the row count (`M of N rows matched`) prints in the head too. Filterable columns (text-kind `kind()`, unmasked, not synthesized, with a string value seen) print a funnel `.fbtn` beside the sort caret: a fixed checklist menu `.fmenu` of the column's distinct displayed values (value search input, Select all / Clear, `value · count` rows sorted count-desc then name, live-apply) whose checks rewrite `col:"value"` tokens into the card-head box — the box is the only filter state, so reopening derives the checkmarks from it. Number decoration is by key rules from `fmt.js`: allocation-style keys (`isAlloc`: weights, `*_pct` exposures, share, coverage) draw a bar with no column flag — the track centres on 0 when the key `negable` or the column's data shows a negative, else the leftmost position is 0; P&L keys (`isPnl`) get the ▲/▼ mark by default (expense/income components stay unmarked); `PREV` pairs (opening/closing NAV, open/close price, cost basis vs market value, statement cost vs window avg fill) dim the previous cell when both keys share the table; cells printing a zero dim one step, `n/a` further |
 | `query.js` | the search-box grammar shared by `Table` (local filter), `rows.js` (server wire) and its Go twin `store/rows.go` (`parseQ`/`colText`): `foldQ`, `parseQ(text, resolve)` (bare terms AND, `col:"value"` terms, `(blank)`, quotes/escapes; a name that resolves to no filterable column stays bare text), `formatQ` (box text uses display labels, the wire uses column keys) |
 | `fmt.js` | `money/pct/count/cell/human`, the dollar rule behind `money()` (`|v|` < 10,000 → 2dp; from 10,000 → whole dollars; from 1,000,000 → K/M/B/T suffix so the numeral never carries a second thousands separator; counts never scale), the `NAMES` human-header dict behind `label()` (every rendered field key needs a NAMES entry), the display-role key rules (`kind`, `isAlloc`, `isPnl`, `negable`, `PREV`), `CHECKS`/`checkSentence` |
@@ -124,7 +122,6 @@ not a consumer of the shared modules.
 | `Upload.svelte` | `label.slab` drop/pick zone; starts the import itself and routes to the new job |
 | `ReportGrid.svelte` | the seven report tabs as one component: renders a fragment dict (`{target: report}` — identical shape from the account overlay or a job view) as Panel cards; the eighth `instruments` tab-delegate renders `Instruments.svelte`; props `{tab, period, frag, sources, seriesAccount, strict, syms, setsyms}` |
 | `Instruments.svelte` | the instruments tab: the symbol vocabulary (`vocabOf`) as chips + ledger; a pick re-slices the SAME fragments per symbol — sums only over additive rows, non-additive values print nothing; absent family prints the book rows; history lines from `/api/series/{holdings,weights}` per `dim` |
-| `SymbolPicker.svelte` | the checklist popover in the desk bar's tools group (instrument-type groups, click-away); lifts the pick to the page (`desk.syms`) |
 | `instruments.js` | `vocabOf(frag, w)`: the roster — under All periods the book-wide union of symbol lists; under a window pick it COLLAPSES to symbols carrying a dated per-symbol row in the window (holdings `as_of`, weights snapshot `date`, loan-window `start`); undated aggregate lists never contribute roster rows under a pick (currency `Cash` identities excluded); `identityIndex`: description/instrument/sector with holdings > contribution > trade-summary precedence |
 | `rows.js` | the client mirror of `store/rows.go` `rowsLaw`: `ROWS_LAW` (list key + nested-path map, e.g. `bought_proceeds → bought.proceeds_base`) and `fetchFor(target, acct, map)`, which builds `Table`'s `fetchRows` prop over `api.rows()` (column terms ride the law to stored paths; `.values(col, q, from, to)` feeds the filter menu via `api.rowValues()`) |
 | `Settings.svelte` | analysis knobs (rf/alpha/horizon/tickers/account) persisted to localStorage, applied silently to every import |
@@ -145,7 +142,8 @@ not a consumer of the shared modules.
   `${acct}|0|` (default tabs), FULL under `${acct}|1|<targets>` (Instruments
   tab requests only its target list). `rows(acct,
   target, p)` fetches one page from the `/rows` endpoint (reply
-  `{list, total, matched}`); `rowValues(acct, target, p)` fetches one
+  `{list, total, matched}`), cached by request URL (bounded 64 pages,
+  busted with the report caches); `rowValues(acct, target, p)` fetches one
   column filter menu page from `/rows/{target}/values` (reply
   `{values:[{v,n}], distinct}`). Every mutation busts them:
   `dropReport(id)` on delete, `dropReportAll()` after an import (any
@@ -213,10 +211,9 @@ so the rail deep-links) from a fragment dict. Rules that shape them:
   `/jobs/[id]` (strict)
   keeps every card local: a job's own view payload ships full lists.
 - The `instruments` tab is a RE-SLICE, never consumer math: the same
-  fragments plus the `holdings`/`weights` series (per-`dim`). The pick
-  rides `?syms=` (rewritten with `replaceState`) and persists to
-  `localStorage['afterclose.syms']`, restored on load; `SymbolPicker`
-  renders in the desk bar's tools group via the page-published `desk.syms`.
+  fragments plus the `holdings`/`weights` series (per-`dim`).
+  The header instrument picker was removed; the tab renders the
+  vocabulary view.
   Sums run over additive rows only —
   non-additive values (weights, ratios, returns) are group-summed only
   when the fragment's own rows add up, otherwise nothing prints; a
