@@ -8,7 +8,6 @@
 	import { account } from '$lib/account.svelte.js';
 	import { backfill } from '$lib/backfill.svelte.js';
 	import { desk } from '$lib/desk.svelte.js';
-	import { vocabOf } from '$lib/instruments.js';
 	import { monthsOf, hasDaily, windowOf } from '$lib/period.js';
 	import { viewOf } from '$lib/views.js';
 
@@ -76,43 +75,14 @@
 		goto(`/view/${cur.tab}?${q}`, { replaceState: true });
 	}
 
-	// Instrument selection (Instruments page): ?syms= is the truth,
-	// localStorage keeps it across plain navigation (rail links carry no
-	// query, so a visit re-seeds the pick from storage).
-	let syms = $derived.by(() => {
-		const q = page.url.searchParams.get('syms');
-		if (q != null) return q.split(',').filter(Boolean);
-		try {
-			return (localStorage.getItem('afterclose.syms') ?? '').split(',').filter(Boolean);
-		} catch {
-			return [];
-		}
-	});
-	function setSyms(list) {
-		try {
-			localStorage.setItem('afterclose.syms', list.join(','));
-		} catch { /* private mode: the URL still carries the pick */ }
-		const q = new URLSearchParams(page.url.searchParams);
-		if (list.length) q.set('syms', list.join(','));
-		else q.delete('syms');
-		goto(`/view/${cur.tab}?${q}`, { replaceState: true, keepFocus: true, invalidateAll: false });
-	}
-	let pickItems = $derived(vocabOf(targets, w));
-
-	// Publish the desk-bar controls: period on every tab, symbol picker on
-	// Instruments. Cleanup clears only this page's own objects.
+	// Publish the desk-bar period control while this page is mounted.
 	$effect(() => {
 		const p = { months, daily, period, loaded: !!rep && !empty, pending: !empty && !err, onpick: setPeriod };
-		const s = cur.tab === 'instruments' && rep && !empty
-			? { items: pickItems, picked: syms, onpick: setSyms }
-			: null;
 		desk.period = p;
-		desk.syms = s;
 		return () => {
 			// $state proxies the stored record; handler identity tells
 			// whether this page still owns the slot.
 			if (desk.period?.onpick === setPeriod) desk.period = null;
-			if (desk.syms?.onpick === setSyms) desk.syms = null;
 		};
 	});
 </script>
@@ -132,8 +102,7 @@
 	</Panel>
 {:else if rep}
 	{#if period === 'day'}<p class="note">monthly files only — no daily breakdown.</p>{/if}
-	<ReportGrid tab={cur.tab} {period} frag={targets} sources={rep.sources} seriesAccount={account.sel} strict={false}
-		syms={syms.join(',')} setsyms={setSyms}/>
+	<ReportGrid tab={cur.tab} {period} frag={targets} sources={rep.sources} seriesAccount={account.sel} strict={false}/>
 {:else}
 	<p class="sub" aria-hidden="true"><span class="skel subln"></span></p>
 	<Skeleton tab={cur.tab}/>

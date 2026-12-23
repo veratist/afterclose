@@ -6,7 +6,6 @@
 	import Logo from '$lib/Logo.svelte';
 	import Controls from '$lib/Controls.svelte';
 	import PeriodPicker from '$lib/PeriodPicker.svelte';
-	import SymbolPicker from '$lib/SymbolPicker.svelte';
 	import { desk } from '$lib/desk.svelte.js';
 	import { packLeads } from '$lib/laws.js';
 	import { views, viewOf } from '$lib/views.js';
@@ -149,10 +148,6 @@
 		</div>
 		<span class="vsep" aria-hidden="true"></span>
 		<div class="tools">
-			{#if desk.syms}
-				<SymbolPicker items={desk.syms.items} picked={desk.syms.picked}
-					onpick={desk.syms.onpick}/>
-			{/if}
 			<Controls/>
 		</div>
 	</header>
