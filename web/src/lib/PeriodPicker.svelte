@@ -1,7 +1,8 @@
 <script>
-	// The report-period select shared by the account and job pages:
-	// All periods / Reports (YTD · MTD · Day) / Months by year / Years.
-	// loaded shows the select; pending shows the placeholder skeleton.
+	// The report-period select shared by the account and job pages, rendered
+	// in the layout's desk bar: All periods / Reports (YTD · MTD · Day) /
+	// Months by year / Years. loaded shows the select; pending shows the
+	// placeholder skeleton.
 	let { months = [], daily = false, period = '', loaded = false, pending = false, onpick } = $props();
 
 	const monthGroups = $derived(
@@ -15,6 +16,12 @@
 
 <span class="selw">
 	{#if loaded}
+		<svg class="scico" viewBox="0 0 24 24" aria-hidden="true">
+			<path d="M8 2v4"></path>
+			<path d="M16 2v4"></path>
+			<rect width="18" height="18" x="3" y="4" rx="2"></rect>
+			<path d="M3 10h18"></path>
+		</svg>
 		<select aria-label="Report period" value={period} onchange={(e) => onpick(e.currentTarget.value)}>
 			<option value="">All periods</option>
 			<optgroup label="Reports">

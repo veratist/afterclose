@@ -107,14 +107,33 @@ body{
    Rail/wordmark/slab rules below override per surface. */
 a{ color:var(--accent); }
 
-.shell{ display:grid; grid-template-columns:var(--rail-w) minmax(0,1fr); min-height:100vh; }
+/* Shell: one sticky desk bar across the top, then the rail column and the
+   centred main column below it. */
+.shell{ display:grid; grid-template-columns:var(--rail-w) minmax(0,1fr);
+        grid-template-rows:auto 1fr; min-height:100vh; }
+
+/* Desk bar: wordmark left; scope selects (account, period) and the tool
+   controls right, split by a 1px divider. Spans both columns so rail and
+   content scroll under it. Pages carry no caption of their own — the
+   selected rail destination names the page. */
+.deskbar{ grid-column:1/-1; position:sticky; top:0; z-index:7;
+          display:flex; align-items:center; gap:10px; height:56px; padding:0 20px;
+          background-color:var(--groove); border-bottom:1px solid var(--edge); }
+.deskbar .mark{ color:var(--text-1); padding:0; border:0; display:flex; align-items:center; }
+.deskbar .mark .wrap svg{ height:1.375rem; width:auto; }
+.scope{ display:flex; align-items:center; gap:10px; margin-left:auto; min-width:0; flex-wrap:wrap; }
+.scope .selw select{ font-size:.92rem; padding-left:32px; }
+/* Scope glyphs ride inside the select wrapper, left of the label. */
+.selw .scico{ position:absolute; left:10px; top:50%; transform:translateY(-50%);
+  width:15px; height:15px; display:block; fill:none; stroke:var(--text-2);
+  stroke-width:1.75; stroke-linecap:round; stroke-linejoin:round; pointer-events:none; }
+.vsep{ display:inline-block; width:1px; height:24px; background-color:var(--edge); flex:none; }
 
 /* Rail = the cut column: the same depth scale as a field well, read large.
    Children below sit on the rail's own groove — none repaints it. */
-.rail{ background-color:var(--groove); color:var(--text-2);
-       display:flex; flex-direction:column; position:sticky; top:0; height:100vh;
-       border-right:1px solid var(--edge); }
-.mark{ color:var(--text-1); padding:22px 20px 18px; border-bottom:1px solid var(--edge); }
+.rail{ grid-column:1; grid-row:2; background-color:var(--groove); color:var(--text-2);
+       display:flex; flex-direction:column; position:sticky; top:56px;
+       height:calc(100vh - 56px); border-right:1px solid var(--edge); }
 /* Splitter straddling the rail's right border (vertical mode only; the
    top-mode block hides it). Drag logic lives in +layout.svelte. */
 .railgrip{ position:absolute; top:0; bottom:0; right:-5px; width:10px; z-index:6;
@@ -122,12 +141,9 @@ a{ color:var(--accent); }
 .railgrip::after{ content:""; position:absolute; top:0; bottom:0; left:4px; width:2px;
                   background-color:var(--accent); opacity:0; }
 .railgrip:hover::after, .railgrip.drag::after{ opacity:.5; }
-.acct{ padding:14px 20px; border-bottom:1px solid var(--edge); position:relative; }
-.acct select{ width:100%; font:inherit; font-size:.86rem; }
-.acct::after, .selw::after{ content:""; position:absolute; right:5px; top:50%; width:14px; height:14px;
+.selw::after{ content:""; position:absolute; right:5px; top:50%; width:14px; height:14px;
               transform:translateY(-50%); pointer-events:none; background-color:var(--text-2);
               -webkit-mask:var(--chev) center/contain no-repeat; mask:var(--chev) center/contain no-repeat; }
-.acct::after{ right:25px; }
 .nav{ padding:10px 8px 0; flex:1 1 auto; overflow:auto; }
 /* Rainbow rail: every destination owns a hue — the section palette shared
    with the broadsheet face, the HUE_D/HUE_N table in build_hnw2.py
@@ -186,17 +202,11 @@ html[data-theme="light"] .nav a[aria-current="true"]{
       font-size:.84rem; line-height:1.85; color:var(--text-2); }
 .cov b{ color:var(--text-1); font-weight:500; }
 
-main{ min-width:0; padding:0 30px 90px; max-width:1180px; }
-/* No border-bottom here: the page content already opens on its own top line. */
-.top{ display:flex; align-items:center; gap:10px; flex-wrap:wrap;
-      padding:22px 0 14px; margin-bottom:22px; }
-.top h1{ display:inline-flex; align-items:center; gap:10px; margin:0 8px 0 0;
-         font-size:1.34rem; font-weight:600; letter-spacing:-.01em;
-         color:var(--hue); }
-/* The page caption wears the hue of its nav counterpart via the shared
-   [data-v] table above; light wears the derived ink. The glyph rides on. */
-.top h1 .i{ color:inherit; }
-html[data-theme="light"] .top h1{ color:var(--ink); }
+main{ grid-column:2; grid-row:2; min-width:0; width:100%; max-width:1180px;
+      margin-inline:auto; padding:18px 30px 90px; }
+/* Screen-reader page heading; the rail selection is the visual page tell. */
+.vh{ position:absolute; width:1px; height:1px; margin:-1px; padding:0; overflow:hidden;
+     clip-path:inset(50%); white-space:nowrap; border:0; }
 
 /* A select wears the raised tile, so it never reads as a well pressed into
    the surface. The native dropdown chrome is switched off; the page draws
@@ -262,7 +272,7 @@ input[type='number'], input[type='text'], .well{
 html[data-scale="lg"] .aGlyph{ font-size:1.2rem; }
 .selw{ position:relative; display:inline-flex; }
 .selw select{ min-width:5.5em; }
-.tools{ margin-left:auto; display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+.tools{ display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
 
 .panel{ margin:0 0 14px; }  /* stacked panels match the grid rhythm */
 .grid > .panel, .cols > .panel{ margin:0; } /* in a grid, the gap owns card spacing */
@@ -537,17 +547,17 @@ svg text{ font-size:1rem; }
 h2 .i{ opacity:.5; margin-right:7px; }
 
 @media (max-width:960px){
-  /* auto 1fr: rail row = content; the 1fr row absorbs the min-height:100vh
-     slack — default align-content:stretch would otherwise grow the auto
-     rail row and drop dead space at the rail's tail. */
-  .shell{ grid-template-columns:1fr; grid-template-rows:auto 1fr; }
-  .rail{ position:static; height:auto; min-width:0; }
-  /* Account pick rides the logo row (right of the wordmark) instead of
-     taking its own band above the horizontal tabs. */
-  .railhead{ display:flex; align-items:center; gap:12px; padding:0 10px;
-             border-bottom:1px solid var(--edge); }
-  .railhead .mark{ padding:11px 0; border-bottom:0; }
-  .railhead .acct{ flex:1 1 auto; min-width:0; padding:10px 20px 10px 0; border-bottom:0; }
+  /* auto auto 1fr: desk bar, rail row, content; the 1fr row absorbs the
+     min-height:100vh slack — default align-content:stretch would otherwise
+     grow the auto rows and drop dead space at the rail's tail. */
+  .shell{ grid-template-columns:1fr; grid-template-rows:auto auto 1fr; }
+  /* The desk bar un-sticks and wraps: wordmark + tools on the first row,
+     the scope selects on their own full-width row under them. */
+  .deskbar{ position:static; height:auto; flex-wrap:wrap; padding:10px; gap:8px 12px; }
+  .deskbar .scope{ order:3; flex:1 1 100%; margin-left:0; flex-wrap:wrap; }
+  .deskbar .vsep{ display:none; }
+  .deskbar .tools{ order:2; margin-left:auto; }
+  .rail{ grid-column:1; grid-row:2; position:static; height:auto; top:auto; min-width:0; }
   .railgrip{ display:none; }
   .nav{ display:flex; flex-wrap:nowrap; padding:8px; overflow-x:auto;
         scrollbar-width:none; flex:0 0 auto; align-items:center; }
@@ -557,7 +567,7 @@ h2 .i{ opacity:.5; margin-right:7px; }
      Full words at ≥44px: a sliced short label is the bug this removes. */
   .nav a{ width:auto; flex:none; white-space:nowrap; height:44px; min-height:0; padding:0 14px; }
   .nav .lb-full{ display:inline; } .nav .lb-short{ display:none; }
-  main{ padding:0 16px 60px; }
+  main{ grid-column:1; grid-row:3; max-width:none; padding:14px 16px 60px; }
   /* Phone: the scroll box caps tighter so the card never eats the screen. */
   .tbody, .tbody.cap{ max-height:40vh; }
 }
@@ -569,10 +579,11 @@ h2 .i{ opacity:.5; margin-right:7px; }
          --accent:#0F766E; --ok:#0F6B52; --warn:#8A4A06; --bad:#B3261E;
          --fill-ok:transparent; --fill-warn:transparent; --fill-bad:transparent;
          --rule:transparent; --cast:transparent; --carve:#E3D9C6; }
-  .rail,.tools{ display:none; }
+  .rail,.deskbar{ display:none; }
   .ctl,.hfind,.hcount{ display:none; }  /* row actions, toast buttons and search are screen chrome */
   section{ display:block !important; page-break-inside:avoid; }
-  .shell{ grid-template-columns:1fr; }
+  .shell{ grid-template-columns:1fr; grid-template-rows:auto; }
+  main{ grid-column:1; grid-row:1; margin:0; padding-top:0; }
 }
 
 
@@ -585,6 +596,9 @@ h2 .i{ opacity:.5; margin-right:7px; }
 @media screen{
   .panel.lead{ border:0; border-top:1px solid var(--edge); border-radius:0;
     background:none; box-shadow:none; padding:14px 26px 26px 0; margin-bottom:20px; }
+  /* A lead that opens its grid drops its hairline: the desk bar's seam is
+     the page's top rule, so one line sits above the content, not two. */
+  .grid > .panel.lead:first-child{ border-top:0; }
   .panel.lead .shead h2{ color:var(--hue); text-transform:uppercase;
     letter-spacing:.06em; font-size:1.02rem; }
   .panel.lead .shead h2::before{ content:""; display:inline-block; width:22px;

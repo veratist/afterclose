@@ -1,13 +1,11 @@
 <script>
 	import { page } from '$app/state';
-	import Title from '$lib/Title.svelte';
 
 	// Human sentence on the page, raw error in the console only.
 	$effect(() => console.error(page.status, page.error?.message ?? page.error));
 	const unknownView = () => /^unknown view/.test(page.error?.message ?? '');
 </script>
 
-<Title v="home" label="Not found" />
 <div class="panel">
 	{#if page.status === 404}
 		<p>{unknownView() ? 'There is no report tab by that name.' : 'No such page on this Afterclose.'}</p>

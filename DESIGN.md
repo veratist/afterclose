@@ -148,8 +148,8 @@ what is interactive, what is measured, and what was fetched.
 Every destination in the app owns one bright section hue — cobalt for
 Summary, mint for Holdings, cyan for Performance, limes for Income and
 Costs, ember for Tax, gold for Trading, magenta for Data — inherited
-from the rainbow rail into the page caption, the anchor card, and the
-slab (funnel band). A screen wears exactly one hue; the hue is the wayfinding,
+from the rainbow rail into the anchor card and the slab (funnel band). A
+screen wears exactly one hue; the hue is the wayfinding,
 not the decoration. Depth is a physical vocabulary (see Elevation & Depth).
 Nothing floats that hasn't earned it.
 
@@ -188,7 +188,7 @@ borrowed from the rail for the duration of a page.
 `{colors.hue-home}` · `{colors.hue-positions}` · `{colors.hue-perf}` ·
 `{colors.hue-income}` · `{colors.hue-cost}` · `{colors.hue-tax}` ·
 `{colors.hue-trades}` · `{colors.hue-data}`. The hue rides the nav entry's glow ladder, the cards'
-shadow bleed, the caption, the lead's kicker/underline and the slab; only the
+shadow bleed, the lead's kicker/underline and the slab; only the
 selected entry wears a hue-tinted face (see Navigation). Sand wears a derived
 ink (≈40% hue + 60% warm black) wherever
 hue colors text, so a vivid hue never costs readability.
@@ -244,7 +244,7 @@ no CDN is ever contacted.
 
 ### Hierarchy
 - **Display** (400, 1.72rem, line-height 1.1, −0.02em): the hero figure of a card — net assets, big stats. Light of weight at large size; the number is the statement.
-- **Headline** (600, 1.34rem, −0.01em): the page caption in the header, worn in the current destination hue.
+- **Headline** (600, 1.34rem, −0.01em): retired with the page caption; the desk-bar shell sets no page heading — the selected rail destination names the page.
 - **Title** (Barlow 600, 1.06rem, −0.01em): card and section heads.
 - **Body** (400, 1rem/1.5): prose, notes, cells at 0.9rem.
 - **Label** (Barlow 650, 0.82rem, +0.05em, uppercase): table headers only. State flags are Plex 650 at 0.78rem, uppercase.
@@ -260,11 +260,19 @@ sets uppercase micro-labels. The two faces never swap jobs.
 
 ## Layout
 
-The shell is a two-column grid: the rail column (`--rail-w`, default
-236px, drag-resizable 180–480px, saved per browser) and a main column
-capped at 1180px with 30px side padding and a 90px tail. The rail is
-sticky, full-height, and carries logo → account select → hue-coded nav →
-coverage footer, separated only by 1px seams.
+The shell is a full-width sticky desk bar over a two-column grid. The
+56px desk bar sits at groove depth behind a 1px bottom seam and carries,
+left to right: the wordmark; the scope selects (the account select, with
+the report period beside it on report and job pages, each led by a 15px
+glyph inside the tile); a 1px divider; and the page tools (the
+Instruments picker on its tab, plus theme, scale and privacy controls).
+Below it the grid holds the rail column (`--rail-w`, default 236px,
+drag-resizable 180–480px, saved per browser) and a main column centred
+at 1180px with 30px side padding and an 18px top inset. The rail is
+sticky below the desk bar and carries hue-coded nav → coverage footer,
+separated only by 1px seams. Pages set no caption: the selected rail
+destination is the page's name, and an off-screen `<h1>` keeps the
+document outline.
 
 Main content stacks full-width sections (34px apart); each section is
 headed by a Baseline-aligned title plus provenance source line. Card
@@ -282,12 +290,14 @@ header, pinned first column and totals foot paint the same hue mix as the
 card (`--pane`), and row hover deepens the same hue — a table never
 becomes a foreign rectangle inside a tinted card.
 
-At ≤960px the shell flips to top mode: the rail becomes a horizontal,
-scrollable chip strip with full labels, fixed 44px chips, grip hidden.
+At ≤960px the shell flips to top mode: the desk bar un-sticks and wraps
+(wordmark + tools first, scope selects on their own row below), and the
+rail becomes a horizontal, scrollable chip strip with full labels, fixed
+44px chips, grip hidden.
 Table bodies scroll inside capped boxes (sticky head, sticky first column,
 sticky totals foot); wide cards span the grid. Below 900px the Data page's
 two columns stack. Print mode is a real edition: grounds flip to white for
-both themes, rail and chrome vanish, all sections print, no split cards.
+both themes, rail and desk bar vanish, all sections print, no split cards.
 
 ## Elevation & Depth
 
@@ -352,7 +362,7 @@ so an icon never adds a new ink to a line of text.
 ### Panels (cards)
 - **Corner style:** 8px. **Background:** panel token. **Border:** 1px seam.
 - **Pool:** each card floats on a deep black cast (`0 14px 24px -12px`; Sand rides the warm brown cast), plus a catch-lip on the top edge.
-- **Lead variant (broadsheet law):** the decision section of each view steps OUT of its card — no face, border or pool; a 1px edge hairline above, a condensed uppercase kicker with a 22px hue dash, and its headline figure on a 6px hue underline (tile figures 3px, in-card key figures 4px at 1.55rem). Wide leads ride the headline in a left rail with meta flush right. One lead per view.
+- **Lead variant (broadsheet law):** the decision section of each view steps OUT of its card — no face, border or pool; a 1px edge hairline above, a condensed uppercase kicker with a 22px hue dash, and its headline figure on a 6px hue underline (tile figures 3px, in-card key figures 4px at 1.55rem). A lead that opens its grid drops the top hairline — the desk bar's seam is the page's top rule, never two lines. Wide leads ride the headline in a left rail with meta flush right. One lead per view.
 - **Internals:** title + provenance `src` line; statementkit notes render as a list with small ember squares.
 
 ### Tables
@@ -369,7 +379,7 @@ carries the class legend (`.cstrip`) as the card's static tell.
 - **Sort + search chrome:** header labels are bare `.sortbtn` buttons — the caret is invisible at rest, ghosted at hover, lit on the sorted column (`↕` idle, `▲`/`▼` sorted; three states: none → asc → desc → none); search is one field in the card head (`.hfind`), magnifier glyph in the well, activation a tinted well with a hue ring — never the pressed tile; hits highlight with `mark.hl`, a 30% destination-hue wash (42% on Sand, where pale wash swallows 30) — never a foreign yellow. Filterable text columns add a funnel `.fbtn` beside the caret (ghosted, lit in the destination hue while the column carries terms); its `.fmenu` menu is the panel face at 260px with the popover cast and 8px corner, a value-search well, a Select all / Clear foot, and count-desc `value · count` checkbox rows hovering to the groove — checks rewrite `col:"value"` tokens into the card-head box, the only filter state.
 
 ### Navigation — the rainbow rail
-- **Style:** cut column at groove depth; 0.94rem links, stroke glyphs at 72% opacity.
+- **Style:** cut column at groove depth; 0.94rem links, stroke glyphs at 72% opacity. The wordmark and scope controls ride the desk bar above, not the rail.
 - **Glow ladder:** square entries; the destination hue is a tick whose GLOW LEVEL carries state — idle: 3px tick at 45% opacity; hover: hue 7% wash, tick lights (8px glow); selected: 6px bar (16px glow), hue-tinted face (15% hue into inset), weight 650, label halo. Sand: pale 13% hue face on panel with a soft cast, no text halo. Hover is not selection.
 - **Mobile:** horizontal chip strip, short labels, tooltips keep the full names.
 - **Splitter:** a 10px grip straddling the rail's seam; drags to resize, arrow keys nudge ±16px, double-click restores 236px; the seam lights teal at 50% while grabbed.
@@ -389,7 +399,7 @@ in bone over driftwood captions.
 ## Do's and Don'ts
 
 ### Do:
-- **Do** inherit the destination hue via `[data-v]`; set it once at the page or rail-item level and let caption, lead card, and slab pick it up.
+- **Do** inherit the destination hue via `[data-v]`; set it once at the page or rail-item level and let the lead card and slab pick it up.
 - **Do** reuse the tile recipe (`--tile`) for any new control, and give it a press in the cut color.
 - **Do** keep both editions working off the same rules: theme-dependent values are token swaps on `html[data-theme]`, never duplicated selectors.
 - **Do** wear the derived `--ink` for hue-colored text in the Sand edition; washes may keep the vivid hue.

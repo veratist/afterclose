@@ -4,6 +4,10 @@
 	import { goto } from '$app/navigation';
 	import Icon from '$lib/Icon.svelte';
 	import Logo from '$lib/Logo.svelte';
+	import Controls from '$lib/Controls.svelte';
+	import PeriodPicker from '$lib/PeriodPicker.svelte';
+	import SymbolPicker from '$lib/SymbolPicker.svelte';
+	import { desk } from '$lib/desk.svelte.js';
 	import { packLeads } from '$lib/laws.js';
 	import { views, viewOf } from '$lib/views.js';
 	import { account, selectAccount, refreshAccount } from '$lib/account.svelte.js';
@@ -121,10 +125,14 @@
 </script>
 
 <div class="shell">
-	<aside class="rail">
-		<div class="railhead">
-			<div class="mark"><a href="/data"><Logo/></a></div>
-			<div class="acct">
+	<header class="deskbar">
+		<div class="mark"><a href="/data"><Logo/></a></div>
+		<div class="scope">
+			<span class="selw">
+				<svg class="scico" viewBox="0 0 24 24" aria-hidden="true">
+					<circle cx="12" cy="8" r="5"></circle>
+					<path d="M20 21a8 8 0 0 0-16 0"></path>
+				</svg>
 				<select aria-label="Account" value={account.sel}
 					onchange={(e) => pick(e.currentTarget.value)}>
 					<option value="all">All (consolidated)</option>
@@ -132,8 +140,23 @@
 						<option value={a}>{mask(a)}</option>
 					{/each}
 				</select>
-			</div>
+			</span>
+			{#if desk.period}
+				<PeriodPicker months={desk.period.months} daily={desk.period.daily}
+					period={desk.period.period} loaded={desk.period.loaded}
+					pending={desk.period.pending} onpick={desk.period.onpick}/>
+			{/if}
 		</div>
+		<span class="vsep" aria-hidden="true"></span>
+		<div class="tools">
+			{#if desk.syms}
+				<SymbolPicker items={desk.syms.items} picked={desk.syms.picked}
+					onpick={desk.syms.onpick}/>
+			{/if}
+			<Controls/>
+		</div>
+	</header>
+	<aside class="rail">
 		<nav class="nav">
 			{#each views as x (x.v)}
 				<a data-v={x.v} href={navHref(x)} title={x.short ? x.full : undefined}
@@ -170,6 +193,7 @@
 			onpointerdown={grab} onkeydown={nudge} ondblclick={reset}></div>
 	</aside>
 	<main data-v={viewOf(here)?.v || undefined}>
+		<h1 class="vh">{viewOf(here)?.full || 'Afterclose'}</h1>
 		{@render children()}
 	</main>
 </div>

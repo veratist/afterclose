@@ -3,17 +3,16 @@
 	import { goto } from '$app/navigation';
 	import { jview, say } from '$lib/api.js';
 	import Panel from '$lib/Panel.svelte';
-	import PeriodPicker from '$lib/PeriodPicker.svelte';
 	import ReportGrid from '$lib/ReportGrid.svelte';
 	import Skeleton from '$lib/Skeleton.svelte';
 	import Table from '$lib/Table.svelte';
-	import Title from '$lib/Title.svelte';
 	import { viewOf } from '$lib/views.js';
 	import { human } from '$lib/fmt.js';
 import { mask } from '$lib/privacy.svelte.js';
 import { notesOf } from '$lib/notes.js';
 	import { monthsOf, hasDaily } from '$lib/period.js';
 	import { backfill } from '$lib/backfill.svelte.js';
+	import { desk } from '$lib/desk.svelte.js';
 
 	// The audit page: one import job's own report; the rail's report tabs
 	// (/view) render the per-account overlay instead.
@@ -25,7 +24,6 @@ import { notesOf } from '$lib/notes.js';
 	// URL carries the tab so the rail can deep-link into a job's report;
 	// ?period= carries the period pick (see lib/period.js).
 	let tab = $derived(tabFromUrl());
-	let cur = $derived(viewOf(tab));
 	function tabFromUrl() {
 		const t = page.url.searchParams.get('tab');
 		return viewOf(t) ? t : 'summary';
@@ -54,11 +52,15 @@ import { notesOf } from '$lib/notes.js';
 	// The Data tab stays page-local: it audits THIS job's files and meta.
 	const t = (name) => view[name] ?? {};
 	const notes = (name, pick = [], drop = []) => notesOf(view, name, pick, drop);
+
+	// Publish the job's period select to the layout's desk bar.
+	$effect(() => {
+		const p = { months, daily, period, loaded: !!job, pending: !err, onpick: setPeriod };
+		desk.period = p;
+		return () => { if (desk.period?.onpick === setPeriod) desk.period = null; };
+	});
 </script>
 
-<Title v={cur.v} label={cur.full}>
-	<PeriodPicker months={months} {daily} {period} loaded={!!job} pending={!err} onpick={setPeriod}/>
-</Title>
 {#if err}<p class="err">{err}</p>{/if}
 {#if job}
 	<p class="sub">audit · job #{job.job.id}{job.job.source === 'flex' ? ' · Flex pull' : ''}{job.job.sk_version ? ' · statementkit ' + job.job.sk_version : ''}</p>

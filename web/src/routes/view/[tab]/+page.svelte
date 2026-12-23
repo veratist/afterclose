@@ -3,13 +3,11 @@
 	import { goto } from '$app/navigation';
 	import { areport, say } from '$lib/api.js';
 	import Panel from '$lib/Panel.svelte';
-	import PeriodPicker from '$lib/PeriodPicker.svelte';
 	import ReportGrid from '$lib/ReportGrid.svelte';
 	import Skeleton from '$lib/Skeleton.svelte';
-	import SymbolPicker from '$lib/SymbolPicker.svelte';
-	import Title from '$lib/Title.svelte';
 	import { account } from '$lib/account.svelte.js';
 	import { backfill } from '$lib/backfill.svelte.js';
+	import { desk } from '$lib/desk.svelte.js';
 	import { vocabOf } from '$lib/instruments.js';
 	import { monthsOf, hasDaily, windowOf } from '$lib/period.js';
 	import { viewOf } from '$lib/views.js';
@@ -78,14 +76,25 @@
 		goto(`/view/${cur.tab}?${q}`, { replaceState: true, keepFocus: true, invalidateAll: false });
 	}
 	let pickItems = $derived(vocabOf(targets, w));
+
+	// Publish the desk-bar controls: period on every tab, symbol picker on
+	// Instruments. Cleanup clears only this page's own objects.
+	$effect(() => {
+		const p = { months, daily, period, loaded: !!rep && !empty, pending: !empty && !err, onpick: setPeriod };
+		const s = cur.tab === 'instruments' && rep && !empty
+			? { items: pickItems, picked: syms, onpick: setSyms }
+			: null;
+		desk.period = p;
+		desk.syms = s;
+		return () => {
+			// $state proxies the stored record; handler identity tells
+			// whether this page still owns the slot.
+			if (desk.period?.onpick === setPeriod) desk.period = null;
+			if (desk.syms?.onpick === setSyms) desk.syms = null;
+		};
+	});
 </script>
 
-<Title v={cur.v} label={cur.full}>
-	{#if cur.tab === 'instruments' && rep && !empty}
-		<SymbolPicker items={pickItems} picked={syms} onpick={setSyms}/>
-	{/if}
-	<PeriodPicker months={months} {daily} {period} loaded={!!rep && !empty} pending={!empty && !err} onpick={setPeriod}/>
-</Title>
 {#if err}<p class="err">{err}</p>{/if}
 {#if empty && !err}
 	<Panel title="No statements yet">

@@ -10,7 +10,6 @@ import { mask } from '$lib/privacy.svelte.js';
 	import Consolidated from '$lib/Consolidated.svelte';
 	import FlexSettings from '$lib/FlexSettings.svelte';
 	import Skel from '$lib/Skel.svelte';
-	import Title from '$lib/Title.svelte';
 
 	let jobs = $state([]);
 	let quality = $state([]); // {id, rep} per job shipping a quality report
@@ -111,7 +110,6 @@ import { mask } from '$lib/privacy.svelte.js';
 
 <svelte:window on:keydown={(e) => pending && e.key === 'Enter' && undo()} />
 
-<Title v="data" label="Data"/>
 <p class="sub">Two steps: drop a PortfolioAnalyst CSV for full history, then connect Flex Web Service reports to keep the record current.</p>
 {#if err}<p class="err">{err}</p>{/if}
 
