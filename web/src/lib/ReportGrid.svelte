@@ -9,7 +9,6 @@
 import Term from '$lib/Term.svelte';
 	import { money, cell, label, pct, pctVal, litFmt, openFlag, signOf } from '$lib/fmt.js';
 	import { monthsOf, windowOf, per, windowSub, chrono, spanOf } from '$lib/period.js';
-	import { mask } from '$lib/privacy.svelte.js';
 	import { notesOf } from '$lib/notes.js';
 	import { openFlagIf, perfFlat, spRow, tradeFlat } from '$lib/instruments.js';
 	import { buildAllocBand } from '$lib/alloc.js';
@@ -184,7 +183,6 @@ import { packLeads } from '$lib/laws.js';
 	const retPts = $derived(chrono(per(flat(ser['return-series'] ?? []), w)));
 	const retLast = $derived(retPts.at(-1));
 	const groPts = $derived(chrono(per(flat(ser['growth-series'] ?? []), w)));
-	const groLast = $derived(groPts.at(-1));
 	// Merged canvas rows: growth grid carries the closing NAV literal so one
 	// chart plots both bands; unquoted injection keeps num() parsing it.
 	const cmpPts = $derived.by(() => {
@@ -197,8 +195,6 @@ import { packLeads } from '$lib/laws.js';
 	// PortfolioAnalyst report cards: activity parses ship a perf-summary
 	// stub with empty records, so the gate is the records themselves.
 	const isPA = $derived(!!t('perf-summary').records?.length);
-	const rollupRecs = $derived(t('account-rollup').records ?? []);
-	const entityName = $derived(t('account-rollup').entity ?? '');
 	const psRec = $derived((t('perf-summary').records ?? [])[0] ?? null);
 	// The perf-summary components block feeds the NAV waterfall.
 	const psWfRows = $derived.by(() => {
@@ -262,7 +258,6 @@ import { packLeads } from '$lib/laws.js';
 		const r = retLast && lit(retLast.rec, 'return_pct');
 		return r == null ? 'n/a' : pctVal(parseFloat(r));
 	});
-	const groHead = $derived.by(() => (groLast ? litFmt(lit(groLast.rec, 'vami')) : 'n/a'));
 	// The band's grain rule, NAV head pairing and fold levels live in alloc.js.
 	const allocBand = $derived.by(() =>
 		buildAllocBand({
@@ -481,27 +476,7 @@ import { packLeads } from '$lib/laws.js';
 				<p class="sub">No TWR periods in this window.</p>
 			{/if}
 		</Panel>
-		<Panel title="Dated flows">
-			{#if flowPts.length}
-				<AnalysisCharts points={flowPts} mode="value" kind="bars" label="Flow" signed dollars height={170} />
-			{:else}
-				<p class="sub">No dated flows in this window.</p>
-			{/if}
-		</Panel>
 	</div>
-	<Panel title="Period returns" notes={notes('twr', ['files whose table 2'])}>
-		<Table
-			rows={recs('twr')}
-			cols={[
-				{ k: 'period', label: 'Period', right: false },
-				{ k: 'opening_nav', label: 'Opening NAV' },
-				{ k: 'closing_nav', label: 'Closing NAV' },
-				{ k: 'twr_stated', label: 'TWR stated' },
-				{ k: 'fallback', label: 'Fallback' },
-				{ k: 'source', label: 'Source', right: false }
-			]}
-		/>
-	</Panel>
 {:else if tab === 'holdings'}
 	<div class="grid g2">
 		<Panel title="Allocation" lead klass="span" notes={notes('allocation')}>
@@ -541,6 +516,50 @@ import { packLeads } from '$lib/laws.js';
 					{ k: 'total', label: 'Total', bar: true }
 				]}
 			/>
+			{/if}
+		</Panel>
+		<Panel
+			title={period || !holdingsAsOf ? 'Holdings' : `Holdings as of ${holdingsAsOf}`}
+			klass="span"
+			notes={notes('holdings')}
+		>
+			<Table
+				rows={holdingsRecs}
+				count={t('holdings').rows_count}
+				fetchRows={srv ? fetchFor('holdings', seriesAccount) : null}
+				win={w}
+				cols={[
+					{ k: 'symbol', label: 'Symbol', right: false },
+					{ k: 'description', label: 'Description', right: false },
+					{ k: 'sector', label: 'Sector', right: false },
+					{ k: 'quantity', label: 'Qty' },
+					{ k: 'close_price', label: 'Close' },
+					{ k: 'market_value', label: 'Market value' },
+					{ k: 'cost_basis', label: 'Cost basis' },
+					{ k: 'unrealized_pnl', label: 'Unrealized P&L' },
+					{ k: 'currency', label: 'Ccy', right: false }
+				]}
+			/>
+		</Panel>
+		<Panel title="Concentration" klass="span" notes={notes('concentration')}>
+			{#if concByDim.length}
+				{#each concByDim as [dim, rows]}
+					<div class="sub" style="margin-top:12px">{label(dim)}</div>
+					<Table
+						search={false}
+						rows={rows}
+						cols={[
+							{ k: 'name', label: 'Name', right: false },
+							{ k: 'net_pct', label: 'Net %' },
+							{ k: 'net_amount', label: 'Net amount' },
+							{ k: 'long_pct', label: 'Long %' },
+							{ k: 'short_pct', label: 'Short %' },
+							{ k: 'gross_pct', label: 'Gross %' }
+						]}
+					/>
+				{/each}
+			{:else}
+				<p class="sub">No data in this statement set.</p>
 			{/if}
 		</Panel>
 		<Panel title="Position weights" notes={notes('weights')}>
@@ -598,77 +617,9 @@ import { packLeads } from '$lib/laws.js';
 				</div>
 				<div bind:clientWidth={cwWfPa}>{@html svgWfPa}</div>
 			</Panel>
-			<Panel title="Accounts in analysis" klass="span" notes={notes('account-rollup')} sub={wsub('account-rollup')}>
-				<div class="sub">{entityName}</div>
-				<div class="grid g4" style="margin:10px 0 16px">
-					{#each rollupRecs as r}
-						<div>
-							<span class="sub">{mask(r.account)}</span>
-							<div class="big">${money(r.closing_nav)}</div>
-						</div>
-					{/each}
-				</div>
-				<Table
-					rows={rollupRecs}
-					cols={[
-						{ k: 'account', label: 'Account', right: false },
-						{ k: 'opening_nav', label: 'Opening NAV' },
-						{ k: 'deposits', label: 'Deposits' },
-						{ k: 'withdrawals', label: 'Withdrawals' },
-						{ k: 'flows_net', label: 'Net flows' },
-						{ k: 'fees', label: 'Fees' },
-						{ k: 'dividends', label: 'Dividends' },
-						{ k: 'return_pct', label: 'Return %' },
-						{ k: 'closing_nav', label: 'Closing NAV' }
-					]}
-				/>
-			</Panel>
+		{/if}
 			<Panel title="Risk measures" klass="span" notes={notes('risk-measures')} sub={wsub('risk-measures', true)}>
 				<Table rows={riskRows} cols={riskCols} />
-			</Panel>
-			<Panel
-				title={period || !holdingsAsOf ? 'Holdings' : `Holdings as of ${holdingsAsOf}`}
-				klass="span"
-				notes={notes('holdings')}
-			>
-				<Table
-					rows={holdingsRecs}
-					count={t('holdings').rows_count}
-					fetchRows={srv ? fetchFor('holdings', seriesAccount) : null}
-					win={w}
-					cols={[
-						{ k: 'symbol', label: 'Symbol', right: false },
-						{ k: 'description', label: 'Description', right: false },
-						{ k: 'sector', label: 'Sector', right: false },
-						{ k: 'quantity', label: 'Qty' },
-						{ k: 'close_price', label: 'Close' },
-						{ k: 'market_value', label: 'Market value' },
-						{ k: 'cost_basis', label: 'Cost basis' },
-						{ k: 'unrealized_pnl', label: 'Unrealized P&L' },
-						{ k: 'currency', label: 'Ccy', right: false }
-					]}
-				/>
-			</Panel>
-			<Panel title="Concentration" klass="span" notes={notes('concentration')}>
-				{#if concByDim.length}
-					{#each concByDim as [dim, rows]}
-						<div class="sub" style="margin-top:12px">{label(dim)}</div>
-						<Table
-							search={false}
-							rows={rows}
-							cols={[
-								{ k: 'name', label: 'Name', right: false },
-								{ k: 'net_pct', label: 'Net %' },
-								{ k: 'net_amount', label: 'Net amount' },
-								{ k: 'long_pct', label: 'Long %' },
-								{ k: 'short_pct', label: 'Short %' },
-								{ k: 'gross_pct', label: 'Gross %' }
-							]}
-						/>
-					{/each}
-				{:else}
-					<p class="sub">No data in this statement set.</p>
-				{/if}
 			</Panel>
 			<Panel title="Windows" klass="span" notes={notes('window-performance')} sub={wsub('window-performance', true)}>
 				<Table
@@ -732,26 +683,6 @@ import { packLeads } from '$lib/laws.js';
 					]}
 				/>
 			</Panel>
-			<Panel title="Trade summary" klass="span" notes={notes('symbol-pnl')} sub={wsub('symbol-pnl')}>
-				<Table
-					rows={tradeRows}
-					count={t('symbol-pnl').rows_count}
-					fetchRows={srv ? fetchFor('symbol-pnl', seriesAccount, tradeFlat) : null}
-					win={w}
-					cols={[
-						{ k: 'symbol', label: 'Symbol', right: false },
-						{ k: 'description', label: 'Description', right: false },
-						{ k: 'sector', label: 'Sector', right: false },
-						{ k: 'bought_qty', label: 'Bought qty' },
-						{ k: 'bought_avg_price', label: 'Bought avg' },
-						{ k: 'bought_proceeds', label: 'Bought proceeds' },
-						{ k: 'sold_qty', label: 'Sold qty' },
-						{ k: 'sold_avg_price', label: 'Sold avg' },
-						{ k: 'sold_proceeds', label: 'Sold proceeds' }
-					]}
-				/>
-			</Panel>
-		{/if}
 		{#if recs('twr').length || flat(ser.twr).length}
 		<Panel title="Chain" lead notes={notes('twr')}>
 			{#if chain?.cumulative_return != null}
@@ -777,18 +708,31 @@ import { packLeads } from '$lib/laws.js';
 				weights the periods by when money was actually at risk.
 			</div>
 		</Panel>
+		<Panel title="Dated flows" klass="span">
+			{#if flowPts.length}
+				<AnalysisCharts points={flowPts} mode="value" kind="bars" label="Flow" signed dollars height={170} />
+			{:else}
+				<p class="sub">No dated flows in this window.</p>
+			{/if}
+		</Panel>
+		<Panel title="Period returns" klass="span" notes={notes('twr', ['files whose table 2'])}>
+			<Table
+				rows={recs('twr')}
+				cols={[
+					{ k: 'period', label: 'Period', right: false },
+					{ k: 'opening_nav', label: 'Opening NAV' },
+					{ k: 'closing_nav', label: 'Closing NAV' },
+					{ k: 'twr_stated', label: 'TWR stated' },
+					{ k: 'fallback', label: 'Fallback' },
+					{ k: 'source', label: 'Source', right: false }
+				]}
+			/>
+		</Panel>
 		{#if retPts.length}
 			<Panel title="Monthly returns vs benchmarks" klass="span">
 				<div class="big">{retHead}</div>
 				<div class="sub">{retLast.period_from} → {retLast.period_to}</div>
 				<AnalysisCharts points={retPts} mode="bars" height={320} />
-			</Panel>
-		{/if}
-		{#if groPts.length}
-			<Panel title="Growth of index (VAMI)" klass="span">
-				<div class="big">{groHead}</div>
-				<div class="sub">{groLast.period_from} → {groLast.period_to}</div>
-				<AnalysisCharts points={groPts} mode="lines" height={320} />
 			</Panel>
 		{/if}
 		<Panel title="Attribution bridge" klass="span" notes={notes('attribution')}>
@@ -841,29 +785,6 @@ import { packLeads } from '$lib/laws.js';
 			]}
 		/>
 	</Panel>
-	<Panel title="Economics" klass="span" notes={notes('economics')}>
-		<Table
-			cap
-			rows={recs('economics')}
-			cols={[
-				{ k: 'account', right: false },
-				{ k: 'year' },
-				{ k: 'months' },
-				{ k: 'avg_nav' },
-				{ k: 'nav_min' },
-				{ k: 'nav_max' },
-				{ k: 'turnover_pct' },
-				{ k: 'cost_ratio' },
-				{ k: 'income_yield' },
-				{ k: 'tax_efficiency' },
-				{ k: 'effective_borrow_rate' },
-				{ k: 'win_rate' },
-				{ k: 'payoff_ratio' },
-				{ k: 'expectancy' },
-				{ k: 'non_usd_rows' }
-			]}
-		/>
-	</Panel>
 {:else if tab === 'income'}
 	{@const dv = t('dividends')}
 	{@const it = t('interest')}
@@ -892,8 +813,28 @@ import { packLeads } from '$lib/laws.js';
 				<AnalysisCharts points={cashPts} mode="value" kind="bars" label="Realized" unit=" p.a." height={220} />
 			{/if}
 		</Panel>
-		<Panel title="Income by account-year" klass="span" notes={notes('income')}>
-			<Table rows={recs('income', 'account_years')} />
+		<Panel title="Economics" klass="span" notes={notes('economics')}>
+			<Table
+				cap
+				rows={recs('economics')}
+				cols={[
+					{ k: 'account', right: false },
+					{ k: 'year' },
+					{ k: 'months' },
+					{ k: 'avg_nav' },
+					{ k: 'nav_min' },
+					{ k: 'nav_max' },
+					{ k: 'turnover_pct' },
+					{ k: 'cost_ratio' },
+					{ k: 'income_yield' },
+					{ k: 'tax_efficiency' },
+					{ k: 'effective_borrow_rate' },
+					{ k: 'win_rate' },
+					{ k: 'payoff_ratio' },
+					{ k: 'expectancy' },
+					{ k: 'non_usd_rows' }
+				]}
+			/>
 		</Panel>
 	</div>
 {:else if tab === 'costs'}
@@ -944,6 +885,25 @@ import { packLeads } from '$lib/laws.js';
 		<Panel title="Fills by hour" klass="span" notes={notes('trades', [], ['holds are FIFO', 'censored closes', 'left-censored', 'open rows', 'close rows', 'duplicate fills', 'rows with unparsable'])} sub={wsub('trades')}>
 			{#if svgHour}<div bind:clientWidth={cwHour}>{@html svgHour}</div>{/if}
 			<Table cap rows={per(tr.hours ?? [], w)} />
+		</Panel>
+		<Panel title="Trade summary" klass="span" notes={notes('symbol-pnl')} sub={wsub('symbol-pnl')}>
+			<Table
+				rows={tradeRows}
+				count={t('symbol-pnl').rows_count}
+				fetchRows={srv ? fetchFor('symbol-pnl', seriesAccount, tradeFlat) : null}
+				win={w}
+				cols={[
+					{ k: 'symbol', label: 'Symbol', right: false },
+					{ k: 'description', label: 'Description', right: false },
+					{ k: 'sector', label: 'Sector', right: false },
+					{ k: 'bought_qty', label: 'Bought qty' },
+					{ k: 'bought_avg_price', label: 'Bought avg' },
+					{ k: 'bought_proceeds', label: 'Bought proceeds' },
+					{ k: 'sold_qty', label: 'Sold qty' },
+					{ k: 'sold_avg_price', label: 'Sold avg' },
+					{ k: 'sold_proceeds', label: 'Sold proceeds' }
+				]}
+			/>
 		</Panel>
 		<Panel title="Futures roll cost" klass="span" notes={notes('roll-yield')}>
 			<Table rows={per(t('roll-yield').rolls ?? [], w)} />
