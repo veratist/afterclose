@@ -1,7 +1,5 @@
-// Instruments-page reading of a report fragment.
-// vocabOf is the per-symbol vocabulary with identity; identityOf resolves
-// one symbol for the ledger pages.
-import { per, contained } from './period.js';
+// Shared report-fragment row adapters (symbol-pnl cards) and the
+// instrument-class descriptor used by Instruments and Table chips.
 
 // A symbol-pnl record's trading block flattened to one row; the Table's
 // cols pick which keys show. The row's own window keys ride along.
@@ -50,57 +48,6 @@ export const perfFlat = (r) => ({
 	is_open: r.is_open
 });
 
-// First row wins: holdings > symbol-pnl.
-function identityIndex(frag) {
-	const t = (n) => frag?.[n] ?? {};
-	const m = new Map();
-	for (const n of ['holdings', 'symbol-pnl'])
-		for (const r of t(n).records ?? [])
-			if (r?.symbol && !m.has(r.symbol))
-				m.set(r.symbol, {
-					description: r.description ?? '',
-					instrument: r.instrument ?? '',
-					sector: r.sector ?? '',
-					currency: r.currency ?? ''
-				});
-	return m;
-}
-
-// [{sym, description, instrument, sector, currency}] sorted; a symbol
-// whose identity says instrument 'Cash' is a currency, not an
-// instrument, and never enters the vocabulary.
-// A symbol exists only via a row inside the pick: holdings as_of and
-// weights snapshot dates overlap; symbol-pnl rows use CONTAINMENT — the
-// row's evidence window must lie inside the pick, so a ten-month
-// statement row never impersonates the month inside it. Roll rows name a
-// contract root, not a symbol: not evidence.
-export function vocabOf(frag, w) {
-	const t = (n) => frag?.[n] ?? {};
-	const out = new Set();
-	const add = (r) => {
-		if (r?.symbol) out.add(r.symbol);
-	};
-	for (const r of per(t('holdings').records, w)) add(r);
-	for (const s of per(t('weights').snapshots, w)) for (const r of s?.symbols ?? []) add(r);
-	for (const r of t('symbol-pnl').records ?? []) if (!w || contained(r, w)) add(r);
-	// Fill records are the day-grained evidence: one per fill, dated.
-	for (const r of t('trades').records ?? []) if (!w || contained(r, w)) add(r);
-	const ids = identityIndex(frag);
-	return [...out]
-		.filter((s) => (ids.get(s)?.instrument ?? '') !== 'Cash')
-		.sort()
-		.map((s) => ({ sym: s, ...(ids.get(s) ?? {}) }));
-}
-
-// Identity meta for one symbol; empty fields when no source names it.
-export function identityOf(frag, sym) {
-	return (
-		identityIndex(frag).get(sym) ?? {
-			description: '', instrument: '', sector: '', currency: ''
-		}
-	);
-}
-
 // --- instrument-class identity -------------------------------------------
 // A class wears one categorical ink from the chart ramp (--cx-s*, the
 // allocation-band inks — not destination hues). The same descriptor feeds
@@ -133,16 +80,4 @@ export function classOf(instrument) {
 		ink: c ? (INK[c] ?? 'var(--cx-s6)') : 'var(--text-3)',
 		rank: rankOf(c)
 	};
-}
-
-// Class counts for the card-head legend, in band order.
-export function classCounts(vocab) {
-	const n = new Map();
-	for (const v of vocab) {
-		const k = classOf(v.instrument);
-		n.set(k.k, (n.get(k.k) ?? 0) + 1);
-	}
-	return [...n]
-		.sort((a, b) => classOf(a[0]).rank - classOf(b[0]).rank || (a[0] < b[0] ? -1 : 1))
-		.map(([k, count]) => ({ ...classOf(k), count }));
 }

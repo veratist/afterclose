@@ -22,31 +22,27 @@
 	let repKey = '';
 	let seenGen = -1;
 
-	const INSTRUMENTS_TARGETS = 'holdings,weights,symbol-pnl,trades,dividends,borrow-fees,stock-loan,wash-sales,basis-recon,ledger,roll-yield';
-
 	$effect(() => {
 		const gen = backfill.gen; // a completed background re-parse swaps the overlay
 		const sel = account.sel;
 		const tab = cur.tab;
-		const full = tab === 'instruments';
-		const opts = full ? { full, targets: INSTRUMENTS_TARGETS } : { full };
-		const k = `${sel}|${full ? 1 : 0}`;
+		const k = sel;
 		err = '';
 		if (gen !== seenGen) {
 			seenGen = gen;
 			rep = null;
 			repKey = '';
 		}
-		// Only the Instruments tab needs the full lists (ledgers); every
-		// other tab drives heavy cards from /rows and takes the light one.
-		const hit = areportPeek(sel, opts);
+		// The light overlay report is shared by every tab; the Instruments
+		// roster itself pages through /api/accounts/{id}/instruments.
+		const hit = areportPeek(sel);
 		if (hit) {
 			rep = hit;
 			repKey = k;
 		} else if (repKey !== k) {
 			rep = null;
 		}
-		areport(sel, opts)
+		areport(sel)
 			.then((r) => {
 				if (account.sel === sel && cur.tab === tab) {
 					rep = r;

@@ -26,7 +26,7 @@ import { packLeads } from '$lib/laws.js';
 	// inside its own series space.
 	let {
 		tab, period = '', frag = {}, sources = null, seriesAccount = '', strict = true,
-		syms = '', setsyms = null
+		jobID = 0
 	} = $props();
 
 	let months = $derived(monthsOf(frag));
@@ -1028,5 +1028,5 @@ import { packLeads } from '$lib/laws.js';
 		{/if}
 	</div>
 {:else if tab === 'instruments'}
-	<Instruments {syms} {frag} {sources} {w} {setsyms} {seriesAccount} {strict}/>
+	<Instruments {jobID} {seriesAccount} {w}/>
 {/if}

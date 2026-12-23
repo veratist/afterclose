@@ -45,54 +45,41 @@ export function dropReport(id) {
 	rowPages.clear();
 }
 
-// Account overlay cache: one /api/accounts/{id}/report per account,
-// module-globally like jview, so rail nav paints from cache. The light
-// variant (heavy lists stripped, rows_count instead) rides the default
-// key; ?full=1 rides the targets-scoped key (Instruments tab).
+// Account overlay cache: one /api/accounts/{id}/report (the light
+// variant, heavy lists stripped) per account, module-globally like
+// jview, so rail nav paints from cache.
 const areports = new Map();
-const akey = (acct, opts) => `${acct}|${opts.full ? 1 : 0}|${opts.targets ?? ''}`;
 
-export function areport(acct, opts = {}) {
-	const key = akey(acct, opts);
-	let ent = areports.get(key);
+export function areport(acct) {
+	let ent = areports.get(acct);
 	if (!ent) {
-		let url = `/api/accounts/${encodeURIComponent(acct)}/report${opts.full ? '?full=1' : ''}`;
-		if (opts.targets) url += `${opts.full ? '&' : '?'}targets=${encodeURIComponent(opts.targets)}`;
 		ent = { p: null, v: null };
-		ent.p = jget(url)
+		ent.p = jget(`/api/accounts/${encodeURIComponent(acct)}/report`)
 			.then((v) => {
 				ent.v = v;
 				return v;
 			})
 			.catch((err) => {
-				areports.delete(key);
+				areports.delete(acct);
 				throw err;
 			});
-		areports.set(key, ent);
+		areports.set(acct, ent);
 	}
 	return ent.p;
 }
 
-// Synchronous cache hit for tab switches: a cached variant paints without
+// Synchronous cache hit for tab switches: a cached report paints without
 // blanking the page or remounting ReportGrid.
-export function areportPeek(acct, opts = {}) {
-	return areports.get(akey(acct, opts))?.v ?? null;
+export function areportPeek(acct) {
+	return areports.get(acct)?.v ?? null;
 }
 
-// One page of a heavy table list: window/filter/sort server-side
-// store/rows.go rule; replies are fragment-shaped {list, total, matched}.
-// Pages are immutable per report generation, so table remounts on tab
-// switches hit this cache like the report/series caches.
+// Server-paged responses are immutable per report generation, so table
+// remounts on tab switches hit this cache like the report/series caches.
 const rowPages = new Map();
 const ROW_PAGES_MAX = 64;
 
-export function rows(acct, target, p = {}) {
-	const q = new URLSearchParams();
-	for (const k of ['q', 'sort', 'dir', 'from', 'to'])
-		if (p[k]) q.set(k, p[k]);
-	q.set('offset', String(p.offset ?? 0));
-	q.set('limit', String(p.limit ?? 250));
-	const url = `/api/accounts/${encodeURIComponent(acct)}/rows/${encodeURIComponent(target)}?${q}`;
+function memoPage(url) {
 	if (!rowPages.has(url)) {
 		if (rowPages.size >= ROW_PAGES_MAX) rowPages.delete(rowPages.keys().next().value);
 		rowPages.set(url, jget(url).catch((e) => {
@@ -101,6 +88,42 @@ export function rows(acct, target, p = {}) {
 		}));
 	}
 	return rowPages.get(url);
+}
+
+// One page of a heavy table list: window/filter/sort server-side
+// store/rows.go rule; replies are fragment-shaped {list, total, matched}.
+export function rows(acct, target, p = {}) {
+	const q = new URLSearchParams();
+	for (const k of ['q', 'sort', 'dir', 'from', 'to'])
+		if (p[k]) q.set(k, p[k]);
+	q.set('offset', String(p.offset ?? 0));
+	q.set('limit', String(p.limit ?? 250));
+	const url = `/api/accounts/${encodeURIComponent(acct)}/rows/${encodeURIComponent(target)}?${q}`;
+	return memoPage(url);
+}
+
+// One page of the Instruments roster (store/instruments.go); reply also
+// carries counts/all_total/as_of, read by Instruments.svelte.
+export function instrumentsPage(acct, jobID, p = {}) {
+	const base = jobID
+		? `/api/jobs/${jobID}/instruments`
+		: `/api/accounts/${encodeURIComponent(acct)}/instruments`;
+	const q = new URLSearchParams();
+	for (const k of ['q', 'sort', 'dir', 'from', 'to'])
+		if (p[k]) q.set(k, p[k]);
+	q.set('offset', String(p.offset ?? 0));
+	q.set('limit', String(p.limit ?? 250));
+	return memoPage(`${base}?${q}`);
+}
+
+// Distinct values of one Instruments roster column for the filter menu.
+export function instrumentValues(acct, jobID, p = {}) {
+	const base = jobID
+		? `/api/jobs/${jobID}/instruments/values`
+		: `/api/accounts/${encodeURIComponent(acct)}/instruments/values`;
+	const q = new URLSearchParams();
+	for (const k of ['col', 'q', 'from', 'to']) if (p[k]) q.set(k, p[k]);
+	return jget(`${base}?${q}`);
 }
 
 // Distinct values of one heavy-list column over a window (the filter menu).

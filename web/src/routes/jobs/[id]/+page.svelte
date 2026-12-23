@@ -108,7 +108,7 @@ import { notesOf } from '$lib/notes.js';
 			/>
 		</Panel>
 	{:else}
-		<ReportGrid {tab} {period} frag={view} seriesAccount={job.job.account_id} strict={true}/>
+		<ReportGrid {tab} {period} frag={view} seriesAccount={job.job.account_id} jobID={job.job.id} strict={true}/>
 	{/if}
 
 	<details class="prov">
