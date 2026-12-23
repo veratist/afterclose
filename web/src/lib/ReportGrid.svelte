@@ -463,7 +463,7 @@ import { packLeads } from '$lib/laws.js';
 			<!-- attribution only exists where statementkit reported it;
 			     show the merged records' actual span, not the pick's -->
 			<div class="sub" style="margin:0 0 10px">
-				{attrs.length > 1 ? spanOf(attrs) : (attrs[0].period ?? attrs[0].period_from)}
+				{attrs.length > 1 ? spanOf(attrs) : (attrs[0]?.period ?? attrs[0]?.period_from ?? '')}
 			</div>
 			<Table
 				rows={attrRows(attr)}
@@ -500,7 +500,7 @@ import { packLeads } from '$lib/laws.js';
 		</Panel>
 		{/if}
 		{#if allocSnap && allocTop.length}
-			<Panel title="Holdings snapshot" sub={allocSnap.nav != null ? `${allocSnap.period_end} · NAV ${money(allocSnap.nav)}` : allocSnap.period_end}>
+			<Panel title="Holdings snapshot" sub={allocSnap?.nav != null ? `${allocSnap.period_end} · NAV ${money(allocSnap.nav)}` : (allocSnap?.period_end ?? '')}>
 				<Table
 					search={false}
 					rows={allocTop}
@@ -601,10 +601,10 @@ import { packLeads } from '$lib/laws.js';
 		{/if}
 		{#if wsnap}
 		<Panel title="Position weights" notes={notes('weights')}>
-			<div class="sub">{wsnap.date} · NAV {money(wsnap.nav)}</div>
+			<div class="sub">{wsnap?.date} · NAV {money(wsnap?.nav)}</div>
 			<Table
 				cap
-				rows={wsnap.classes ?? []}
+				rows={wsnap?.classes ?? []}
 				cols={[
 					{ k: 'class', label: 'Asset class', right: false },
 					{ k: 'current', label: 'Current' },
@@ -621,7 +621,7 @@ import { packLeads } from '$lib/laws.js';
 		{/if}
 		{#if lev}
 		<Panel title="Leverage" notes={notes('leverage', [], ['no margin requirement'])}>
-			<Tiles pairs={[['Gross/NAV', 'gross_over_nav', lev.gross_over_nav], ['Net/NAV', 'net_over_nav', lev.net_over_nav], ['Cash', 'cash_total', lev.cash_total], ['NAV', 'nav', lev.nav]]}/>
+			<Tiles pairs={[['Gross/NAV', 'gross_over_nav', lev?.gross_over_nav], ['Net/NAV', 'net_over_nav', lev?.net_over_nav], ['Cash', 'cash_total', lev?.cash_total], ['NAV', 'nav', lev?.nav]]}/>
 		</Panel>
 		{/if}
 		{#if (t('fx-exposure').months ?? []).length}
