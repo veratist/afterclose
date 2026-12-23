@@ -156,7 +156,8 @@ not a consumer of the shared modules.
   and refreshes the account metadata.
 - `account.svelte.js`: shared `$state` for the desk-bar account picker + coverage.
   The selection names WHICH account overlay to render — no job
-  resolution, no redirects.
+  resolution, no redirects. Refreshed on layout mount, after upload/delete,
+  and on backfill status changes rather than every navigation.
 - `series.js`: `series()` (account pages) vs `ownSeries()` (job pages,
   refuses the fallback by checking `account_used`) — the fallback rules
   are in dev-database.md "Account space"; `lit(rec, key)` regexes a

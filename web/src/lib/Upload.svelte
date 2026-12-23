@@ -2,6 +2,7 @@
 	import { importFiles, say, dropReportAll } from '$lib/api.js';
 	import { goto } from '$app/navigation';
 	import { settings } from '$lib/settings.svelte.js';
+	import { refreshAccount } from '$lib/account.svelte.js';
 
 	// The upload card wears the shared shimmer-slab recipe (app.css): drop
 	// CSVs or a ZIP bundle of CSVs anywhere on the band, or click it to pick
@@ -57,6 +58,7 @@
 			});
 			files = [];
 			dropReportAll(); // this import changed every account's overlay
+			refreshAccount();
 			goto(`/jobs/${res.jobs[0].id}`);
 		} catch (e) {
 			if (e?.name === 'AbortError') {

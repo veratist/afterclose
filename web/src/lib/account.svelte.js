@@ -18,8 +18,8 @@ export function selectAccount(id) {
 	localStorage.setItem(KEY, id);
 }
 
-// Refresh the account list and coverage line (the layout calls this on
-// every navigation so imports update the rail).
+// Refresh the account list and coverage line: on layout mount, after an
+// import/delete, and when the backfill status changes.
 export async function refreshAccount() {
 	if (!loaded) {
 		loaded = true;

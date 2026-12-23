@@ -1,7 +1,7 @@
 <script>
 	import { jget, jsend, say, dropReport } from '$lib/api.js';
 	import { human, checkSentence } from '$lib/fmt.js';
-	import { selectAccount } from '$lib/account.svelte.js';
+	import { selectAccount, refreshAccount } from '$lib/account.svelte.js';
 import { mask } from '$lib/privacy.svelte.js';
 	import { backfill } from '$lib/backfill.svelte.js';
 	import Upload from '$lib/Upload.svelte';
@@ -94,6 +94,7 @@ import { mask } from '$lib/privacy.svelte.js';
 		dropReport(id);
 		try {
 			await jsend(`/api/jobs/${id}`, 'DELETE');
+			refreshAccount();
 		} catch (e) {
 			console.error(e);
 			err = say(e);

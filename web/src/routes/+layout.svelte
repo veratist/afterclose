@@ -18,9 +18,9 @@
 	// hue via [data-v] (tables in app.css); links, not buttons.
 	let { children } = $props();
 
-	// Account list and coverage line refresh on every navigation.
+	// Account list and coverage refresh on mount; mutations and backfill
+	// swaps call refreshAccount explicitly instead of every navigation.
 	$effect(() => {
-		page.url.pathname;
 		refreshAccount();
 	});
 
