@@ -42,6 +42,7 @@ export function dropReport(id) {
 	// Any import/delete changes every account's overlay merge.
 	areports.clear();
 	seriesData.clear();
+	rowPages.clear();
 }
 
 // Account overlay cache: one /api/accounts/{id}/report per account,
@@ -80,13 +81,26 @@ export function areportPeek(acct, opts = {}) {
 
 // One page of a heavy table list: window/filter/sort server-side
 // store/rows.go rule; replies are fragment-shaped {list, total, matched}.
+// Pages are immutable per report generation, so table remounts on tab
+// switches hit this cache like the report/series caches.
+const rowPages = new Map();
+const ROW_PAGES_MAX = 64;
+
 export function rows(acct, target, p = {}) {
 	const q = new URLSearchParams();
 	for (const k of ['q', 'sort', 'dir', 'from', 'to'])
 		if (p[k]) q.set(k, p[k]);
 	q.set('offset', String(p.offset ?? 0));
 	q.set('limit', String(p.limit ?? 250));
-	return jget(`/api/accounts/${encodeURIComponent(acct)}/rows/${encodeURIComponent(target)}?${q}`);
+	const url = `/api/accounts/${encodeURIComponent(acct)}/rows/${encodeURIComponent(target)}?${q}`;
+	if (!rowPages.has(url)) {
+		if (rowPages.size >= ROW_PAGES_MAX) rowPages.delete(rowPages.keys().next().value);
+		rowPages.set(url, jget(url).catch((e) => {
+			rowPages.delete(url);
+			throw e;
+		}));
+	}
+	return rowPages.get(url);
 }
 
 // Distinct values of one heavy-list column over a window (the filter menu).
@@ -101,6 +115,7 @@ export function rowValues(acct, target, p = {}) {
 export function dropReportAll() {
 	areports.clear();
 	seriesData.clear();
+	rowPages.clear();
 }
 
 // A background re-parse swaps a job's stored reports, so the "immutable"
@@ -110,6 +125,7 @@ export function clearReports() {
 	reports.clear();
 	areports.clear();
 	seriesData.clear();
+	rowPages.clear();
 }
 
 export async function jsend(url, method) {
