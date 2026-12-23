@@ -245,15 +245,10 @@ import { packLeads } from '$lib/laws.js';
 		const rows = (allocSnap?.classes ?? []).filter((c) => (c.total ?? 0) !== 0);
 		return rows.sort((a, b) => Math.abs(b.total ?? 0) - Math.abs(a.total ?? 0)).slice(0, 5);
 	});
-	const concByDim = $derived.by(() => {
-		const out = [];
-		for (const r of per(t('concentration').records ?? [], w)) {
-			const g = out.find(([d]) => d === r.dimension);
-			if (g) g[1].push(r);
-			else out.push([r.dimension, [r]]);
-		}
-		return out;
-	});
+	const concRecs = $derived(
+		per(t('concentration').records ?? [], w).map((r) => ({ ...r, dimension: label(r.dimension) }))
+	);
+	const concAsOf = $derived(t('concentration').as_of ?? concRecs[0]?.as_of ?? '');
 	const windowsRecs = $derived(per(t('window-performance').records ?? [], w));
 	const attrib = $derived(t('perf-attribution'));
 	const spRecs = $derived(per(t('symbol-pnl').records ?? [], w));
@@ -558,23 +553,20 @@ import { packLeads } from '$lib/laws.js';
 				]}
 			/>
 		</Panel>
-		<Panel title="Concentration" klass="span" notes={notes('concentration')}>
-			{#if concByDim.length}
-				{#each concByDim as [dim, rows]}
-					<div class="sub" style="margin-top:12px">{label(dim)}</div>
-					<Table
-						search={false}
-						rows={rows}
-						cols={[
-							{ k: 'name', label: 'Name', right: false },
-							{ k: 'net_pct', label: 'Net %' },
-							{ k: 'net_amount', label: 'Net amount' },
-							{ k: 'long_pct', label: 'Long %' },
-							{ k: 'short_pct', label: 'Short %' },
-							{ k: 'gross_pct', label: 'Gross %' }
-						]}
-					/>
-				{/each}
+		<Panel title="Concentration" klass="span" notes={notes('concentration')} sub={concAsOf}>
+			{#if concRecs.length}
+				<Table
+					rows={concRecs}
+					cols={[
+						{ k: 'dimension', label: 'Dimension', right: false },
+						{ k: 'name', label: 'Name', right: false },
+						{ k: 'net_pct', label: 'Net %' },
+						{ k: 'net_amount', label: 'Net amount' },
+						{ k: 'long_pct', label: 'Long %' },
+						{ k: 'short_pct', label: 'Short %' },
+						{ k: 'gross_pct', label: 'Gross %' }
+					]}
+				/>
 			{:else}
 				<p class="sub">No data in this statement set.</p>
 			{/if}
