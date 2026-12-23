@@ -150,6 +150,10 @@ not a consumer of the shared modules.
   `dropReport(id)` on delete, `dropReportAll()` after an import (any
   import can move any overlay), `clearReports()` when a backfill swaps
   report generations.
+- `backfill.svelte.js`: polls `/api/backfill` once on mount, fast while
+  `running`, hourly when idle, with a wake on visibility/focus; a change in
+  `{run,done,failed,version}` clears cached reports, bumps `backfill.gen`
+  and refreshes the account metadata.
 - `account.svelte.js`: shared `$state` for the desk-bar account picker + coverage.
   The selection names WHICH account overlay to render — no job
   resolution, no redirects.

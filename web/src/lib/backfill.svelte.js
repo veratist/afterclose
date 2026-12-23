@@ -15,12 +15,22 @@ export const backfill = $state({
 	gen: 0
 });
 
-const EVERY_MS = 4000;
+const FAST_MS = 4000;
+const IDLE_MS = 60 * 60 * 1000;
+const RETRY_MS = 10000;
 
 // Poll /api/backfill while the layout is mounted; returns the stop fn.
 export function watchBackfill() {
-	let seen = null;
+	let seen = '';
+	let timer = 0;
+	let stopped = false;
+	let busy = false;
+
 	async function tick() {
+		if (busy || stopped) return;
+		busy = true;
+		clearTimeout(timer);
+		let wait = IDLE_MS;
 		try {
 			const s = await jget('/api/backfill');
 			backfill.running = s.running;
@@ -28,17 +38,31 @@ export function watchBackfill() {
 			backfill.done = s.done;
 			backfill.failed = s.failed;
 			backfill.version = s.version;
-			if (seen === null) seen = s.done;
-			// !==, not >: a server restart restarts the counter from 0.
-			else if (s.done !== seen) {
-				seen = s.done;
+			const sig = `${s.run ?? ''}|${s.done}|${s.failed}|${s.version}`;
+			if (!seen) seen = sig;
+			else if (sig !== seen) {
+				seen = sig;
 				clearReports();
 				backfill.gen++;
 				refreshAccount();
 			}
-		} catch {}
+			wait = s.running ? FAST_MS : IDLE_MS;
+		} catch {
+			wait = RETRY_MS;
+		}
+		busy = false;
+		if (!stopped) timer = setTimeout(tick, wait);
 	}
+	const wake = () => {
+		if (!document.hidden) tick();
+	};
+	document.addEventListener('visibilitychange', wake);
+	addEventListener('focus', wake);
 	tick();
-	const timer = setInterval(tick, EVERY_MS);
-	return () => clearInterval(timer);
+	return () => {
+		stopped = true;
+		clearTimeout(timer);
+		document.removeEventListener('visibilitychange', wake);
+		removeEventListener('focus', wake);
+	};
 }
