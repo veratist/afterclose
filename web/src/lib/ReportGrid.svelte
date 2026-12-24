@@ -661,77 +661,6 @@ import { packLeads } from '$lib/laws.js';
 	{@const chain = t('twr').chain}
 	{@const x = last(recs('xirr'))}
 	<div class="grid g2">
-			{#if (t('risk-measures').records ?? []).length}
-			<Panel title="Risk measures" klass="span" notes={notes('risk-measures')} sub={wsub('risk-measures', true)}>
-				<Table rows={riskRows} cols={riskCols} />
-			</Panel>
-			{/if}
-			{#if hasRows('window-performance')}
-			<Panel title="Windows" klass="span" notes={notes('window-performance')} sub={wsub('window-performance', true)}>
-				<Table
-					rows={windowsRecs}
-					count={t('window-performance').rows_count}
-					fetchRows={srv ? fetchFor('window-performance', seriesAccount) : null}
-					win={w}
-					cols={[
-						{ k: 'dimension', label: 'Dimension', right: false },
-						{ k: 'name', label: 'Name', right: false },
-						{ k: 'window', label: 'Window', right: false },
-						{ k: 'return_pct', label: 'Return %' },
-						{ k: 'pnl', label: 'P&L' }
-				]}
-				/>
-			</Panel>
-		{/if}
-		{#if (attrib.effects ?? []).length || (attrib.contributions ?? []).length}
-			<Panel
-				title={`Attribution vs ${attrib.benchmark ?? 'benchmark'}`}
-				klass="span"
-				notes={notes('perf-attribution')}
-				sub={wsub('perf-attribution')}>
-			<Table
-				rows={per(attrib.effects ?? [], w)}
-				cols={[
-						{ k: 'sector', label: 'Sector', right: false },
-						{ k: 'allocation_effect_pct', label: 'Allocation %' },
-						{ k: 'selection_effect_pct', label: 'Selection %' },
-						{ k: 'total_effect_pct', label: 'Total %' }
-					]}
-				/>
-				<div class="sub" style="margin:14px 0 2px">Contributions</div>
-				<Table
-					search={false}
-					rows={per(attrib.contributions ?? [], w)}
-					cols={[
-						{ k: 'sector', label: 'Sector', right: false },
-						{ k: 'account_contribution_pct', label: 'Portfolio %' },
-						{ k: 'benchmark_contribution_pct', label: 'Benchmark %' },
-						{ k: 'difference_pct', label: 'Difference %' }
-					]}
-				/>
-			</Panel>
-		{/if}
-		{#if hasRows('symbol-pnl') && (srv || contribRecs.length)}
-			<Panel title="Contribution by symbol" klass="span" notes={notes('symbol-pnl')} sub={wsub('symbol-pnl')}>
-				<Table
-					rows={contribRecs}
-					count={t('symbol-pnl').rows_count}
-					fetchRows={srv ? fetchFor('symbol-pnl', seriesAccount, (r) => (r.performance ? openFlagIf(perfFlat(r)) : r)) : null}
-					win={w}
-					cols={[
-						{ k: 'symbol', label: 'Symbol', right: false },
-						{ k: 'description', label: 'Description', right: false },
-						{ k: 'sector', label: 'Sector', right: false },
-						{ k: 'period_from' },
-						{ k: 'period_to' },
-						{ k: 'avg_weight' },
-						{ k: 'return' },
-						{ k: 'contribution' },
-						{ k: 'is_open', label: 'Status', right: false }
-					]}
-				/>
-			</Panel>
-		{/if}
 		{#if recs('twr').length || flat(ser.twr).length}
 		<Panel title="Chain" lead notes={notes('twr')}>
 			{#if chain?.cumulative_return != null}
@@ -840,6 +769,77 @@ import { packLeads } from '$lib/laws.js';
 				{ k: 'var_cf_ratio' },
 				{ k: 'var_amount' },
 				{ k: 'cvar_amount' }
+			]}
+		/>
+	</Panel>
+	{/if}
+	{#if (t('risk-measures').records ?? []).length}
+	<Panel title="Risk measures" klass="span" notes={notes('risk-measures')} sub={wsub('risk-measures', true)}>
+		<Table rows={riskRows} cols={riskCols} />
+	</Panel>
+	{/if}
+	{#if hasRows('window-performance')}
+	<Panel title="Windows" klass="span" notes={notes('window-performance')} sub={wsub('window-performance', true)}>
+		<Table
+			rows={windowsRecs}
+			count={t('window-performance').rows_count}
+			fetchRows={srv ? fetchFor('window-performance', seriesAccount) : null}
+			win={w}
+			cols={[
+				{ k: 'dimension', label: 'Dimension', right: false },
+				{ k: 'name', label: 'Name', right: false },
+				{ k: 'window', label: 'Window', right: false },
+				{ k: 'return_pct', label: 'Return %' },
+				{ k: 'pnl', label: 'P&L' }
+			]}
+		/>
+	</Panel>
+	{/if}
+	{#if (attrib.effects ?? []).length || (attrib.contributions ?? []).length}
+	<Panel
+		title={`Attribution vs ${attrib.benchmark ?? 'benchmark'}`}
+		klass="span"
+		notes={notes('perf-attribution')}
+		sub={wsub('perf-attribution')}>
+		<Table
+			rows={per(attrib.effects ?? [], w)}
+			cols={[
+				{ k: 'sector', label: 'Sector', right: false },
+				{ k: 'allocation_effect_pct', label: 'Allocation %' },
+				{ k: 'selection_effect_pct', label: 'Selection %' },
+				{ k: 'total_effect_pct', label: 'Total %' }
+			]}
+		/>
+		<div class="sub" style="margin:14px 0 2px">Contributions</div>
+		<Table
+			search={false}
+			rows={per(attrib.contributions ?? [], w)}
+			cols={[
+				{ k: 'sector', label: 'Sector', right: false },
+				{ k: 'account_contribution_pct', label: 'Portfolio %' },
+				{ k: 'benchmark_contribution_pct', label: 'Benchmark %' },
+				{ k: 'difference_pct', label: 'Difference %' }
+			]}
+		/>
+	</Panel>
+	{/if}
+	{#if hasRows('symbol-pnl') && (srv || contribRecs.length)}
+	<Panel title="Contribution by symbol" klass="span" notes={notes('symbol-pnl')} sub={wsub('symbol-pnl')}>
+		<Table
+			rows={contribRecs}
+			count={t('symbol-pnl').rows_count}
+			fetchRows={srv ? fetchFor('symbol-pnl', seriesAccount, (r) => (r.performance ? openFlagIf(perfFlat(r)) : r)) : null}
+			win={w}
+			cols={[
+				{ k: 'symbol', label: 'Symbol', right: false },
+				{ k: 'description', label: 'Description', right: false },
+				{ k: 'sector', label: 'Sector', right: false },
+				{ k: 'period_from' },
+				{ k: 'period_to' },
+				{ k: 'avg_weight' },
+				{ k: 'return' },
+				{ k: 'contribution' },
+				{ k: 'is_open', label: 'Status', right: false }
 			]}
 		/>
 	</Panel>
