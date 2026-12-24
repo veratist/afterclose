@@ -5,7 +5,7 @@
 #   web/package.json's dev:go) works as-is.
 
 GO ?= go
-SK_TAG := v0.7.9
+SK_TAG := v0.7.10
 ENV := . native/env.sh &&
 
 native: native/statementkit/target/release/libstatementkit_c.a
