@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"sort"
+	"time"
 )
 
 // Cond is one episode-field comparison: {"field":"entry_min","lt":600}.
@@ -50,12 +52,17 @@ func (c *Cond) UnmarshalJSON(b []byte) error {
 	return nil
 }
 
-// Rule is one episode-level rule; strict decode rejects unknown keys and ops.
+// Rule is one episode-level or sequence rule; strict decode rejects unknown
+// keys and ops.
 type Rule struct {
 	Op     string
 	Where  []Cond
 	Factor *Dec
 	Fees   string
+	N      *int
+	Per    string
+	Amount *Dec
+	Hours  *int
 }
 
 func (r *Rule) UnmarshalJSON(b []byte) error {
@@ -83,6 +90,15 @@ func (r *Rule) UnmarshalJSON(b []byte) error {
 		allowed["where"] = true
 		allowed["factor"] = true
 		allowed["fees"] = true
+	case "max_entries_per_day":
+		allowed["n"] = true
+	case "stop_after_losses":
+		allowed["n"] = true
+		allowed["per"] = true
+	case "daily_loss_limit":
+		allowed["amount"] = true
+	case "cooldown_after_loss":
+		allowed["hours"] = true
 	default:
 		return fmt.Errorf("unknown op %q", op)
 	}
@@ -92,6 +108,7 @@ func (r *Rule) UnmarshalJSON(b []byte) error {
 		}
 	}
 	r.Op, r.Where, r.Factor, r.Fees = op, nil, nil, ""
+	r.N, r.Per, r.Amount, r.Hours = nil, "", nil, nil
 	if w, ok := m["where"]; ok {
 		if err := json.Unmarshal(w, &r.Where); err != nil {
 			return fmt.Errorf("%s.where: %w", op, err)
@@ -108,6 +125,32 @@ func (r *Rule) UnmarshalJSON(b []byte) error {
 		if err := json.Unmarshal(f, &r.Fees); err != nil {
 			return fmt.Errorf("scale.fees: %w", err)
 		}
+	}
+	if f, ok := m["n"]; ok {
+		var n int
+		if err := json.Unmarshal(f, &n); err != nil {
+			return fmt.Errorf("%s.n: expected integer", op)
+		}
+		r.N = &n
+	}
+	if f, ok := m["per"]; ok {
+		if err := json.Unmarshal(f, &r.Per); err != nil {
+			return fmt.Errorf("stop_after_losses.per: expected string")
+		}
+	}
+	if f, ok := m["amount"]; ok {
+		var d Dec
+		if err := d.UnmarshalJSON(f); err != nil {
+			return errors.New("daily_loss_limit.amount: bad decimal literal")
+		}
+		r.Amount = &d
+	}
+	if f, ok := m["hours"]; ok {
+		var h int
+		if err := json.Unmarshal(f, &h); err != nil {
+			return errors.New("cooldown_after_loss.hours: expected integer")
+		}
+		r.Hours = &h
 	}
 	return nil
 }
@@ -126,11 +169,13 @@ func (r Rule) validate() error {
 		if len(r.Where) == 0 {
 			return errors.New("drop_episode: where required")
 		}
-		if r.Factor != nil || r.Fees != "" {
+		if r.Factor != nil || r.Fees != "" || r.N != nil || r.Per != "" ||
+			r.Amount != nil || r.Hours != nil {
 			return errors.New("drop_episode: takes only where")
 		}
 	case "flip":
-		if r.Factor != nil || r.Fees != "" {
+		if r.Factor != nil || r.Fees != "" || r.N != nil || r.Per != "" ||
+			r.Amount != nil || r.Hours != nil {
 			return errors.New("flip: takes only where")
 		}
 	case "scale":
@@ -140,8 +185,47 @@ func (r Rule) validate() error {
 		if r.Fees != "" && r.Fees != "keep" && r.Fees != "scale" {
 			return fmt.Errorf("scale: bad fees %q", r.Fees)
 		}
+		if len(r.Where) > 16 || r.N != nil || r.Per != "" ||
+			r.Amount != nil || r.Hours != nil {
+			return errors.New("scale: bad fields")
+		}
+	case "max_entries_per_day":
+		if r.N == nil || *r.N < 1 {
+			return errors.New("max_entries_per_day: n >= 1 required")
+		}
+		if r.Per != "" || r.Amount != nil || r.Hours != nil {
+			return errors.New("max_entries_per_day: takes only n")
+		}
+	case "stop_after_losses":
+		if r.N == nil || *r.N < 1 {
+			return errors.New("stop_after_losses: n >= 1 required")
+		}
+		if r.Per != "day" && r.Per != "book" {
+			return errors.New("stop_after_losses: per must be day or book")
+		}
+		if r.Amount != nil || r.Hours != nil {
+			return errors.New("stop_after_losses: takes only n and per")
+		}
+	case "daily_loss_limit":
+		if r.Amount == nil || r.Amount.Sign() >= 0 {
+			return errors.New("daily_loss_limit: negative amount required")
+		}
+		if r.N != nil || r.Per != "" || r.Hours != nil {
+			return errors.New("daily_loss_limit: takes only amount")
+		}
+	case "cooldown_after_loss":
+		if r.Hours == nil || *r.Hours < 1 {
+			return errors.New("cooldown_after_loss: hours >= 1 required")
+		}
+		if r.N != nil || r.Per != "" || r.Amount != nil {
+			return errors.New("cooldown_after_loss: takes only hours")
+		}
 	default:
 		return fmt.Errorf("unknown op %q", r.Op)
+	}
+	if len(r.Where) > 0 && r.Op != "drop_episode" &&
+		r.Op != "scale" && r.Op != "flip" {
+		return fmt.Errorf("%s: takes no where", r.Op)
 	}
 	return nil
 }
@@ -471,4 +555,140 @@ func flipEp(ep *Episode) {
 	} else if ep.Side == "short" {
 		ep.Side = "long"
 	}
+}
+
+func isSequence(op string) bool {
+	switch op {
+	case "max_entries_per_day", "stop_after_losses",
+		"daily_loss_limit", "cooldown_after_loss":
+		return true
+	}
+	return false
+}
+
+func seqOrderTS(ep Episode) string {
+	if ep.EntryTS != nil {
+		return *ep.EntryTS
+	}
+	if ep.ExitTS != nil {
+		return *ep.ExitTS
+	}
+	return ""
+}
+
+// sequenceDay is the calendar day state is bucketed to: the entry day, or
+// the exit day for left-censored carry-in episodes.
+func sequenceDay(ep Episode) string {
+	ts := seqOrderTS(ep)
+	if len(ts) >= 10 {
+		return ts[:10]
+	}
+	return ""
+}
+
+func chronological(work []workEp) []workEp {
+	out := make([]workEp, len(work))
+	copy(out, work)
+	sort.SliceStable(out, func(i, j int) bool {
+		a, b := seqOrderTS(out[i].ep), seqOrderTS(out[j].ep)
+		if a != b {
+			return a < b
+		}
+		return out[i].orig < out[j].orig
+	})
+	return out
+}
+
+// applySequence replays one stateful rule over the current episode list in
+// entry_ts order. It returns the kept episodes and the dropped count; state
+// only ever uses kept episodes' printed realized, and day scopes reset at
+// date rollover.
+func applySequence(r Rule, work []workEp) ([]workEp, int) {
+	ordered := chronological(work)
+	kept := make([]workEp, 0, len(ordered))
+	dropped := 0
+	switch r.Op {
+	case "max_entries_per_day":
+		n := *r.N
+		counts := map[string]int{}
+		for _, w := range ordered {
+			if w.ep.EntryTS == nil {
+				kept = append(kept, w)
+				continue
+			}
+			day := sequenceDay(w.ep)
+			if day != "" && counts[day] >= n {
+				dropped++
+				continue
+			}
+			if day != "" {
+				counts[day]++
+			}
+			kept = append(kept, w)
+		}
+	case "stop_after_losses":
+		n := *r.N
+		perBook := r.Per == "book"
+		dayLosses := map[string]int{}
+		bookLosses := 0
+		for _, w := range ordered {
+			day := sequenceDay(w.ep)
+			if w.ep.EntryTS != nil {
+				if perBook {
+					if bookLosses >= n {
+						dropped++
+						continue
+					}
+				} else if day != "" && dayLosses[day] >= n {
+					dropped++
+					continue
+				}
+			}
+			kept = append(kept, w)
+			if w.ep.Realized.Sign() < 0 {
+				if perBook {
+					bookLosses++
+				} else if day != "" {
+					dayLosses[day]++
+				}
+			}
+		}
+	case "daily_loss_limit":
+		limit := *r.Amount
+		sums := map[string]Dec{}
+		for _, w := range ordered {
+			day := sequenceDay(w.ep)
+			if w.ep.EntryTS != nil && day != "" {
+				if s, ok := sums[day]; ok && s.Cmp(limit) <= 0 {
+					dropped++
+					continue
+				}
+			}
+			kept = append(kept, w)
+			if day != "" {
+				sums[day] = sums[day].Add(w.ep.Realized)
+			}
+		}
+	case "cooldown_after_loss":
+		span := time.Duration(*r.Hours) * time.Hour
+		var until time.Time
+		for _, w := range ordered {
+			if w.ep.EntryTS != nil && !until.IsZero() {
+				if t, ok := parseStamp(*w.ep.EntryTS); ok && t.Before(until) {
+					dropped++
+					continue
+				}
+			}
+			kept = append(kept, w)
+			if w.ep.Realized.Sign() < 0 && w.ep.ExitTS != nil {
+				if t, ok := parseStamp(*w.ep.ExitTS); ok {
+					end := t.Add(span)
+					if until.IsZero() || end.After(until) {
+						until = end
+					}
+				}
+			}
+		}
+	}
+	return kept, dropped
 }

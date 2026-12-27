@@ -139,7 +139,14 @@ func Evaluate(fills []Fill, nav []NavPoint, q Query) (Answer, error) {
 		work[i] = workEp{orig: i, ep: ep}
 	}
 	ruleUnknown := 0
+	seqDropped := 0
 	for _, r := range q.Rules {
+		if isSequence(r.Op) {
+			var dropped int
+			work, dropped = applySequence(r, work)
+			seqDropped += dropped
+			continue
+		}
 		ccs := make([]*compiledCond, len(r.Where))
 		for i, c := range r.Where {
 			cc, err := compileCond(c)
@@ -183,6 +190,7 @@ func Evaluate(fills []Fill, nav []NavPoint, q Query) (Answer, error) {
 	ans.Counterfactual = &cf
 	ans.Delta = delta
 	ans.Coverage.RuleUnknown = ruleUnknown
+	ans.Coverage.SequenceDropped = seqDropped
 	ans.Affected = computeAffected(led.Episodes, work,
 		baseline.Summary.Realized, delta.Realized)
 	return ans, nil
