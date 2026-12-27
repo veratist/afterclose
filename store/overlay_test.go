@@ -369,7 +369,7 @@ func TestOverlayBackfillIncremental(t *testing.T) {
 func TestOverlayImportDeleteLifecycle(t *testing.T) {
 	s := open(t)
 	j1, err := s.Import(fixture(t, "U63921102_202208_202208.csv"),
-		parse.Targets, nil, "U88611452")
+		parse.Targets, "U88611452")
 	if err != nil || j1.Status != "done" {
 		t.Fatalf("import %v %+v", err, j1)
 	}
@@ -377,7 +377,7 @@ func TestOverlayImportDeleteLifecycle(t *testing.T) {
 		t.Fatal("import did not feed the overlay synchronously")
 	}
 	j2, err := s.Import(fixture(t, "U63921102_202208_202208.csv"),
-		parse.Targets, nil, "U88611452")
+		parse.Targets, "U88611452")
 	if err != nil || j2.Status != "done" {
 		t.Fatalf("import %v %+v", err, j2)
 	}
@@ -482,12 +482,12 @@ func TestOverlayLawHashRebuild(t *testing.T) {
 func TestOverlayFixturesRoundTrip(t *testing.T) {
 	s := open(t)
 	j1, err := s.Import(fixture(t, "U88611452_20220101_20221016.csv"),
-		parse.Targets, nil, "U88611452")
+		parse.Targets, "U88611452")
 	if err != nil || j1.Status != "done" {
 		t.Fatalf("import %v %+v", err, j1)
 	}
 	j2, err := s.Import(fixture(t, "pa_full_m1.csv"),
-		parse.Targets, nil, "U88611452")
+		parse.Targets, "U88611452")
 	if err != nil || j2.Status != "done" {
 		t.Fatalf("import %v %+v", err, j2)
 	}

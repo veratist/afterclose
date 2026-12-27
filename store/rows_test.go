@@ -15,7 +15,7 @@ import (
 func imported(t *testing.T) (*Store, int64) {
 	t.Helper()
 	s := open(t)
-	job, err := s.Import(fixture(t, "U88611452_20220101_20221016.csv"), parse.Targets, nil, "")
+	job, err := s.Import(fixture(t, "U88611452_20220101_20221016.csv"), parse.Targets, "")
 	if err != nil {
 		t.Fatal(err)
 	}

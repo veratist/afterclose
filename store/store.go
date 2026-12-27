@@ -99,7 +99,6 @@ type Job struct {
 	AccountID string   `json:"account_id"`
 	CreatedAt string   `json:"created_at"`
 	Targets   []string `json:"targets"`
-	Tickers   []string `json:"tickers,omitempty"`
 	Status    string   `json:"status"`
 	Err       string   `json:"err,omitempty"`
 	FileCount int      `json:"file_count"`
@@ -280,7 +279,7 @@ func isXML(b []byte) bool {
 // overrides the detected id ("all" marks a consolidated import).
 // Accounts are registered from the report meta only after a successful
 // parse — that is what proves the statement was actually read.
-func (s *Store) Import(files []File, targets, tickers []string, account string) (*Job, error) {
+func (s *Store) Import(files []File, targets []string, account string) (*Job, error) {
 	if len(files) == 0 {
 		return nil, fmt.Errorf("no files")
 	}
@@ -305,15 +304,14 @@ func (s *Store) Import(files []File, targets, tickers []string, account string) 
 		acct = detectAccount(files)
 	}
 	tj, _ := json.Marshal(targets)
-	tk, _ := json.Marshal(tickers)
 	res, err := tx.Exec(`INSERT INTO jobs(account_id, created_at, targets,
-	  tickers, status, err) VALUES(?,?,?,?, 'pending','')`,
-		acct, now, tj, tk)
+	  status, err) VALUES(?,?,?, 'pending','')`,
+		acct, now, tj)
 	if err != nil {
 		return nil, err
 	}
 	job := &Job{CreatedAt: now, AccountID: acct, Targets: targets,
-		Tickers: tickers, Status: "pending", FileCount: len(files)}
+		Status: "pending", FileCount: len(files)}
 	if job.ID, err = res.LastInsertId(); err != nil {
 		return nil, err
 	}
@@ -327,7 +325,7 @@ func (s *Store) Import(files []File, targets, tickers []string, account string) 
 			return nil, err
 		}
 	}
-	res2, perr := parse.Run(filesToBytes(files), targets, tickers)
+	res2, perr := parse.Run(filesToBytes(files), targets)
 	if perr != nil {
 		job.Status, job.Err = "error", perr.Error()
 		if _, err := tx.Exec(`UPDATE jobs SET status='error', err=? WHERE id=?`,
@@ -632,19 +630,18 @@ func (s *Store) ReconcileConsolidated() error {
 // library and rewrites its reports, meta, stamp and series cache in one
 // tx (the same path the import took).
 func (s *Store) reparse(id int64) error {
-	var acct, tj, tk string
-	if err := s.db.QueryRow(`SELECT account_id, targets, tickers
-	  FROM jobs WHERE id=?`, id).Scan(&acct, &tj, &tk); err != nil {
+	var acct, tj string
+	if err := s.db.QueryRow(`SELECT account_id, targets
+	  FROM jobs WHERE id=?`, id).Scan(&acct, &tj); err != nil {
 		return err
 	}
-	var targets, tickers []string
+	var targets []string
 	json.Unmarshal([]byte(tj), &targets)
-	json.Unmarshal([]byte(tk), &tickers)
 	fs, err := s.jobFiles(id)
 	if err != nil {
 		return err
 	}
-	res, err := parse.Run(filesToBytes(fs), targets, tickers)
+	res, err := parse.Run(filesToBytes(fs), targets)
 	if err != nil {
 		return err
 	}
@@ -720,7 +717,7 @@ func (s *Store) Accounts() ([]string, error) {
 }
 
 // jobsSQL is the shared job projection (the list and the single read).
-const jobsSQL = `SELECT id, account_id, created_at, targets, tickers, status, err,
+const jobsSQL = `SELECT id, account_id, created_at, targets, status, err,
         (SELECT COUNT(*) FROM files f WHERE f.job_id = jobs.id),
         meta,
         EXISTS(SELECT 1 FROM flex_pulls fp WHERE fp.job_id = jobs.id),
@@ -730,14 +727,13 @@ const jobsSQL = `SELECT id, account_id, created_at, targets, tickers, status, er
 // tokens and format, and the flex_pulls probe sets Source.
 func scanJob(r scannable) (Job, error) {
 	var j Job
-	var tj, tk, meta string
+	var tj, meta string
 	var isFlex bool
-	if err := r.Scan(&j.ID, &j.AccountID, &j.CreatedAt, &tj, &tk,
+	if err := r.Scan(&j.ID, &j.AccountID, &j.CreatedAt, &tj,
 		&j.Status, &j.Err, &j.FileCount, &meta, &isFlex, &j.SkVersion); err != nil {
 		return Job{}, err
 	}
 	json.Unmarshal([]byte(tj), &j.Targets)
-	json.Unmarshal([]byte(tk), &j.Tickers)
 	var m parse.Meta
 	json.Unmarshal([]byte(meta), &m)
 	j.Accounts = acctTokens(m.Accounts)

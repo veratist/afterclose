@@ -75,7 +75,7 @@ func datedCount(t *testing.T, report []byte, cfg seriesCfg) int {
 func TestSeriesSnapshotsMatchReport(t *testing.T) {
 	s := open(t)
 	job, err := s.Import(fixture(t, "U88611452_20220101_20221016.csv"),
-		parse.Targets, nil, "")
+		parse.Targets, "")
 	if err != nil || job.Status != "done" {
 		t.Fatalf("import %v %+v", err, job)
 	}
@@ -124,12 +124,12 @@ func snapMirrorTarget(t *testing.T, s *Store, jobID int64,
 func TestSeriesReimportAndDelete(t *testing.T) {
 	s := open(t)
 	files := fixture(t, "U88611452_20220101_20221016.csv")
-	j1, err := s.Import(files, parse.Targets, nil, "")
+	j1, err := s.Import(files, parse.Targets, "")
 	if err != nil {
 		t.Fatal(err)
 	}
 	n := count(t, s, j1.ID)
-	j2, err := s.Import(files, parse.Targets, nil, "")
+	j2, err := s.Import(files, parse.Targets, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -149,7 +149,7 @@ func TestSeriesReimportAndDelete(t *testing.T) {
 
 func TestSeriesFromFlexImport(t *testing.T) {
 	s := open(t)
-	job, err := s.Import(fixture(t, "flex_sample.xml"), parse.Targets, nil, "all")
+	job, err := s.Import(fixture(t, "flex_sample.xml"), parse.Targets, "all")
 	if err != nil || job.Status != "done" {
 		t.Fatalf("import %v %+v", err, job)
 	}
@@ -268,7 +268,7 @@ func TestSeriesNavPointFrequencies(t *testing.T) {
 // daily, and allocation-series records no longer carry the nav key.
 func TestSeriesPortfolioDailyPoints(t *testing.T) {
 	s := open(t)
-	job, err := s.Import(fixture(t, "pa_daily_m1.csv"), parse.Targets, nil, "")
+	job, err := s.Import(fixture(t, "pa_daily_m1.csv"), parse.Targets, "")
 	if err != nil || job.Status != "done" {
 		t.Fatalf("import %v %+v", err, job)
 	}
@@ -305,7 +305,7 @@ func TestSeriesPortfolioDailyPoints(t *testing.T) {
 // one dim row per symbol with the literal 'asof' frequency, rec verbatim.
 func TestSeriesHoldingsSymbolDim(t *testing.T) {
 	s := open(t)
-	job, err := s.Import(fixture(t, "pa_full_m1.csv"), parse.Targets, nil, "")
+	job, err := s.Import(fixture(t, "pa_full_m1.csv"), parse.Targets, "")
 	if err != nil || job.Status != "done" {
 		t.Fatalf("import %v %+v", err, job)
 	}
@@ -408,11 +408,11 @@ func TestSeriesWeightsNestedSymbols(t *testing.T) {
 func TestSeriesLawWipeAndRefill(t *testing.T) {
 	s := open(t)
 	files := fixture(t, "pa_full_m1.csv")
-	if _, err := s.Import(files, parse.Targets, nil, ""); err != nil {
+	if _, err := s.Import(files, parse.Targets, ""); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := s.Import(fixture(t, "U88611452_20220101_20221016.csv"),
-		parse.Targets, nil, ""); err != nil {
+		parse.Targets, ""); err != nil {
 		t.Fatal(err)
 	}
 	var n int

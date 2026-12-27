@@ -155,7 +155,7 @@ func New(st *store.Store) http.Handler {
 
 // importHandler takes multipart files[] (a .zip part is unpacked into
 // its CSV/XML members first) plus optional comma-separated targets
-// (statementkit syntax, knobs inline), tickers, and account mode:
+// (statementkit syntax, knobs inline) and account mode:
 // "" or "auto" runs one session per detected account, "all" runs one
 // consolidated session. The reply is always {"jobs":[…]}.
 func importHandler(w http.ResponseWriter, r *http.Request, st *store.Store) {
@@ -199,13 +199,9 @@ func importHandler(w http.ResponseWriter, r *http.Request, st *store.Store) {
 	if ts := r.FormValue("targets"); ts != "" {
 		targets = splitCSV(ts)
 	}
-	var tickers []string
-	if tk := r.FormValue("tickers"); tk != "" {
-		tickers = splitCSV(tk)
-	}
 	var jobs []*store.Job
 	if r.FormValue("account") == "all" {
-		job, err := st.Import(files, targets, tickers, "all")
+		job, err := st.Import(files, targets, "all")
 		if err != nil {
 			jsonErr(w, 400, err.Error())
 			return
@@ -222,7 +218,7 @@ func importHandler(w http.ResponseWriter, r *http.Request, st *store.Store) {
 			byAcct[a] = append(byAcct[a], f)
 		}
 		for _, a := range order {
-			job, err := st.Import(byAcct[a], targets, tickers, "")
+			job, err := st.Import(byAcct[a], targets, "")
 			if err != nil {
 				jsonErr(w, 400, err.Error())
 				return

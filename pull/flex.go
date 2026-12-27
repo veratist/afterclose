@@ -183,7 +183,7 @@ func (e *Engine) ingest(a store.FlexAuth, path string) {
 		return
 	}
 	job, err := e.st.Import([]store.File{{Name: filepath.Base(path),
-		Data: b}}, parse.Targets, nil, "all")
+		Data: b}}, parse.Targets, "all")
 	if err == nil && job.Status == "done" {
 		os.Remove(path)
 		e.st.FlexLedger(a.ID, "ok", "", sha, job.ID)

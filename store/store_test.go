@@ -38,7 +38,7 @@ func open(t *testing.T) *Store {
 func TestImportAnnual(t *testing.T) {
 	s := open(t)
 	files := fixture(t, "U88611452_20220101_20221016.csv")
-	job, err := s.Import(files, parse.Targets, nil, "")
+	job, err := s.Import(files, parse.Targets, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -84,7 +84,7 @@ func TestImportMonthlyFamily(t *testing.T) {
 	files := fixture(t,
 		"U63921102_202207_202207.csv", "U63921102_202208_202208.csv",
 		"U63921102_202209_202209.csv")
-	job, err := s.Import(files, parse.Targets, nil, "")
+	job, err := s.Import(files, parse.Targets, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -116,7 +116,7 @@ func TestImportDailyAndKnobs(t *testing.T) {
 	files := fixture(t, "U63921102_20220803.csv", "U63921102_20220804.csv")
 	targets := []string{"nav-series", "quality", "risk-ratios?rf=0.04",
 		"tail-risk?rf=0.04&alpha=0.95&horizon=10"}
-	job, err := s.Import(files, targets, nil, "")
+	job, err := s.Import(files, targets, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -150,7 +150,7 @@ func TestImportDailyAndKnobs(t *testing.T) {
 func TestImportRejectsBadTarget(t *testing.T) {
 	s := open(t)
 	files := fixture(t, "U63921102_20220803.csv")
-	if _, err := s.Import(files, []string{"nav-series; DROP"}, nil, ""); err == nil {
+	if _, err := s.Import(files, []string{"nav-series; DROP"}, ""); err == nil {
 		t.Fatal("want error")
 	}
 }
@@ -158,7 +158,7 @@ func TestImportRejectsBadTarget(t *testing.T) {
 func TestImportFlexXML(t *testing.T) {
 	s := open(t)
 	files := fixture(t, "flex_sample.xml")
-	job, err := s.Import(files, parse.Targets, nil, "")
+	job, err := s.Import(files, parse.Targets, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -194,7 +194,7 @@ func TestImportFlexXML(t *testing.T) {
 	// elements, reports empty) — afterclose stays content-blind and stores
 	// the honest empty report rather than rejecting.
 	bad := []File{{Name: "broken.xml", Data: []byte("<x not xml")}}
-	bj, err := s.Import(bad, []string{"trades"}, nil, "all")
+	bj, err := s.Import(bad, []string{"trades"}, "all")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -209,7 +209,7 @@ func TestImportFlexXML(t *testing.T) {
 
 func TestImportPortfolioCSV(t *testing.T) {
 	s := open(t)
-	job, err := s.Import(fixture(t, "pa_full_m1.csv"), parse.Targets, nil, "")
+	job, err := s.Import(fixture(t, "pa_full_m1.csv"), parse.Targets, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -298,7 +298,7 @@ func TestImportPortfolioCSV(t *testing.T) {
 		}
 	}
 	ajob, err := s.Import(fixture(t, "U63921102_20220803.csv"),
-		[]string{"quality"}, nil, "")
+		[]string{"quality"}, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -329,7 +329,7 @@ func TestJobMetaAndSource(t *testing.T) {
 	s := open(t)
 	files := fixture(t, "U63921102_20220803.csv",
 		"U88611452_20220101_20221016.csv", "flex_sample.xml")
-	job, err := s.Import(files, []string{"quality"}, nil, "all")
+	job, err := s.Import(files, []string{"quality"}, "all")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -403,7 +403,7 @@ func TestBackfillLibrary(t *testing.T) {
 	// v0.4-era CSV job: report text speaks grain, series cache is empty,
 	// no version stamp.
 	cjob, err := s.Import(fixture(t, "U63921102_202208_202208.csv"),
-		[]string{"nav-series"}, nil, "")
+		[]string{"nav-series"}, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -422,7 +422,7 @@ func TestBackfillLibrary(t *testing.T) {
 	}
 	// v0.4-era flex job whose accounts the row no longer proves.
 	fjob, err := s.Import(fixture(t, "flex_sample.xml"),
-		[]string{"trades"}, nil, "")
+		[]string{"trades"}, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -472,7 +472,7 @@ func TestBackfillLibrary(t *testing.T) {
 	// accounts to the dropdown: unproven stays hidden (U88611452 is only
 	// named by this broken job; the healthy jobs' accounts survive).
 	ujob, err := s.Import(fixture(t, "U88611452_20220101_20221016.csv"),
-		[]string{"trades"}, nil, "")
+		[]string{"trades"}, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -500,7 +500,7 @@ func TestStartBackfill(t *testing.T) {
 		t.Errorf("fresh store status %+v, want idle", st)
 	}
 	job, err := s.Import(fixture(t, "U63921102_202208_202208.csv"),
-		[]string{"nav-series"}, nil, "")
+		[]string{"nav-series"}, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -530,7 +530,7 @@ func TestStartBackfill(t *testing.T) {
 func TestBackfillAfterCacheRebuild(t *testing.T) {
 	s := open(t)
 	job, err := s.Import(fixture(t, "U63921102_202208_202208.csv"),
-		[]string{"nav-series"}, nil, "")
+		[]string{"nav-series"}, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -575,7 +575,7 @@ func TestBackfillAfterCacheRebuild(t *testing.T) {
 func TestBackfillNoSeriesJobConverges(t *testing.T) {
 	s := open(t)
 	job, err := s.Import(fixture(t, "U88611452_20220101_20221016.csv"),
-		[]string{"trades"}, nil, "")
+		[]string{"trades"}, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -684,7 +684,7 @@ func TestConsolidatedEntityPA(t *testing.T) {
 	}
 	targets := []string{"return-series", "growth-series", "perf-summary",
 		"allocation-series", "account-rollup"}
-	job, err := s.Import([]File{entityFile(t)}, targets, nil, "")
+	job, err := s.Import([]File{entityFile(t)}, targets, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -712,7 +712,7 @@ func TestConsolidatedEntityPA(t *testing.T) {
 	if err := s.SetConsolidated(""); err != nil {
 		t.Fatal(err)
 	}
-	job2, err := s.Import([]File{entityFile(t)}, targets, nil, "")
+	job2, err := s.Import([]File{entityFile(t)}, targets, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -724,7 +724,7 @@ func TestConsolidatedEntityPA(t *testing.T) {
 func TestReconcileConsolidated(t *testing.T) {
 	s := open(t)
 	targets := []string{"return-series", "growth-series", "perf-summary"}
-	job, err := s.Import([]File{entityFile(t)}, targets, nil, "")
+	job, err := s.Import([]File{entityFile(t)}, targets, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -758,7 +758,7 @@ func TestReconcileConsolidated(t *testing.T) {
 	// The unknown-account path: pa_full's meta union holds AAA0000001,
 	// so the import stamps 'all' — and that job must follow the setting
 	// too. It reverts on re-import, not on clearing (token-bearing).
-	job2, err := s.Import(fixture(t, "pa_full_m1.csv"), targets, nil, "unknown")
+	job2, err := s.Import(fixture(t, "pa_full_m1.csv"), targets, "unknown")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -793,7 +793,7 @@ func TestBackfillRestampsDriftedPA(t *testing.T) {
 		t.Fatal(err)
 	}
 	targets := []string{"return-series", "growth-series", "perf-summary"}
-	job, err := s.Import([]File{entityFile(t)}, targets, nil, "")
+	job, err := s.Import([]File{entityFile(t)}, targets, "")
 	if err != nil {
 		t.Fatal(err)
 	}

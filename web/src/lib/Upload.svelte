@@ -52,7 +52,6 @@
 		try {
 			const res = await importFiles(picks, {
 				targets: allTargets(settings.rf, settings.alpha, settings.horizon),
-				tickers: settings.tickers.trim(),
 				account: settings.acct,
 				signal: ctrl.signal
 			});

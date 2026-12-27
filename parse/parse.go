@@ -9,7 +9,7 @@ import (
 	sk "github.com/grossrisk/statementkit/bindings/go"
 )
 
-// Targets lists every named statementkit target (statementkit v0.7.10).
+// Targets lists every named statementkit target (statementkit v0.7.11).
 // Knob targets are requested with the session syntax, e.g.
 // "risk-ratios?rf=0.04".
 var Targets = []string{
@@ -87,8 +87,8 @@ type MetaUnit struct {
 
 // Run streams files (each ended as one statement) through a single
 // session. Numeric literals survive verbatim as raw JSON.
-func Run(files [][]byte, targets, tickers []string) (*Result, error) {
-	s, err := sk.NewSession(resolve(targets), tickers)
+func Run(files [][]byte, targets []string) (*Result, error) {
+	s, err := sk.NewSession(resolve(targets))
 	if err != nil {
 		return nil, err
 	}

@@ -187,7 +187,6 @@ export async function importFiles(files, opts = {}) {
 	const fd = new FormData();
 	for (const f of files) fd.append('files[]', f, f.name);
 	if (opts.targets) fd.append('targets', opts.targets.join(','));
-	if (opts.tickers) fd.append('tickers', opts.tickers);
 	if (opts.account) fd.append('account', opts.account);
 	const r = await fetch('/api/import', { method: 'POST', body: fd, signal: opts.signal });
 	const txt = await r.text();
