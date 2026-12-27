@@ -19,32 +19,34 @@ type FillRef struct {
 // signed-quantity accounting on the scoped fills. Nullable clocks stay
 // nil where the statement does not print them (left-censored entries).
 type Episode struct {
-	Account         string   `json:"account"`
-	Symbol          string   `json:"symbol"`
-	AssetCategory   string   `json:"asset_category"`
-	Exchange        string   `json:"exchange"`
-	Currency        string   `json:"currency"`
-	Side            string   `json:"side"`
-	Status          string   `json:"status"`
-	EntryTS         *string  `json:"entry_ts"`
-	ExitTS          *string  `json:"exit_ts"`
-	EntryMin        *int     `json:"entry_min"`
-	ExitMin         *int     `json:"exit_min"`
-	EntryHour       *int     `json:"entry_hour"`
-	ExitHour        *int     `json:"exit_hour"`
-	EntryWeekday    *int     `json:"entry_weekday"`
-	ExitWeekday     *int     `json:"exit_weekday"`
-	HoldSeconds     *int64   `json:"hold_seconds"`
-	Qty             Dec      `json:"qty"`
-	EntryNotional   Dec      `json:"entry_notional"`
-	Realized        Dec      `json:"realized"`
-	RealizedKnown   bool     `json:"realized_known"`
-	Commission      Dec      `json:"commission"`
-	EntryFills      int      `json:"entry_fills"`
-	ExitFills       int      `json:"exit_fills"`
-	EntryOrderTypes []string `json:"entry_order_types"`
-	ExitOrderTypes  []string `json:"exit_order_types"`
+	Account         string    `json:"account"`
+	Symbol          string    `json:"symbol"`
+	AssetCategory   string    `json:"asset_category"`
+	Exchange        string    `json:"exchange"`
+	Currency        string    `json:"currency"`
+	Side            string    `json:"side"`
+	Status          string    `json:"status"`
+	EntryTS         *string   `json:"entry_ts"`
+	ExitTS          *string   `json:"exit_ts"`
+	EntryMin        *int      `json:"entry_min"`
+	ExitMin         *int      `json:"exit_min"`
+	EntryHour       *int      `json:"entry_hour"`
+	ExitHour        *int      `json:"exit_hour"`
+	EntryWeekday    *int      `json:"entry_weekday"`
+	ExitWeekday     *int      `json:"exit_weekday"`
+	HoldSeconds     *int64    `json:"hold_seconds"`
+	Qty             Dec       `json:"qty"`
+	EntryNotional   Dec       `json:"entry_notional"`
+	Realized        Dec       `json:"realized"`
+	RealizedKnown   bool      `json:"realized_known"`
+	Commission      Dec       `json:"commission"`
+	EntryFills      int       `json:"entry_fills"`
+	ExitFills       int       `json:"exit_fills"`
+	EntryOrderTypes []string  `json:"entry_order_types"`
+	ExitOrderTypes  []string  `json:"exit_order_types"`
 	Fills           []FillRef `json:"fills"`
+
+	lastExit string // last exit fill stamp; used to book open-episode PnL
 }
 
 // Coverage counts what the ledger saw in scope.
@@ -57,8 +59,8 @@ type Coverage struct {
 	LeftCensored      int            `json:"left_censored"`
 	OpenEpisodes      int            `json:"open_episodes"`
 	MissingFields     map[string]int `json:"missing_fields"`
-	FirstDate         string         `json:"first_date,omitempty"`
-	LastDate          string         `json:"last_date,omitempty"`
+	FirstDate         string         `json:"first,omitempty"`
+	LastDate          string         `json:"last,omitempty"`
 	Symbols           int            `json:"symbols"`
 }
 
@@ -125,6 +127,20 @@ func closeish(role, code string) bool {
 func parseStamp(ts string) (time.Time, bool) {
 	t, err := time.Parse("2006-01-02T15:04:05", ts)
 	return t, err == nil
+}
+
+// normOrderType maps Flex order-type codes to the lowercase names rules
+// and presets use; other values pass through lowercased.
+func normOrderType(raw string) string {
+	switch strings.ToUpper(strings.TrimSpace(raw)) {
+	case "MKT":
+		return "market"
+	case "LMT":
+		return "limit"
+	case "STP", "STOP":
+		return "stop"
+	}
+	return strings.ToLower(strings.TrimSpace(raw))
 }
 
 func clockParts(ts string) (min, hour, weekday int, ok bool) {
@@ -220,7 +236,7 @@ func (st *posState) entryEvent(ep *Episode, f Fill, qty Dec, comm bool, rev bool
 	}
 	ep.EntryFills++
 	if f.OrderType != "" {
-		st.entryOT[f.OrderType] = true
+		st.entryOT[normOrderType(f.OrderType)] = true
 	}
 	if rev {
 		if v, ok := printedRev(f); ok {
@@ -233,7 +249,7 @@ func (st *posState) entryEvent(ep *Episode, f Fill, qty Dec, comm bool, rev bool
 func (st *posState) exitEvent(ep *Episode, f Fill, ref FillRef) {
 	ep.ExitFills++
 	if f.OrderType != "" {
-		st.exitOT[f.OrderType] = true
+		st.exitOT[normOrderType(f.OrderType)] = true
 	}
 	if f.HasComm {
 		ep.Commission = ep.Commission.Add(f.Comm)
@@ -280,6 +296,7 @@ func (b *builder) closeEpisode(st *posState, status string) {
 		st.exitPrinted == st.closeRows
 	ep.EntryOrderTypes = sortedKeys(st.entryOT)
 	ep.ExitOrderTypes = sortedKeys(st.exitOT)
+	ep.lastExit = st.lastExit
 	b.ledger.Episodes = append(b.ledger.Episodes, *ep)
 	st.ep = nil
 	st.pos = Dec{}

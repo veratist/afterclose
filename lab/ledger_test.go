@@ -244,7 +244,7 @@ func fillsFromReport(t *testing.T, rep []byte) []Fill {
 			ExecID: text(r, "exec_id"), OrderID: text(r, "order_id"),
 			Model: text(r, "model"), Underlying: text(r, "underlying"),
 			Code: text(r, "code"),
-			Qty: text(r, "quantity"), Price: text(r, "price"),
+			Qty:  text(r, "quantity"), Price: text(r, "price"),
 			ClosePrice: text(r, "close_price"), Proceeds: text(r, "proceeds"),
 			Comm: text(r, "comm"), Basis: text(r, "basis"),
 			Realized: text(r, "realized"), Multiplier: text(r, "multiplier"),
