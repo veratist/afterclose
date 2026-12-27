@@ -150,6 +150,7 @@ func New(st *store.Store) http.Handler {
 	seriesRoutes(m, st)
 	rowsRoutes(m, st)
 	instrumentsRoutes(m, st)
+	labRoutes(m, st)
 	return m
 }
 

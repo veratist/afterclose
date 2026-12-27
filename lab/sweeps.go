@@ -255,3 +255,43 @@ func fragility(eps []Episode, opts ReportOpts) FragilityReport {
 	}
 	return out
 }
+
+// DimCount is one dimension value with its episode count.
+type DimCount struct {
+	Value  string `json:"value"`
+	Trades int    `json:"trades"`
+}
+
+// DimensionNames lists the built-in episode dimensions in display order.
+func DimensionNames() []string {
+	out := make([]string, len(dimNames))
+	copy(out, dimNames)
+	return out
+}
+
+// DimCounts counts episodes per dimension value in descending count order;
+// a field absent across the episodes returns nil.
+func DimCounts(eps []Episode, dim string) []DimCount {
+	counts := map[string]int{}
+	for _, ep := range eps {
+		v, ok := dimValue(ep, dim)
+		if !ok {
+			continue
+		}
+		counts[v]++
+	}
+	if len(counts) == 0 {
+		return nil
+	}
+	out := make([]DimCount, 0, len(counts))
+	for v, c := range counts {
+		out = append(out, DimCount{Value: v, Trades: c})
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].Trades != out[j].Trades {
+			return out[i].Trades > out[j].Trades
+		}
+		return out[i].Value < out[j].Value
+	})
+	return out
+}
