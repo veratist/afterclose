@@ -5,17 +5,20 @@ One SQLite file is the single durable store. Production default
 (override with `AFTERCLOSE_DATA_DIR`). Opened WAL with `busy_timeout=5000`
 and `synchronous=NORMAL` (`store.Open`). The DDL lives in `store/store.go`
 (`migrations`); batch *i* lands `PRAGMA user_version = i+1` and replays as
-a no-op on an upgraded database (current version: 8). `reports` and
+a no-op on an upgraded database (current version: 9). `reports` and
 `series` are rebuildable caches: `Store.StartBackfill()` re-parses the
 stored `files.blob` whenever a job's `sk_version` differs from the linked
 statementkit or its `series_law` stamp differs from the current series-law
 hash — at serve start this runs
 in the background (each job swaps atomically on success; progress via
 `GET /api/backfill`). `overlay` is a cache of a cache — rebuilt from
-`reports` without any parsing.
+`reports` without any parsing. `fills`/`fills_meta` are the consolidated
+what-if snapshot — rebuilt from `reports.trades` in every transaction that
+changes done jobs, and healed at backfill start when its law hash or input
+signature moved (also no parsing).
 
 Every artifact format — activity-statement CSV, Flex XML, PortfolioAnalyst
-CSV — lands in the SAME ten tables. The format appears only inside the
+CSV — lands in the SAME twelve tables. The format appears only inside the
 `jobs.meta` JSON (`files[].format`) and decides which report targets
 statementkit produces; nothing keys a table, column, or file layout to a
 format.
@@ -23,7 +26,7 @@ format.
 All example rows in this file are synthetic mock data shaped like the
 sanitized fixtures under `testdata/` — never real account content.
 
-## The ten tables
+## The twelve tables
 
 | Table | Role | Durable? |
 |---|---|---|
@@ -33,6 +36,8 @@ sanitized fixtures under `testdata/` — never real account content.
 | `series` | dated records lifted out of chartable targets | cache (same) |
 | `overlay` | one merged record per (account, target, merge key) | cache (replay from `reports`, no parsing) |
 | `overlay_jobs` | which done jobs the overlay already holds | cache marker |
+| `fills` | consolidated what-if fill rows from `trades` reports | cache (re-lift from `reports`, no parsing) |
+| `fills_meta` | fills law hash, input signature and build counters | cache marker |
 | `accounts` | ids a successful parse proved | derived (pruned on delete) |
 | `settings` | single-value knobs (`consolidated`, `overlay_law`, `series_law`) | yes |
 | `flex_configs` | Flex Web Service report setups | yes |
@@ -45,6 +50,8 @@ upload / flex pull
 jobs ──┬── files   (raw bytes, one row per artifact)
        ├── reports (one verbatim JSON per statementkit target)
        ├── series  (dated rows lifted from chartable targets)
+       ├── fills   (consolidated fill snapshot from trades records;
+       │            fills_meta stamps law, input signature, counters)
        └── accounts (ids the parse proved, registered once)
               │
               ▼
@@ -299,6 +306,76 @@ from `reports` with text plus SQL, never through the parser;
 | U88611452 | attribution | U88611452\|monthly\|2023-01-01 | 3 | `{"account":"U88611452","period_from":"2023-01-01",…}` |
 | U63921102 | trades | (whole: mkey `''`) | 1 | `{"fills":[…],"notes":[…],…}` |
 
+## fills / fills_meta
+
+```sql
+CREATE TABLE fills(
+  id INTEGER PRIMARY KEY,
+  account TEXT NOT NULL, fill_key TEXT NOT NULL, src TEXT NOT NULL,
+  job_id INTEGER NOT NULL, seq INTEGER NOT NULL,
+  exec_ts TEXT NOT NULL, date TEXT NOT NULL, symbol TEXT NOT NULL,
+  asset_category TEXT NOT NULL DEFAULT '',
+  exchange TEXT NOT NULL DEFAULT '', currency TEXT NOT NULL DEFAULT '',
+  role TEXT NOT NULL, forex INTEGER NOT NULL DEFAULT 0,
+  side TEXT NOT NULL, qty TEXT NOT NULL,
+  price TEXT NOT NULL DEFAULT '', close_price TEXT NOT NULL DEFAULT '',
+  proceeds TEXT NOT NULL DEFAULT '', comm TEXT NOT NULL DEFAULT '',
+  basis TEXT NOT NULL DEFAULT '', realized TEXT NOT NULL DEFAULT '',
+  order_type TEXT NOT NULL DEFAULT '', multiplier TEXT NOT NULL DEFAULT '',
+  trade_id TEXT NOT NULL DEFAULT '', exec_id TEXT NOT NULL DEFAULT '',
+  order_id TEXT NOT NULL DEFAULT '', model TEXT NOT NULL DEFAULT '',
+  underlying TEXT NOT NULL DEFAULT '', code TEXT NOT NULL DEFAULT '',
+  UNIQUE(account, fill_key, src, job_id, seq));
+CREATE INDEX fills_acct_date ON fills(account, date);
+CREATE TABLE fills_meta(
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  law TEXT NOT NULL, sig TEXT NOT NULL, built_at TEXT NOT NULL,
+  raw_rows INTEGER NOT NULL, prekit_skipped INTEGER NOT NULL,
+  dup_dropped INTEGER NOT NULL, cross_dropped INTEGER NOT NULL);
+```
+
+The consolidated what-if snapshot (`store/fills.go`): one row per lifted
+statement fill, numeric fields kept as the report's exact JSON literal
+text (`qty`, `price`, `close_price`, `proceeds`, `comm`, `basis`,
+`realized`, `multiplier`; `''` = unprinted, never zero). Lifting reads only
+the top-level `records[]` of every done job's `trades` report (never
+`accounts[].records[]` — spanning sessions repeat fills there); each
+record's own account token wins over the job's recorded account, and
+`src='flex'` iff a `flex_pulls` row names the job (`upload` otherwise).
+Rows missing a full `stamp` (<10 chars), `role`, or `fill_key` are skipped
+(`prekit_skipped`); `raw_rows` counts all top-level records seen.
+
+Consolidation laws (applied once at snapshot build, never per query):
+
+- Per `(account, fill_key, src)` the newest `job_id` keeps ALL its rows
+  for the key; older jobs' rows are dropped and counted `dup_dropped`.
+  Keeping the whole family matters because the CSV `fill_key` can collide
+  inside one statement (partial fills of one trade).
+- Flex wins its dates: upload rows on an `(account, date)` covered by a
+  kept Flex row are dropped and counted `cross_dropped`.
+- `rebuildFills` wipes and re-lifts the snapshot inside the same `tx` as
+  every job change (`Import`, `DeleteJob`, re-parse swap); `ensureFills`
+  at backfill start rebuilds it when `fills_meta` is missing or its `law`
+  hash / `sig` input signature (done jobs' id, `sk_version`, Flex flag)
+  moved — a migrated DB or law edit heals from stored `reports`, no
+  parse. `law` hashes the lift routing and both laws; `built_at` and the
+  counters ride the singleton row.
+- Reads: `Store.Fills(account, from, to)` returns rows in execution-clock
+  order (`exec_ts, job_id, seq`); `all` is the union over meta-proven
+  member accounts. `Store.NavPoints(account, before)` returns the newest
+  `nav-series` closing NAV per read space at or before `before` with the
+  series dedupe law (Flex beats upload, newest job wins) for default
+  capital.
+
+| id | account | fill_key | src | job_id | exec_ts | date | symbol | role | side | qty | price | realized | order_type |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | U63921102 | k-0001 | upload | 1 | 2022-07-05T09:30:00 | 2022-07-05 | ACME | entry | long | 10 | 100.5 | | |
+| 2 | U63921102 | k-0002 | flex | 3 | 2022-07-05T10:15:00 | 2022-07-05 | ACME | exit | short | -10 | 101.25 | 7.5 | LMT |
+
+| law | sig | built_at | raw_rows | prekit_skipped | dup_dropped | cross_dropped |
+|---|---|---|---|---|---|---|
+| `a1c…` | `9f2…` | 2026-12-10T06:02:11Z | 18 | 0 | 2 | 1 |
+
 ## settings
 
 ```sql
@@ -381,13 +458,18 @@ stuck | fail`.
 | `series_lookup` | `(account, target)` | `/api/series/{target}?account=` |
 | `overlay` PK | `(account, target, mkey)` | `/api/accounts/{id}/report` assembly |
 | `overlay_jobs` PK | `job_id` | applied-job marker (incremental backfill) |
+| `fills` PK | `id` | row identity |
+| `fills` UNIQUE | `(account, fill_key, src, job_id, seq)` | snapshot identity on rebuild |
+| `fills_acct_date` | `(account, date)` | scoped `Store.Fills(account, from, to)` reads |
+| `fills_meta` PK | `id` | singleton law/signature/counters row |
 | `settings` PK | `key` | consolidated read at import time |
 | `flex_pulls_sha` | `(config_id, sha256)` | pull dedup |
 
 There are deliberately no foreign keys or cascades: `store.DeleteJob`
 deletes the job's `files`, `reports`, and `series` rows in one pass,
-recomputes the `overlay` spaces the job touched, and prunes `accounts`
-ids no remaining done job's meta proves.
+recomputes the `overlay` spaces the job touched, rebuilds the `fills`
+snapshot in the same transaction, and prunes `accounts` ids no remaining
+done job's meta proves.
 
 ## Known gap
 
@@ -420,6 +502,9 @@ Importing the repo fixture `testdata/pa_full_m1.csv` through
 - `overlay` +N (same tx): the session's records merged into every
   account space it touches — `all` plus each id-shaped member its meta
   proves.
+- `fills` rebuilt (same tx) from every done job's `trades` top-level
+  records under the consolidation laws; `fills_meta` refreshes law,
+  signature, `built_at` and counters.
 - `accounts` +k: only id-shaped member tokens from the meta union.
 
 A monthly activity CSV import for one account writes the same tables with

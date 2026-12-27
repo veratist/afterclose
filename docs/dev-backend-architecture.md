@@ -3,8 +3,10 @@
 One Go binary (`cmd/afterclose`) embeds the built SvelteKit frontend,
 serves a JSON API under `/api`, and owns one SQLite file as its only
 durable state. All statement parsing goes through the statementkit Go
-binding — afterclose never parses or does statement math in Go
-(`AGENTS.md` rule 3), and report JSON reaches the browser byte-verbatim.
+binding — no statement parsing is done in Go (`AGENTS.md` rule 3). The
+`lab/` engine computes trade counterfactuals and metrics in Go from
+statementkit-extracted `trades` records with exact-decimal money
+(`lab.Dec`), and report JSON reaches the browser byte-verbatim.
 
 Related docs: [dev-database.md](dev-database.md) (schema + mock rows),
 [dev-frontend-architecture.md](dev-frontend-architecture.md).
@@ -14,8 +16,9 @@ Related docs: [dev-database.md](dev-database.md) (schema + mock rows),
 | Package | Files | Responsibility |
 |---|---|---|
 | `cmd/afterclose` | `main.go` | CLI (`serve`, `version`); boot order; embedded static file server with SPA fallback |
-| `server/` | `server.go` `rows.go` `zip.go` `series.go` `flex.go` | HTTP routes, rows endpoints, import handler, zip unpack, error bodies (always JSON `{"err":…}`) |
-| `store/` | `store.go` `series.go` `rows.go` `overlay.go` `flex.go` | SQLite migrations, the import transaction, all queries, series snapshots, the rows page helper, the per-account overlay merge, Flex config/ledger rows |
+| `server/` | `server.go` `rows.go` `zip.go` `series.go` `flex.go` `lab.go` | HTTP routes, rows endpoints, import handler, zip unpack, error bodies (always JSON `{"err":…}`) |
+| `store/` | `store.go` `series.go` `rows.go` `overlay.go` `fills.go` `instruments.go` `flex.go` | SQLite migrations, the import transaction, all queries, series snapshots, the rows page helper, the per-account overlay merge, the fills snapshot and nav lookup, Flex config/ledger rows |
+| `lab/` | `dec.go` `fill.go` `ledger.go` `calendar.go` `metrics.go` `query.go` `rules.go` `answer.go` `sweeps.go` | exact-decimal trade ledger, NYSE calendar, report metrics, strict query/rule decode, what-if evaluation, sweeps and fragility |
 | `parse/` | `parse.go` | the ONLY statementkit caller: one session → per-target JSON + meta |
 | `pull/` | `flex.go` | IB Flex Web Service engine: fetch-only, spool, dedup, hand-off to `store.Import` |
 | `web/` | `web.go` | `//go:embed all:frontend_dist` |
@@ -36,7 +39,8 @@ it — any lib rebuild busts the cache and forces a real relink.
 3. `store.StartBackfill()` — re-parse stale done jobs in the background
    (see Rebuild); the API answers with the old reports until each swap.
    Runs after Open so it only ever parses against the post-migration
-   schema.
+   schema. First heals the `fills` snapshot from stored `trades` reports
+   when its law or input signature moved (no parsing).
 4. `server.New(st)` — the `/api` mux.
 5. unless `AFTERCLOSE_FLEX_OFF=1`: `go pull.New(st, <data>/flex).Loop(ctx)`
    — Flex engine on a 5-minute tick.
@@ -86,7 +90,9 @@ How bytes become database rows. Two ingest paths, one import transaction.
         series rows (rec = raw bytes sliced by InputOffset)
      9. remergeJob: the job's records merged into the overlay space of
         every account it touches (same tx — see Account overlay)
-    10. jobs UPDATE status='done', meta, sk_version → COMMIT
+    10. rebuildFills: wipe and re-lift the consolidated fills snapshot
+        from every done job's trades report (same tx)
+    11. jobs UPDATE status='done', meta, sk_version → COMMIT
         (a parse failure stores status='error' + err instead)
 ```
 
@@ -108,7 +114,7 @@ How bytes become database rows. Two ingest paths, one import transaction.
 ### Output into the database
 
 Every write of one import lands in a single transaction — a job is
-either fully present or absent. The six write surfaces:
+either fully present or absent. The seven write surfaces:
 
 | Table | Written by | Content |
 |---|---|---|
@@ -118,6 +124,7 @@ either fully present or absent. The six write surfaces:
 | `accounts` | `applyMeta` | ids the SUCCESSFUL parse proved |
 | `series` | `snapshots` | dated records of `seriesTargets` (see `store/series.go`) under the job's own account space |
 | `overlay` | `remergeJob` | the same records merged into every account space the job touches (see Account overlay) |
+| `fills` / `fills_meta` | `rebuildFills` | consolidated fill rows from every done job's `trades` top-level records, plus law/signature/counters |
 
 The Flex path feeds the same `store.Import` with `account="all"`; its
 protocol-envelope handling (SendRequest/GetStatement, error codes,
@@ -207,19 +214,93 @@ result.
   entity-namespace PA jobs whose recorded account diverges from
   the new `consolidated` setting, so rows follow it without a restart.
 - Both share `reparse(id)`: stored blobs → `parse.Run` → delete + rewrite
-  `reports`/`series` → `applyMeta` → `snapshots` → `remergeJob` (the
-  overlay swaps in the same tx — a reader never sees one library
-  generation's overlay under the other's reports), in one tx.
+  `reports`/`series` → `applyMeta` → `snapshots` → `remergeJob` → `rebuildFills`
+  (the overlay and fills snapshot swap in the same tx — a reader never sees
+  one library generation's overlay under the other's reports), in one tx.
+- `fills` is also re-lifted in the `Import` and `DeleteJob` transactions;
+  `ensureFills` at `StartBackfill` rebuilds it from stored `reports` when
+  `fills_meta` is missing or its law hash / done-job signature moved.
 - The overlay never needs the parse path: the rule table is versioned by
   content hash (`lawHash()`), so a rule edit re-writes the version at boot
   and `BackfillOverlay` wipes and replays from `reports` in
   milliseconds.
 
+## History lab engine (`lab/`)
+
+The what-if engine is a pure Go package over the consolidated `fills`
+snapshot (`store/fills.go`) and the nav cache (`store.NavPoints`); it
+never parses statements or touches prices. `AGENTS.md` rule 3:
+statement parsing stays statementkit-only, `lab/` computes trade
+counterfactuals and metrics from statementkit-extracted `trades` records,
+money arithmetic is exact-decimal `lab.Dec` (big.Int scaled 1e9, never
+float), and the baseline realized total reconciles to statementkit's
+`realized_pnl.total` (the server test gate).
+
+```
+POST /api/accounts/{id}/lab/query  (scope + capital + rf + rules)
+          │
+          ▼
+store.Fills(account, from, to) ──► map FillRow -> lab.Fill (exact literals)
+store.NavPoints(account, before) ─► lab.NavPoint (closing_nav literal)
+          │
+          ▼
+Query.Validate ─ strict JSON decode: scope/rules caps, dates, op + cond
+          │
+          ▼
+FilterFills(from,to,instrument,asset_class) ─► Build: FIFO episodes
+          │                                      (entry/exit fills, clocks,
+          │                                       printed realized, coverage)
+          ├──► BuildReport(baseline)  ── summary, equity/drawdown, monthly/
+          │                              annual, per-trade bins, by-dimension,
+          │                              NYSE trading days, ratio text
+          ├──► apply rules in listed order over the episode list
+          │      (drop_episode / scale / flip, then stateful sequence ops)
+          └──► BuildReport(counterfactual) ─► Delta = cf − baseline,
+                                               Affected (dropped/changed),
+                                               Coverage counters, Basis lines
+```
+
+Package map: `dec.go` exact decimals + ratio text; `fill.go` snapshot row
+parsing and presence flags; `ledger.go` FillRef/Episode/Coverage,
+FilterFills and FIFO Build; `calendar.go` NYSE rule calendar (holidays +
+unscheduled closures); `metrics.go` report metrics and equity curve;
+`query.go` strict scope/query decode; `rules.go` condition/rule decode and
+sequence rules; `answer.go` Answer envelope, Delta, Affected and Evaluate;
+`sweeps.go` leave-one-out sweep rows, fragility and dimension counts.
+
+**Capital-basis resolution** (`ResolveCapital`): an explicit query
+`capital` literal wins (`source:"capital"`); else the newest statement
+`nav-series` closing NAV at or before the window start (`source:"nav"`,
+`as_of` date; for `all`, one point per member is summed in exact Dec —
+pass-through, never summed across dates); else `source:"none"` and ratio
+metrics are null. The basis lines spell out the source, the 252
+annualization, NYSE trading-day runtime denominator and the
+realized-PnL basis.
+
+**Episode-only rule law**: scenarios act on whole closed episodes only —
+no fill is removed, no entry/exit time is shifted, no position is
+flattened, nothing is re-matched, and no outside price exists. Rule ops
+are `drop_episode`/`scale`/`flip` plus sequence ops
+`max_entries_per_day`, `stop_after_losses` (day|book), `daily_loss_limit`
+and `cooldown_after_loss`; every op is strict-decoded (rules ≤32,
+conditions ≤16, strings ≤64) and unknown ops/fields are rejected. When a
+rule depends on a field absent across the scope (e.g. `order_type` on a
+CSV-only book), the answer is `answerable:false, missing:["order_type"]`
+— never a zero-delta answer. Sequence rules replay episodes in
+`entry_ts` order over the current kept list, counting only kept printed
+realized in their day/book state; dropped episodes count in `affected`
+and `coverage.sequence_dropped`. The counterfactual is always built by
+the same `BuildReport` path, so `baseline.realized + delta.realized ==
+counterfactual.realized` exactly. `Sweep` runs leave-one-out drop
+scenarios per dimension value (≥ `min_n` trades, missing dims flagged
+`missing:true`) and `Fragility` reports top-1/5/10 signed/absolute
+realized shares plus leave-top-out deltas.
+
 ## API surface
 
 All bodies JSON; errors are `{"err": msg}`. Routes registered in
 `server/server.go`, `server/series.go`, `server/rows.go`,
-`server/instruments.go`, `server/flex.go`.
+`server/instruments.go`, `server/flex.go`, `server/lab.go`.
 
 | Route | Store call | Notes |
 |---|---|---|
@@ -246,6 +327,10 @@ All bodies JSON; errors are `{"err": msg}`. Routes registered in
 | `GET/POST /api/flex` `PATCH/DELETE /api/flex/{id}` | `ListFlex` `AddFlex` `UpdateFlex` `DeleteFlex` | token write-only; replies carry `token_hint` |
 | `POST /api/flex/{id}/pull` | `QueueFlex` | flags `last_status='queued'`; the engine claims it next tick |
 | `GET /api/series/{target}?account=` | `Series` | one space per reply; `rec` ships as an escaped JSON string |
+| `POST /api/accounts/{id}/lab/query` | `Fills`+`NavPoints` → `lab.Evaluate` | strict query decode; account space `<member>\|all\|unknown`; answer envelope with exact money literals, ratio text, snapshot coverage; 400/404/405 JSON `{"err"}` errors |
+| `GET /api/accounts/{id}/lab/facets?from=&to=` | `Fills`+`NavPoints` → `lab.Build`/`DimCounts`/`ResolveCapital` | date range, instruments, asset classes, dimension value counts, field coverage known/total, default capital, ledger coverage |
+| `GET /api/accounts/{id}/lab/sweeps?from=&to=&instrument=&asset_class=&min_n=` | `Fills`+`NavPoints` → `lab.Sweep` | leave-one-out sweep answer: rows, per-dimension missing flags, fragility, coverage |
+| `GET /api/accounts/{id}/lab/episodes?from=&to=&instrument=&asset_class=&offset=&limit=` | `Fills` → `lab.Build` | paged baseline episode rows `{rows,total,matched}`; limit capped 250; exact literals |
 
 Upload caps: 64 MiB per file (`maxImport`), 256 MiB unzipped per archive
 (`maxUnzip`); zip members that aren't `.csv`/`.xml` (and macOS `._*` /

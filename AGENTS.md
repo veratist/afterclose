@@ -37,7 +37,11 @@
    kept under `internal/` (real account ids, history scan).
 3. All statement parsing goes through the statementkit Go binding
    (public module `github.com/grossrisk/statementkit/bindings/go`). No
-   parsing or statement math is re-implemented in Go; the backend stores
+   statement parsing is done in Go. The afterclose `lab/` engine computes
+   trade counterfactuals and metrics in Go from statementkit-extracted
+   `trades` records; money arithmetic is exact-decimal (`lab.Dec`, no
+   float on a money path), and baseline realized must reconcile to
+   statementkit's `realized_pnl.total` (test gate). The backend stores
    and serves report JSON verbatim.
 4. Statement report JSON keeps exact decimals: never round-trip report
    numbers through Go/JS floats on a path that reaches a displayed value.
