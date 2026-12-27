@@ -1,5 +1,7 @@
 package lab
 
+import "sort"
+
 // AnswerScope echoes the resolved request scope.
 type AnswerScope struct {
 	Account    string `json:"account"`
@@ -49,6 +51,29 @@ type Affected struct {
 	ShareOfBaselineRealized *Ratio `json:"share_of_baseline_realized"`
 }
 
+// AffectedRow is one affected round trip: cf_realized is null when the
+// episode was dropped, else its what-if realized.
+type AffectedRow struct {
+	EntryTS         *string  `json:"entry_ts"`
+	ExitTS          *string  `json:"exit_ts"`
+	Symbol          string   `json:"symbol"`
+	AssetCategory   string   `json:"asset_category"`
+	Exchange        string   `json:"exchange"`
+	Side            string   `json:"side"`
+	Status          string   `json:"status"`
+	Qty             Dec      `json:"qty"`
+	EntryNotional   Dec      `json:"entry_notional"`
+	Realized        Dec      `json:"realized"`
+	Commission      Dec      `json:"commission"`
+	CfRealized      *Dec     `json:"cf_realized"`
+	Change          Dec      `json:"change"`
+	HoldSeconds     *int64   `json:"hold_seconds"`
+	EntryFills      int      `json:"entry_fills"`
+	ExitFills       int      `json:"exit_fills"`
+	EntryOrderTypes []string `json:"entry_order_types"`
+	ExitOrderTypes  []string `json:"exit_order_types"`
+}
+
 // Answer is the what-if envelope over one scoped ledger.
 type Answer struct {
 	Scope          AnswerScope    `json:"scope"`
@@ -60,6 +85,7 @@ type Answer struct {
 	Counterfactual *Report        `json:"counterfactual"`
 	Delta          *Delta         `json:"delta"`
 	Affected       Affected       `json:"affected"`
+	AffectedRows   []AffectedRow  `json:"affected_rows"`
 	Notes          []string       `json:"notes"`
 }
 
@@ -103,12 +129,13 @@ func Evaluate(fills []Fill, nav []NavPoint, q Query) (Answer, error) {
 			From: q.Scope.From, To: q.Scope.To,
 			Instrument: q.Scope.Instrument, AssetClass: q.Scope.AssetClass,
 		},
-		Answerable: true,
-		Missing:    []string{},
-		Basis:      baseline.Basis,
-		Coverage:   AnswerCoverage{Coverage: led.Coverage},
-		Baseline:   &baseline,
-		Notes:      []string{},
+		Answerable:   true,
+		Missing:      []string{},
+		Basis:        baseline.Basis,
+		Coverage:     AnswerCoverage{Coverage: led.Coverage},
+		Baseline:     &baseline,
+		AffectedRows: []AffectedRow{},
+		Notes:        []string{},
 	}
 
 	missing := []string{}
@@ -191,7 +218,7 @@ func Evaluate(fills []Fill, nav []NavPoint, q Query) (Answer, error) {
 	ans.Delta = delta
 	ans.Coverage.RuleUnknown = ruleUnknown
 	ans.Coverage.SequenceDropped = seqDropped
-	ans.Affected = computeAffected(led.Episodes, work,
+	ans.Affected, ans.AffectedRows = computeAffected(led.Episodes, work,
 		baseline.Summary.Realized, delta.Realized)
 	return ans, nil
 }
@@ -230,9 +257,17 @@ func computeDelta(base, cf *Report) *Delta {
 	}
 }
 
+func epChanged(a, b Episode) bool {
+	return a.Realized.Cmp(b.Realized) != 0 ||
+		a.Commission.Cmp(b.Commission) != 0 ||
+		a.Side != b.Side || a.Qty.Cmp(b.Qty) != 0 ||
+		a.EntryNotional.Cmp(b.EntryNotional) != 0
+}
+
 func computeAffected(baseEps []Episode, work []workEp,
-	baseRealized, deltaRealized Dec) Affected {
+	baseRealized, deltaRealized Dec) (Affected, []AffectedRow) {
 	var a Affected
+	rows := []AffectedRow{}
 	final := make(map[int]Episode, len(work))
 	for _, w := range work {
 		final[w.orig] = w.ep
@@ -242,18 +277,40 @@ func computeAffected(baseEps []Episode, work []workEp,
 		if !kept {
 			a.TradesDropped++
 			a.RealizedDropped = a.RealizedDropped.Add(ep.Realized)
+			rows = append(rows, affectedRow(ep, nil, ep.Realized.Neg()))
 			continue
 		}
-		if f.Realized.Cmp(ep.Realized) != 0 ||
-			f.Commission.Cmp(ep.Commission) != 0 ||
-			f.Side != ep.Side || f.Qty.Cmp(ep.Qty) != 0 ||
-			f.EntryNotional.Cmp(ep.EntryNotional) != 0 {
+		if epChanged(f, ep) {
 			a.TradesChanged++
-			a.RealizedChanged = a.RealizedChanged.Add(f.Realized.Sub(ep.Realized))
+			chg := f.Realized.Sub(ep.Realized)
+			a.RealizedChanged = a.RealizedChanged.Add(chg)
+			v := f.Realized
+			rows = append(rows, affectedRow(ep, &v, chg))
 		}
 	}
 	if baseRealized.Sign() != 0 {
 		a.ShareOfBaselineRealized = ratio(deltaRealized.Float() / baseRealized.Float())
 	}
-	return a
+	sort.SliceStable(rows, func(i, j int) bool {
+		c := rows[i].Realized.Abs().Cmp(rows[j].Realized.Abs())
+		if c != 0 {
+			return c > 0
+		}
+		return rows[i].Realized.Cmp(rows[j].Realized) > 0
+	})
+	return a, rows
+}
+
+func affectedRow(ep Episode, cf *Dec, chg Dec) AffectedRow {
+	return AffectedRow{
+		EntryTS: ep.EntryTS, ExitTS: ep.ExitTS,
+		Symbol: ep.Symbol, AssetCategory: ep.AssetCategory,
+		Exchange: ep.Exchange, Side: ep.Side, Status: ep.Status,
+		Qty: ep.Qty, EntryNotional: ep.EntryNotional,
+		Realized: ep.Realized, Commission: ep.Commission,
+		CfRealized: cf, Change: chg, HoldSeconds: ep.HoldSeconds,
+		EntryFills: ep.EntryFills, ExitFills: ep.ExitFills,
+		EntryOrderTypes: ep.EntryOrderTypes,
+		ExitOrderTypes:  ep.ExitOrderTypes,
+	}
 }

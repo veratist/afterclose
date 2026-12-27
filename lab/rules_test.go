@@ -54,6 +54,12 @@ func TestRulesDropEpisode(t *testing.T) {
 		ans.Affected.ShareOfBaselineRealized.String() != "-0.470588" {
 		t.Errorf("share %v", ans.Affected.ShareOfBaselineRealized)
 	}
+	if len(ans.AffectedRows) != 1 || ans.AffectedRows[0].Symbol != "ACME" ||
+		ans.AffectedRows[0].CfRealized != nil ||
+		ans.AffectedRows[0].Realized.Text() != "8" ||
+		ans.AffectedRows[0].Change.Text() != "-8" {
+		t.Errorf("affected rows %+v", ans.AffectedRows)
+	}
 	// Drop-all by entry_min: zero-trade counterfactual, null ratios.
 	q2, _ := ParseQuery([]byte(`{"scope":{"from":"2026-01-05","to":"2026-01-05"},
 		"capital":"1000","rules":[{"op":"drop_episode",
