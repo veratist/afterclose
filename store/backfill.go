@@ -35,6 +35,9 @@ func (s *Store) StartBackfill() error {
 	if err := s.syncSeriesLaw(); err != nil {
 		return err
 	}
+	if err := s.ensureFills(); err != nil {
+		return err
+	}
 	ids, err := s.staleJobIDs()
 	if err != nil {
 		return err

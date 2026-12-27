@@ -81,6 +81,48 @@ CREATE TABLE IF NOT EXISTS overlay_jobs(job_id INTEGER PRIMARY KEY);`,
 	// A job with no dated records legitimately has zero series rows; the
 	// per-job law stamp separates that from a cache that still needs filling.
 	`ALTER TABLE jobs ADD COLUMN series_law TEXT NOT NULL DEFAULT '';`,
+	// fills is the consolidated what-if snapshot (store/fills.go): exact
+	// JSON literal text, rebuilt from the stored trades reports on every
+	// job change; fills_meta carries the law hash, input signature and
+	// merge counters.
+	`CREATE TABLE IF NOT EXISTS fills(
+  id INTEGER PRIMARY KEY,
+  account TEXT NOT NULL,
+  fill_key TEXT NOT NULL,
+  src TEXT NOT NULL,
+  job_id INTEGER NOT NULL,
+  seq INTEGER NOT NULL,
+  exec_ts TEXT NOT NULL,
+  date TEXT NOT NULL,
+  symbol TEXT NOT NULL,
+  asset_category TEXT NOT NULL DEFAULT '',
+  exchange TEXT NOT NULL DEFAULT '',
+  currency TEXT NOT NULL DEFAULT '',
+  role TEXT NOT NULL,
+  forex INTEGER NOT NULL DEFAULT 0,
+  side TEXT NOT NULL,
+  qty TEXT NOT NULL,
+  price TEXT NOT NULL DEFAULT '',
+  close_price TEXT NOT NULL DEFAULT '',
+  proceeds TEXT NOT NULL DEFAULT '',
+  comm TEXT NOT NULL DEFAULT '',
+  basis TEXT NOT NULL DEFAULT '',
+  realized TEXT NOT NULL DEFAULT '',
+  order_type TEXT NOT NULL DEFAULT '',
+  multiplier TEXT NOT NULL DEFAULT '',
+  trade_id TEXT NOT NULL DEFAULT '',
+  exec_id TEXT NOT NULL DEFAULT '',
+  order_id TEXT NOT NULL DEFAULT '',
+  model TEXT NOT NULL DEFAULT '',
+  underlying TEXT NOT NULL DEFAULT '',
+  code TEXT NOT NULL DEFAULT '',
+  UNIQUE(account, fill_key, src, job_id, seq));
+CREATE INDEX IF NOT EXISTS fills_acct_date ON fills(account, date);
+CREATE TABLE IF NOT EXISTS fills_meta(
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  law TEXT NOT NULL, sig TEXT NOT NULL, built_at TEXT NOT NULL,
+  raw_rows INTEGER NOT NULL, prekit_skipped INTEGER NOT NULL,
+  dup_dropped INTEGER NOT NULL, cross_dropped INTEGER NOT NULL);`,
 }
 
 type Store struct {
@@ -130,7 +172,12 @@ func Open(path string) (*Store, error) {
 		db.Close()
 		return nil, err
 	}
-	return &Store{db: db}, nil
+	st := &Store{db: db}
+	if err := st.ensureFills(); err != nil {
+		db.Close()
+		return nil, err
+	}
+	return st, nil
 }
 
 // migrate applies migrations[i:] for user_version i, each in one tx.
@@ -384,6 +431,9 @@ func (s *Store) writeSession(tx *sql.Tx, jobID int64, acct string,
 		return "", err
 	}
 	if err := remergeJob(tx, jobID); err != nil {
+		return "", err
+	}
+	if err := rebuildFills(tx); err != nil {
 		return "", err
 	}
 	return acct, nil
@@ -858,16 +908,27 @@ func (s *Store) DeleteJob(jobID int64) error {
 		json.Unmarshal([]byte(raw), &m)
 		spaces = accountSpaces(stamp, m)
 	}
+	tx, err := s.db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
 	for _, q := range []string{
 		`DELETE FROM reports WHERE job_id=?`,
 		`DELETE FROM series WHERE job_id=?`,
 		`DELETE FROM files WHERE job_id=?`,
+		`DELETE FROM overlay_jobs WHERE job_id=?`,
 		`DELETE FROM jobs WHERE id=?`} {
-		if _, err := s.db.Exec(q, jobID); err != nil {
+		if _, err := tx.Exec(q, jobID); err != nil {
 			return err
 		}
 	}
-	if _, err := s.db.Exec(`DELETE FROM overlay_jobs WHERE job_id=?`, jobID); err != nil {
+	// The snapshot rebuilds in the same tx: the job's unique fills leave
+	// and any upload rows it shadowed come back.
+	if err := rebuildFills(tx); err != nil {
+		return err
+	}
+	if err := tx.Commit(); err != nil {
 		return err
 	}
 	if _, err := s.db.Exec(`DELETE FROM accounts WHERE NOT ` + metaProves); err != nil {
