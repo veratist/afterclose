@@ -84,7 +84,8 @@ func FilterFills(fills []Fill, from, to, symbol, class string) []Fill {
 		if symbol != "" && f.Symbol != symbol {
 			continue
 		}
-		if class != "" && f.AssetCategory != class {
+		if class != "" && !strings.EqualFold(strings.TrimSpace(f.AssetCategory),
+			strings.TrimSpace(class)) {
 			continue
 		}
 		out = append(out, f)

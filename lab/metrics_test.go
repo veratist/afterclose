@@ -91,7 +91,7 @@ func TestReportSummary(t *testing.T) {
 	if s.Realized.Text() != "50" || s.Commission.Text() != "-3" {
 		t.Errorf("totals realized=%s comm=%s", s.Realized.Text(), s.Commission.Text())
 	}
-	if got := string(*s.WinRate); got != "0.5" {
+	if got := s.WinRate.String(); got != "0.5" {
 		t.Errorf("win_rate %s", got)
 	}
 	if s.AvgWin == nil || s.AvgWin.Text() != "100" {
@@ -100,29 +100,29 @@ func TestReportSummary(t *testing.T) {
 	if s.AvgLoss == nil || s.AvgLoss.Text() != "-50" {
 		t.Errorf("avg_loss %v", s.AvgLoss)
 	}
-	if string(*s.ProfitFactor) != "2" || string(*s.Payoff) != "2" {
+	if s.ProfitFactor.String() != "2" || s.Payoff.String() != "2" {
 		t.Errorf("pf=%v payoff=%v", s.ProfitFactor, s.Payoff)
 	}
 	if s.Expectancy == nil || s.Expectancy.Text() != "16.666666667" {
 		t.Errorf("expectancy %v", s.Expectancy)
 	}
-	if string(*s.AvgHoldSeconds) != "2700" {
+	if s.AvgHoldSeconds.String() != "2700" {
 		t.Errorf("avg hold %v", s.AvgHoldSeconds)
 	}
-	if s.LongTrades != 2 || s.ShortTrades != 1 || string(*s.LongShare) != "0.666667" {
+	if s.LongTrades != 2 || s.ShortTrades != 1 || s.LongShare.String() != "0.666667" {
 		t.Errorf("side counts %d %d share %v", s.LongTrades, s.ShortTrades, s.LongShare)
 	}
-	if string(*s.LongWinRate) != "0.5" || s.ShortWinRate != nil {
+	if s.LongWinRate.String() != "0.5" || s.ShortWinRate != nil {
 		t.Errorf("side win rates %v %v", s.LongWinRate, s.ShortWinRate)
 	}
-	if s.RuntimeDays != 1 || string(*s.TradesPerDay) != "3" {
+	if s.RuntimeDays != 1 || s.TradesPerDay.String() != "3" {
 		t.Errorf("runtime %d tpd %v", s.RuntimeDays, s.TradesPerDay)
 	}
 	if s.BestTrade == nil || s.BestTrade.Text() != "100" ||
 		s.WorstTrade == nil || s.WorstTrade.Text() != "-50" {
 		t.Errorf("extremes %v %v", s.BestTrade, s.WorstTrade)
 	}
-	if string(*s.Turnover) != "0.17" {
+	if s.Turnover.String() != "0.17" {
 		t.Errorf("turnover %v", s.Turnover)
 	}
 	if len(rep.Basis) != 6 ||
@@ -186,7 +186,7 @@ func TestEquityMetrics(t *testing.T) {
 			t.Errorf("point %d %s != %s", i, p.Equity.Text(), want[i])
 		}
 	}
-	if got := string(*eq.Drawdown.MaxPct); got != "-18.181818" {
+	if got := eq.Drawdown.MaxPct.String(); got != "-18.181818" {
 		t.Errorf("max dd %s", got)
 	}
 	if eq.Drawdown.PeakDate != "2026-01-06" || eq.Drawdown.TroughDate != "2026-01-08" {
@@ -196,14 +196,14 @@ func TestEquityMetrics(t *testing.T) {
 		t.Errorf("should not have recovered: %v", *eq.Drawdown.RecoveryDays)
 	}
 	if len(eq.MonthlyReturns) != 1 || eq.MonthlyReturns[0].Year != 2026 ||
-		eq.MonthlyReturns[0].Month != 1 || string(*eq.MonthlyReturns[0].RetPct) != "-10" {
+		eq.MonthlyReturns[0].Month != 1 || eq.MonthlyReturns[0].RetPct.String() != "-10" {
 		t.Errorf("monthly %+v", eq.MonthlyReturns)
 	}
-	if len(eq.AnnualReturns) != 1 || string(*eq.AnnualReturns[0].RetPct) != "-10" {
+	if len(eq.AnnualReturns) != 1 || eq.AnnualReturns[0].RetPct.String() != "-10" {
 		t.Errorf("annual %+v", eq.AnnualReturns)
 	}
-	if string(*eq.CAGR) != "-0.999546" || string(*eq.VolAnnualized) != "1.621202" ||
-		string(*eq.Sharpe) != "-2.543567" || string(*eq.Sortino) != "-3.194683" {
+	if eq.CAGR.String() != "-0.999546" || eq.VolAnnualized.String() != "1.621202" ||
+		eq.Sharpe.String() != "-2.543567" || eq.Sortino.String() != "-3.194683" {
 		t.Errorf("ratios cagr=%v vol=%v sharpe=%v sortino=%v",
 			eq.CAGR, eq.VolAnnualized, eq.Sharpe, eq.Sortino)
 	}

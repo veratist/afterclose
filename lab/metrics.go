@@ -9,15 +9,14 @@ import (
 	"time"
 )
 
-// Ratio is a ratio formatted by RatioText and emitted as a raw JSON number.
-type Ratio string
+// Ratio holds a raw float and emits RatioText as a raw JSON number.
+type Ratio struct{ v float64 }
 
-func (r Ratio) MarshalJSON() ([]byte, error) { return []byte(string(r)), nil }
+func (r Ratio) MarshalJSON() ([]byte, error) { return []byte(RatioText(r.v)), nil }
 
-func ratio(v float64) *Ratio {
-	r := Ratio(RatioText(v))
-	return &r
-}
+func (r Ratio) String() string { return RatioText(r.v) }
+
+func ratio(v float64) *Ratio { return &Ratio{v: v} }
 
 // NavPoint is a closing NAV literal for default capital resolution.
 type NavPoint struct {
@@ -540,8 +539,7 @@ func equityDrawdown(pts []EquityPoint, base Dec) Drawdown {
 		}
 	}
 	if trough < 0 {
-		r := Ratio("0")
-		return Drawdown{MaxPct: &r}
+		return Drawdown{MaxPct: ratio(0)}
 	}
 	dd := Drawdown{
 		MaxPct:     ratio(maxDD),
