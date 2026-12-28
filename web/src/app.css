@@ -147,7 +147,7 @@ a{ color:var(--accent); }
 .nav{ padding:10px 8px 0; flex:1 1 auto; overflow:auto; }
 /* Rainbow rail: every destination owns a hue — the section palette shared
    with the broadsheet face, the HUE_D/HUE_N table in build_hnw2.py
-   (home=front, positions=book, income=cash, cost=fin, trades=trade), with
+   (home=front, positions=book, income=cash, trades=trade), with
    Data as a magenta sibling of the same family. The hue rides on the
    entry's front bar (which glows) and on the cards' shadow bleed; entry
    washes and labels wear fixed neutral ink in both themes. Light also
@@ -159,8 +159,6 @@ a{ color:var(--accent); }
 [data-v="instruments"]{ --hue:#A852F4; }
 [data-v="perf"]{ --hue:#52D9F4; }
 [data-v="income"]{ --hue:#B0F452; }
-[data-v="cost"]{ --hue:#52F452; }
-[data-v="tax"]{ --hue:#F47252; }
 [data-v="trades"]{ --hue:#F4C352; }
 [data-v="data"]{ --hue:#F452C3; }
 html[data-theme="light"] [data-v="home"]{ --ink:#2D426B; }
@@ -169,8 +167,6 @@ html[data-theme="light"] [data-v="positions"]{ --ink:#2D6C58; }
 html[data-theme="light"] [data-v="instruments"]{ --ink:#4F2C6B; }
 html[data-theme="light"] [data-v="perf"]{ --ink:#2D626B; }
 html[data-theme="light"] [data-v="income"]{ --ink:#526C2A; }
-html[data-theme="light"] [data-v="cost"]{ --ink:#2D6C2A; }
-html[data-theme="light"] [data-v="tax"]{ --ink:#6E382A; }
 html[data-theme="light"] [data-v="trades"]{ --ink:#6E592A; }
 html[data-theme="light"] [data-v="data"]{ --ink:#6E2C58; }
 /* Glow-ladder nav: square entries, and the

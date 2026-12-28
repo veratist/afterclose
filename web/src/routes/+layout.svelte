@@ -8,7 +8,7 @@
 	import PeriodPicker from '$lib/PeriodPicker.svelte';
 	import { desk } from '$lib/desk.svelte.js';
 	import { packLeads } from '$lib/laws.js';
-	import { views, viewOf } from '$lib/views.js';
+	import { resolveTab, views, viewOf } from '$lib/views.js';
 	import { account, selectAccount, refreshAccount } from '$lib/account.svelte.js';
 	import { mask } from '$lib/privacy.svelte.js';
 	import { backfill, watchBackfill } from '$lib/backfill.svelte.js';
@@ -71,9 +71,9 @@
 	let here = $derived.by(() => {
 		const p = page.url.pathname;
 		if (p === '/data') return 'data';
-		if (p.startsWith('/jobs/')) return page.url.searchParams.get('tab') || 'summary';
+		if (p.startsWith('/jobs/')) return resolveTab(page.url.searchParams.get('tab') || 'summary');
 		const m = /^\/view\/([\w-]+)(?:\/|$)/.exec(p);
-		return m ? m[1] : '';
+		return m ? resolveTab(m[1]) : '';
 	});
 
 	// Draggable rail width (vertical mode only; top mode overrides the grid).

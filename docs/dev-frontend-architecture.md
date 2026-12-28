@@ -170,8 +170,8 @@ not a consumer of the shared modules.
 
 ## The report pages (`/view/[tab]` + `/jobs/[id]`)
 
-One component renders both: `ReportGrid.svelte` draws the seven tabs
-(`summary | holdings | perf | income | costs | tax | trading`, URL-driven
+One component renders both: `ReportGrid.svelte` draws the five report tabs
+(`summary | holdings | perf | income | trading`, URL-driven
 so the rail deep-links) from a fragment dict. Rules that shape them:
 
 - `/view/[tab]` feeds it the overlay's `targets` + `sources`; a card
@@ -245,11 +245,13 @@ so the rail deep-links) from a fragment dict. Rules that shape them:
   benchmarks, Bridge, Risk ratios, Risk series, Tail risk. The Bridge
   (opening NAV to closing NAV) prefers windowed attribution merged
   buckets anchored by NAV records across the attribution span, falls back
-  to perf-summary components. Income owns Dividends, Dividend symbols,
-  Interest, Idle cash and Economics; Trading owns Fill structure, Holding
-  time, Flow timing, Fills by hour, Trade summary and Futures roll cost;
-  Costs owns Borrow fees, Financing legs and Cost lines by account-year;
-  Tax owns Wash sales, Basis reconciliation and Realized short/long term.
+  to perf-summary components. Income owns income, costs and tax: Dividends
+  (sole lead), Dividend symbols, Interest, Idle cash, Borrow fees,
+  Financing legs, Cost lines by account-year, Wash sales, Basis
+  reconciliation, Realized short/long term and Economics; Trading owns
+  Fill structure, Holding time, Flow timing, Fills by hour, Trade summary
+  and Futures roll cost. Retired `/view/costs` and `/view/tax` slugs
+  redirect to `/view/income`.
   Realized short/long term prints the selected account's year rows as tiles
   (realized_total headline, ST/LT gain/loss buckets, unrealized block when
   the record carries it); the consolidated `all` space keeps the table.

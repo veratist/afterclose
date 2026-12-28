@@ -1,6 +1,6 @@
 {
  "schemaVersion": 2,
- "generatedAt": "2026-12-19T10:42:41Z",
+ "generatedAt": "2026-12-28T11:28:16Z",
  "title": "Design System: Afterclose",
  "extensions": {
   "colorMeta": {
@@ -270,36 +270,6 @@
      "#7CBB00",
      "#A9DC6B",
      "#D7FEAE"
-    ]
-   },
-   "hue-cost": {
-    "role": "hue",
-    "displayName": "Cost Green",
-    "canonical": "oklch(85% 0.243 143)",
-    "tonalRamp": [
-     "#001500",
-     "#003600",
-     "#005B00",
-     "#007E00",
-     "#00A300",
-     "#0FC71E",
-     "#77E773",
-     "#B8FFB3"
-    ]
-   },
-   "hue-tax": {
-    "role": "hue",
-    "displayName": "Tax Ember-Red",
-    "canonical": "oklch(70% 0.167 35)",
-    "tonalRamp": [
-     "#260000",
-     "#530000",
-     "#830000",
-     "#AB2E09",
-     "#D35435",
-     "#FA7A5A",
-     "#FFAA90",
-     "#FFD9C5"
     ]
    },
    "hue-trades": {

@@ -6,11 +6,12 @@ export const views = [
 	{ v: 'positions', tab: 'holdings', href: '/view/holdings', full: 'Holdings', short: '' },
 	{ v: 'instruments', tab: 'instruments', href: '/view/instruments', full: 'Instruments', short: '' },
 	{ v: 'perf', tab: 'perf', href: '/view/perf', full: 'Performance', short: 'Perf' },
-	{ v: 'income', tab: 'income', href: '/view/income', full: 'Income & cash', short: 'Income' },
-	{ v: 'cost', tab: 'costs', href: '/view/costs', full: 'Costs & financing', short: 'Costs' },
-	{ v: 'tax', tab: 'tax', href: '/view/tax', full: 'Tax', short: '' },
+	{ v: 'income', tab: 'income', href: '/view/income', full: 'Income, costs & tax', short: 'Income' },
 	{ v: 'trades', tab: 'trading', href: '/view/trading', full: 'Trading', short: '' },
 	{ v: 'data', tab: 'data', href: '/data', full: 'Data', short: '' }
 ];
 
-export const viewOf = (tab) => views.find((x) => x.tab === tab);
+// Retired slugs from the costs/tax merge into income.
+const ALIAS = { costs: 'income', tax: 'income' };
+export const resolveTab = (tab) => ALIAS[tab] ?? tab;
+export const viewOf = (tab) => views.find((x) => x.tab === resolveTab(tab));

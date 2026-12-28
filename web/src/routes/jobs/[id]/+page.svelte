@@ -6,7 +6,7 @@
 	import ReportGrid from '$lib/ReportGrid.svelte';
 	import Skeleton from '$lib/Skeleton.svelte';
 	import Table from '$lib/Table.svelte';
-	import { viewOf } from '$lib/views.js';
+	import { resolveTab, viewOf } from '$lib/views.js';
 	import { human } from '$lib/fmt.js';
 import { mask } from '$lib/privacy.svelte.js';
 import { notesOf } from '$lib/notes.js';
@@ -25,7 +25,7 @@ import { notesOf } from '$lib/notes.js';
 	// ?period= carries the period pick (see lib/period.js).
 	let tab = $derived(tabFromUrl());
 	function tabFromUrl() {
-		const t = page.url.searchParams.get('tab');
+		const t = resolveTab(page.url.searchParams.get('tab'));
 		return viewOf(t) ? t : 'summary';
 	}
 	let period = $derived(page.url.searchParams.get('period') ?? '');

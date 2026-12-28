@@ -25,8 +25,6 @@ colors:
   hue-positions: "#52F4C3"
   hue-perf: "#52D9F4"
   hue-income: "#B0F452"
-  hue-cost: "#52F452"
-  hue-tax: "#F47252"
   hue-trades: "#F4C352"
   hue-data: "#F452C3"
 typography:
@@ -146,8 +144,8 @@ lamplight teal of the accent is the single cool voice, reserved for
 what is interactive, what is measured, and what was fetched.
 
 Every destination in the app owns one bright section hue — cobalt for
-Summary, mint for Holdings, cyan for Performance, limes for Income and
-Costs, ember for Tax, gold for Trading, magenta for Data — inherited
+Summary, mint for Holdings, cyan for Performance, lime for Income, costs
+& tax, gold for Trading, magenta for Data — inherited
 from the rainbow rail into the anchor card and the slab (funnel band). A
 screen wears exactly one hue; the hue is the wayfinding,
 not the decoration. Depth is a physical vocabulary (see Elevation & Depth).
@@ -163,7 +161,7 @@ Nothing floats that hasn't earned it.
 ## Colors
 
 The palette is a worked piece of warm material plus a small set of
-signals: one teal accent, three state inks, and eight destination hues
+signals: one teal accent, three state inks, and six destination hues
 borrowed from the rail for the duration of a page.
 
 ### Primary
@@ -186,8 +184,8 @@ borrowed from the rail for the duration of a page.
 
 ### Destination hues (the rainbow rail, via `[data-v]`)
 `{colors.hue-home}` · `{colors.hue-positions}` · `{colors.hue-perf}` ·
-`{colors.hue-income}` · `{colors.hue-cost}` · `{colors.hue-tax}` ·
-`{colors.hue-trades}` · `{colors.hue-data}`. The hue rides the nav entry's glow ladder, the cards'
+`{colors.hue-income}` · `{colors.hue-trades}` · `{colors.hue-data}`.
+The hue rides the nav entry's glow ladder, the cards'
 shadow bleed, the lead's kicker/underline and the slab; only the
 selected entry wears a hue-tinted face (see Navigation). Sand wears a derived
 ink (≈40% hue + 60% warm black) wherever

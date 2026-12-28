@@ -16,8 +16,8 @@ daily for a plain answer.
 ## Product Purpose
 
 Turn IBKR activity-statement CSVs into readable account reports —
-Summary, Holdings, Performance, Income & cash, Costs & financing, Tax,
-Trading. Success means the app earns daily use: the attribution question
+Summary, Holdings, Performance, Income, costs & tax, Trading. Success
+means the app earns daily use: the attribution question
 is answered in seconds, clearly, and the reports are
 beautiful enough to screenshot.
 

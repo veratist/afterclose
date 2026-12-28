@@ -848,6 +848,9 @@ import { packLeads } from '$lib/laws.js';
 	{@const dv = t('dividends')}
 	{@const it = t('interest')}
 	{@const ic = t('idle-cash')}
+	{@const bf = t('borrow-fees')}
+	{@const stlt = recs('realized-stlt', 'account_years')}
+	{@const oneAcct = !!seriesAccount && seriesAccount !== 'all'}
 	<div class="grid g2">
 		{#if dv.net_by_pay_month?.length || dv.trailing_12m?.net != null}
 		<Panel title="Dividends" lead notes={notes('dividends', [], ['Gross Rate'])}>
@@ -880,6 +883,67 @@ import { packLeads } from '$lib/laws.js';
 			{/if}
 		</Panel>
 		{/if}
+		{#if bf.total != null || (bf.symbols ?? []).length}
+		<Panel title="Borrow fees" notes={notes('borrow-fees')} sub={wsub('borrow-fees')}>
+			<Tiles pairs={[['Fee', 'fee', bf.total?.fee], ['Symbol-days', 'symbol_days', bf.total?.symbol_days], ['Symbols', 'symbols', bf.total?.symbols], ['Blocks', 'blocks', bf.blocks]]}/>
+			<Table cap rows={per(bf.symbols ?? [], w)} />
+		</Panel>
+		{/if}
+		{#if per(t('financing-legs').legs ?? [], w).length}
+		<Panel title="Financing legs" notes={notes('financing-legs')} sub={wsub('financing-legs', true)}>
+			<Table
+				cap
+				rows={per(t('financing-legs').legs ?? [], w).flatMap((l) =>
+					(l.buckets ?? []).map((b) => ({ account: l.account, ...b }))
+				)}
+			/>
+		</Panel>
+		{/if}
+		{#if recs('income', 'account_years').length}
+		<Panel title="Cost lines by account-year" klass="span" notes={notes('income')}>
+			<Table rows={recs('income', 'account_years')} />
+		</Panel>
+		{/if}
+		{#if per(t('wash-sales').symbols ?? [], w).length}
+		<Panel title="Wash sales" notes={notes('wash-sales', [], ['duplicate fills dropped'])} sub={wsub('wash-sales')}>
+			{#if svgWash}<div bind:clientWidth={cwWash}>{@html svgWash}</div>{/if}
+			<!-- card height rides the shared box cap; the ledger scrolls virtually: no dead half-cards -->
+			<Table rows={per(t('wash-sales').symbols ?? [], w)} />
+		</Panel>
+		{/if}
+		{#if per(t('basis-recon').symbols ?? [], w).length}
+		<Panel title="Basis reconciliation" notes={notes('basis-recon')} sub={wsub('basis-recon')}>
+			<Table rows={per(t('basis-recon').symbols ?? [], w)} />
+		</Panel>
+		{/if}
+		{#if stlt.length}
+		<Panel title="Realized short/long term" klass="span" notes={notes('realized-stlt')}>
+			{#if oneAcct}
+				<!-- one account selected: the account column is fixed, so print the year's figures as tiles -->
+				{#each stlt as r (r.year)}
+					<div class="big">{cell(r.realized_total, 'realized_total')}</div>
+					<div class="sub">realized total · {r.year} · {r.symbol_rows} symbol rows</div>
+					<Tiles style="margin-top:14px" pairs={[
+						['Short-term gains', 'st_profit', r.st_profit],
+						['Short-term losses', 'st_loss', r.st_loss],
+						['Long-term gains', 'lt_profit', r.lt_profit],
+						['Long-term losses', 'lt_loss', r.lt_loss]
+					]}/>
+					{#if r.unreal_st_profit != null}
+						<div class="sub" style="margin-top:14px">unrealized at year end</div>
+						<Tiles style="margin-top:8px" pairs={[
+							['Short-term gains', 'unreal_st_profit', r.unreal_st_profit],
+							['Short-term losses', 'unreal_st_loss', r.unreal_st_loss],
+							['Long-term gains', 'unreal_lt_profit', r.unreal_lt_profit],
+							['Long-term losses', 'unreal_lt_loss', r.unreal_lt_loss]
+						]}/>
+					{/if}
+				{/each}
+			{:else}
+				<Table rows={stlt} />
+			{/if}
+		</Panel>
+		{/if}
 		{#if recs('economics').length}
 		<Panel title="Economics" klass="span" notes={notes('economics')}>
 			<Table
@@ -906,76 +970,6 @@ import { packLeads } from '$lib/laws.js';
 		</Panel>
 		{/if}
 	</div>
-{:else if tab === 'costs'}
-	{@const bf = t('borrow-fees')}
-	<div class="grid g2">
-		{#if bf.total != null || (bf.symbols ?? []).length}
-		<Panel title="Borrow fees" notes={notes('borrow-fees')} sub={wsub('borrow-fees')}>
-			<Tiles pairs={[['Fee', 'fee', bf.total?.fee], ['Symbol-days', 'symbol_days', bf.total?.symbol_days], ['Symbols', 'symbols', bf.total?.symbols], ['Blocks', 'blocks', bf.blocks]]}/>
-			<Table cap rows={per(bf.symbols ?? [], w)} />
-		</Panel>
-		{/if}
-		{#if per(t('financing-legs').legs ?? [], w).length}
-		<Panel title="Financing legs" notes={notes('financing-legs')} sub={wsub('financing-legs', true)}>
-			<Table
-				cap
-				rows={per(t('financing-legs').legs ?? [], w).flatMap((l) =>
-					(l.buckets ?? []).map((b) => ({ account: l.account, ...b }))
-				)}
-			/>
-		</Panel>
-		{/if}
-		{#if recs('income', 'account_years').length}
-		<Panel title="Cost lines by account-year" lead klass="span" notes={notes('income')}>
-			<Table rows={recs('income', 'account_years')} />
-		</Panel>
-		{/if}
-	</div>
-{:else if tab === 'tax'}
-	{@const stlt = recs('realized-stlt', 'account_years')}
-	{@const oneAcct = !!seriesAccount && seriesAccount !== 'all'}
-	<div class="grid g2">
-		{#if per(t('wash-sales').symbols ?? [], w).length}
-		<Panel title="Wash sales" lead notes={notes('wash-sales', [], ['duplicate fills dropped'])} sub={wsub('wash-sales')}>
-			{#if svgWash}<div bind:clientWidth={cwWash}>{@html svgWash}</div>{/if}
-			<!-- card height rides the shared box cap; the ledger scrolls virtually: no dead half-cards -->
-			<Table rows={per(t('wash-sales').symbols ?? [], w)} />
-		</Panel>
-		{/if}
-		{#if per(t('basis-recon').symbols ?? [], w).length}
-		<Panel title="Basis reconciliation" notes={notes('basis-recon')} sub={wsub('basis-recon')}>
-			<Table rows={per(t('basis-recon').symbols ?? [], w)} />
-		</Panel>
-		{/if}
-	</div>
-	{#if stlt.length}
-	<Panel title="Realized short/long term" klass="span" notes={notes('realized-stlt')}>
-		{#if oneAcct}
-			<!-- one account selected: the account column is fixed, so print the year's figures as tiles -->
-			{#each stlt as r (r.year)}
-				<div class="big">{cell(r.realized_total, 'realized_total')}</div>
-				<div class="sub">realized total · {r.year} · {r.symbol_rows} symbol rows</div>
-				<Tiles style="margin-top:14px" pairs={[
-					['Short-term gains', 'st_profit', r.st_profit],
-					['Short-term losses', 'st_loss', r.st_loss],
-					['Long-term gains', 'lt_profit', r.lt_profit],
-					['Long-term losses', 'lt_loss', r.lt_loss]
-				]}/>
-				{#if r.unreal_st_profit != null}
-					<div class="sub" style="margin-top:14px">unrealized at year end</div>
-					<Tiles style="margin-top:8px" pairs={[
-						['Short-term gains', 'unreal_st_profit', r.unreal_st_profit],
-						['Short-term losses', 'unreal_st_loss', r.unreal_st_loss],
-						['Long-term gains', 'unreal_lt_profit', r.unreal_lt_profit],
-						['Long-term losses', 'unreal_lt_loss', r.unreal_lt_loss]
-					]}/>
-				{/if}
-			{/each}
-		{:else}
-			<Table rows={stlt} />
-		{/if}
-	</Panel>
-	{/if}
 {:else if tab === 'trading'}
 	{@const tr = t('trades')}
 	<div class="grid g2">

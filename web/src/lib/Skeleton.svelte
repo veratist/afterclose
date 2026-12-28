@@ -39,17 +39,13 @@
 			['Dividend symbols', 'rows'],
 			['Interest', 'tiles'],
 			['Idle cash', 'tiles'],
-			['Income by account-year', 'rows', 'span']
-		],
-		costs: [
 			['Borrow fees', 'tiles'],
 			['Financing legs', 'rows'],
-			['Cost lines by account-year', 'rows', 'span lead']
-		],
-		tax: [
-			['Wash sales', 'rows', 'lead'],
+			['Cost lines by account-year', 'rows', 'span'],
+			['Wash sales', 'rows'],
 			['Basis reconciliation', 'rows'],
-			['Realized short/long term', 'rows', 'span']
+			['Realized short/long term', 'rows', 'span'],
+			['Economics', 'rows', 'span']
 		],
 		trading: [
 			['Fill structure', 'tiles'],
