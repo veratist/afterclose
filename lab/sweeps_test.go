@@ -80,7 +80,7 @@ func TestSweepsMissingDimensionAndErrors(t *testing.T) {
 	if len(sw.Rows) != 1 || sw.Rows[0].Dim != "symbol" {
 		t.Errorf("rows %+v", sw.Rows)
 	}
-	// Default dims cover all nine names; missing ones stay missing.
+	// Default dims cover all ten names; missing ones stay missing.
 	swAll, err := Sweep(fills, nil, Query{}, nil, 1)
 	if err != nil {
 		t.Fatal(err)
@@ -97,6 +97,31 @@ func TestSweepsMissingDimensionAndErrors(t *testing.T) {
 	}
 	if _, err := Sweep(fills, nil, Query{}, []string{"symbol"}, 1); err != nil {
 		t.Errorf("valid sweep errored: %v", err)
+	}
+}
+
+func TestSweepsUnderlyingDimension(t *testing.T) {
+	var fills []Fill
+	fills = append(fills, oneClosed("AAA 18SEP26 650 C", "2026-01-05T09:30:00", "2026-01-05T09:45:00", "10")...)
+	fills = append(fills, oneClosed("BBB 18SEP26 650 C", "2026-01-05T10:00:00", "2026-01-05T10:15:00", "5")...)
+	fills = append(fills, oneClosed("CCC", "2026-01-05T11:00:00", "2026-01-05T11:15:00", "100")...)
+	for i := range fills {
+		if fills[i].Symbol != "CCC" {
+			fills[i].Underlying = "ROOT"
+		}
+	}
+	sw, err := Sweep(fills, nil, Query{}, []string{"underlying"}, 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows := sw.Rows
+	if len(rows) != 1 || rows[0].Dim != "underlying" || rows[0].Value != "ROOT" ||
+		rows[0].Trades != 2 || rows[0].Realized.Text() != "15" ||
+		rows[0].Delta.Realized.Text() != "-15" {
+		t.Fatalf("rows %+v", rows)
+	}
+	if d := sw.Dimensions["underlying"]; d.Missing || len(d.Rows) != 1 {
+		t.Errorf("underlying dim %+v", d)
 	}
 }
 

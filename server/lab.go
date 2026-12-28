@@ -70,7 +70,7 @@ func labRoutes(m *http.ServeMux, st *store.Store) {
 		led := lab.Build(fills)
 		fields := map[string]facetField{}
 		for _, k := range []string{"order_type", "asset_category",
-			"exchange", "multiplier", "price"} {
+			"exchange", "multiplier", "price", "underlying"} {
 			missing := led.Coverage.MissingFields[k]
 			fields[k] = facetField{
 				Known: led.Coverage.FillsTotal - missing,

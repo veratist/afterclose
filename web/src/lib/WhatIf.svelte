@@ -18,7 +18,7 @@
 	const CUTOFFS = ['09:30', '10:00', '10:30', '11:00'];
 	const DIM_LABEL = {
 		entry_hour: 'Entry hour', entry_weekday: 'Entry weekday', side: 'Side',
-		asset_category: 'Asset class', symbol: 'Instrument',
+		asset_category: 'Asset class', symbol: 'Instrument', underlying: 'Underlying',
 		order_type_entry: 'Entry order', size_bucket: 'Trade size',
 		hold_bucket: 'Hold time', exchange: 'Exchange'
 	};
@@ -91,6 +91,12 @@
 	const dt = (s) => (s ? String(s).slice(0, 16).replace('T', ' ') : '—');
 	const statusText = (s) => (s ? String(s).replaceAll('_', ' ') : '—');
 	const statusOpen = (s) => s === 'open' || s === 'left_censored';
+	function missingNote(miss) {
+		const m = (miss || []).join(', ');
+		if (m === 'order_type') return 'Order type is printed by Flex XML imports only.';
+		if (m === 'underlying') return 'Underlying is printed by Flex XML imports, or derived from CSV option symbols.';
+		return '';
+	}
 
 	// ---- period helpers (desk bar option -> engine date scope) ----
 	function monthsBetween(first, last) {
@@ -146,11 +152,13 @@
 		const sideVals = pickVals(sw, 'side', 2, ['short', 'long']);
 		const classVals = pickVals(sw, 'asset_category', 3, fac?.asset_classes ?? []);
 		const symVals = pickVals(sw, 'symbol', 5, (fac?.instruments ?? []).map((x) => x.symbol));
+		const undVals = pickVals(sw, 'underlying', 5, (fac?.dimensions?.underlying ?? []).map((x) => x.value));
 
 		const hourOpts = (hourVals.length ? hourVals : ['09:00']).map((v) => [v, v]);
 		const sideOpts = (sideVals.length ? sideVals : ['short']).map((v) => [v, `${v} side`]);
 		const classOpts = (classVals.length ? classVals : ['Stocks']).map((v) => [v, v.toLowerCase()]);
 		const symOpts = (symVals.length ? symVals : []).map((v) => [v, v]);
+		const undOpts = undVals.map((v) => [v, v]);
 
 		const defs = [
 			{ id: 'stop_losses', dim: 'Stop rule', ctx: null,
@@ -174,6 +182,9 @@
 			{ id: 'symbol', dim: 'Instrument', ctx: 'symbol',
 				params: [{ key: 'symbol', label: 'No trades in', opts: symOpts }],
 				chosen: { symbol: symOpts[0]?.[0] ?? '' } },
+			...(undOpts.length ? [{ id: 'underlying', dim: 'Underlying', ctx: 'underlying',
+				params: [{ key: 'underlying', label: 'No trades in', opts: undOpts }],
+				chosen: { underlying: undOpts[0][0] } }] : []),
 			{ id: 'size', dim: 'Size', ctx: 'size_bucket',
 				params: [{ key: 'factor', label: 'Size',
 					opts: [['0.25', 'Quarter (× 0.25)'], ['0.5', 'Half (× 0.50)'], ['0.75', 'Three-quarter (× 0.75)']] }],
@@ -211,6 +222,7 @@
 		if (f.id === 'order_limit') return 'No limit orders';
 		if (f.id === 'order_stop') return 'No stop orders';
 		if (f.id === 'symbol') return `No ${c.symbol}`;
+		if (f.id === 'underlying') return `No ${c.underlying} trades`;
 		if (f.id === 'size') {
 			if (c.factor === '0.25') return 'Quarter size';
 			if (c.factor === '0.75') return 'Three-quarter size';
@@ -229,6 +241,7 @@
 		if (f.id === 'order_limit') return 'What if you had taken no limit orders?';
 		if (f.id === 'order_stop') return 'What if you had taken no stop orders?';
 		if (f.id === 'symbol') return `What if you had taken no trades in ${c.symbol}?`;
+		if (f.id === 'underlying') return `What if you had taken no trades in ${c.underlying}, across every contract?`;
 		if (f.id === 'size') {
 			if (c.factor === '0.25') return 'What if every trade had been quarter size?';
 			if (c.factor === '0.75') return 'What if every trade had been three-quarter size?';
@@ -250,6 +263,7 @@
 			case 'order_limit': return { op: 'drop_episode', where: [{ field: 'entry_order_types', includes: 'limit' }] };
 			case 'order_stop': return { op: 'drop_episode', where: [{ field: 'entry_order_types', includes: 'stop' }] };
 			case 'symbol': return { op: 'drop_episode', where: [{ field: 'symbol', eq: c.symbol }] };
+			case 'underlying': return { op: 'drop_episode', where: [{ field: 'underlying', eq: c.underlying }] };
 			case 'size': return { op: 'scale', where: [], factor: String(c.factor), fees: 'keep' };
 		}
 		return null;
@@ -650,10 +664,12 @@
 		const of = f.order_type ?? { known: 0, total: cov.fills_total ?? 0 };
 		const ex = f.exchange ?? of;
 		const pr = f.price ?? of;
+		const un = f.underlying ?? of;
 		return `${cov.fills_total ?? 0} fills in scope · ${cov.forex_no_pnl ?? 0} forex fills excluded (no realized P&L)`
 			+ ` · order type printed on ${of.known} of ${of.total} fills`
 			+ ` · exchange/exchange multiplier printed on ${ex.known} of ${ex.total}`
 			+ ` · price printed on ${pr.known} of ${pr.total}`
+			+ ` · underlying known on ${un.known} of ${un.total} fills`
 			+ ` · left-censored ${cov.left_censored ?? 0} · open ${cov.open_episodes ?? 0}.`;
 	});
 	let queryText = $derived.by(() => {
@@ -751,7 +767,7 @@
 						</div>
 					{/each}
 				</div>
-				<p class="cap">Built from your fills. The selected preset's answer is below; scroll to pin its bar and change its parameters. Slice presets start from the heaviest slice in this period; stop-after and size start from a neutral value. Entry-order presets use order type, printed by Flex XML imports only.</p>
+				<p class="cap">Built from your fills. The selected preset's answer is below; scroll to pin its bar and change its parameters. Slice presets start from the heaviest slice in this period; stop-after and size start from a neutral value. Entry-order presets use order type, printed by Flex XML imports only. Underlying presets use the underlying printed by Flex, or derived from CSV option symbols.</p>
 			</div>
 		</section>
 
@@ -771,7 +787,7 @@
 				{:else if !ans.answerable}
 					<div class="notans">
 						<b>Not answerable</b>
-						<span>These fills don't carry {ans.missing?.join(', ') || 'the required field'}; order type is printed by Flex XML imports only.</span>
+						<span>These fills don't carry {ans.missing?.join(', ') || 'the required field'}. {missingNote(ans.missing)}</span>
 					</div>
 					<div class="grid ansfigs">
 						<div>

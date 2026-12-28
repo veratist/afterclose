@@ -21,6 +21,7 @@ type FillRef struct {
 type Episode struct {
 	Account         string    `json:"account"`
 	Symbol          string    `json:"symbol"`
+	Underlying      string    `json:"underlying,omitempty"`
 	AssetCategory   string    `json:"asset_category"`
 	Exchange        string    `json:"exchange"`
 	Currency        string    `json:"currency"`
@@ -210,7 +211,7 @@ func (b *builder) state(acct, sym string) *posState {
 
 func (b *builder) newEpisode(st *posState, f Fill, side, status string) *Episode {
 	ep := &Episode{
-		Account: f.Account, Symbol: f.Symbol,
+		Account: f.Account, Symbol: f.Symbol, Underlying: f.Underlying,
 		AssetCategory: f.AssetCategory, Exchange: f.Exchange,
 		Currency: f.Currency, Side: side, Status: status,
 		EntryOrderTypes: []string{}, ExitOrderTypes: []string{},
@@ -379,7 +380,7 @@ func Build(fills []Fill) *Ledger {
 	l := &Ledger{Episodes: []Episode{}}
 	l.Coverage.MissingFields = map[string]int{
 		"order_type": 0, "asset_category": 0, "exchange": 0,
-		"multiplier": 0, "price": 0,
+		"multiplier": 0, "price": 0, "underlying": 0,
 	}
 	b := &builder{ledger: l, states: map[string]*posState{},
 		syms: map[string]bool{}}
@@ -410,6 +411,9 @@ func Build(fills []Fill) *Ledger {
 		}
 		if !f.HasPrice {
 			cov.MissingFields["price"]++
+		}
+		if f.Underlying == "" {
+			cov.MissingFields["underlying"]++
 		}
 		if f.Date != "" {
 			if cov.FirstDate == "" || f.Date < cov.FirstDate {

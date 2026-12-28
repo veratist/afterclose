@@ -77,6 +77,49 @@ func TestRulesDropEpisode(t *testing.T) {
 	}
 }
 
+func TestRulesUnderlyingField(t *testing.T) {
+	a := closedFills("ACME 18SEP26 650 C", "2026-01-05T09:30:00", "2026-01-05T10:30:00",
+		"1", "-20", "30", "-1", "8")
+	b := closedFills("BETA 18SEP26 500 P", "2026-01-05T09:30:00", "2026-01-05T11:00:00",
+		"1", "-10", "20", "-1", "9")
+	for i := range a {
+		a[i].Underlying, a[i].AssetCategory = "ACME", "Options"
+	}
+	for i := range b {
+		b[i].Underlying, b[i].AssetCategory = "BETA", "Options"
+	}
+	fills := append(a, b...)
+	q, err := ParseQuery([]byte(`{"scope":{"from":"2026-01-05","to":"2026-01-05"},
+		"capital":"1000","rf":"0",
+		"rules":[{"op":"drop_episode","where":[{"field":"underlying","eq":"ACME"}]}]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	ans, err := Evaluate(fills, nil, q)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !ans.Answerable || ans.Counterfactual.Summary.Trades != 1 ||
+		ans.Counterfactual.Summary.Realized.Text() != "9" ||
+		ans.Delta.Realized.Text() != "-8" {
+		t.Fatalf("answerable %v cf %+v delta %s", ans.Answerable,
+			ans.Counterfactual.Summary, ans.Delta.Realized.Text())
+	}
+	for i := range fills {
+		fills[i].Underlying = ""
+	}
+	q2, _ := ParseQuery([]byte(`{"scope":{"from":"2026-01-05","to":"2026-01-05"},
+		"capital":"1000","rules":[{"op":"drop_episode",
+		"where":[{"field":"underlying","eq":"ACME"}]}]}`))
+	ans2, err := Evaluate(fills, nil, q2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ans2.Answerable || len(ans2.Missing) != 1 || ans2.Missing[0] != "underlying" {
+		t.Errorf("missing-mode answerable=%v missing=%v", ans2.Answerable, ans2.Missing)
+	}
+}
+
 func TestRulesScaleFees(t *testing.T) {
 	fills := closedFills("ACME", "2026-01-05T09:30:00", "2026-01-05T10:30:00",
 		"2", "-20", "40", "-1", "18")

@@ -239,8 +239,9 @@ const (
 )
 
 var fieldKinds = map[string]fieldKind{
-	"symbol": kindString, "side": kindString, "asset_category": kindString,
-	"exchange": kindString, "currency": kindString, "status": kindString,
+	"symbol": kindString, "underlying": kindString, "side": kindString,
+	"asset_category": kindString, "exchange": kindString,
+	"currency": kindString, "status": kindString,
 	"entry_min": kindNum, "exit_min": kindNum, "entry_hour": kindNum,
 	"entry_weekday": kindNum, "exit_weekday": kindNum, "hold_seconds": kindNum,
 	"qty": kindNum, "entry_notional": kindNum, "realized": kindNum,
@@ -362,6 +363,8 @@ func stringField(ep Episode, field string) (string, bool) {
 	switch field {
 	case "symbol":
 		v = ep.Symbol
+	case "underlying":
+		v = ep.Underlying
 	case "side":
 		v = ep.Side
 	case "asset_category":

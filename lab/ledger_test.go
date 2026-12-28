@@ -86,6 +86,24 @@ func mk(acct, sym, ts, role, code string, qty, proceeds, comm, realized string) 
 	return f
 }
 
+func TestEpisodeUnderlying(t *testing.T) {
+	e := mk("A", "ACME 18SEP26 650 C", "2026-01-05T09:31:00", "entry", "O", "1", "-20", "-1", "0")
+	x := mk("A", "ACME 18SEP26 650 C", "2026-01-05T10:15:00", "exit", "C", "-1", "30", "-1", "9")
+	z := mk("A", "BETA", "2026-01-05T09:31:00", "entry", "O", "1", "-20", "-1", "0")
+	zz := mk("A", "BETA", "2026-01-05T10:15:00", "exit", "C", "-1", "30", "-1", "9")
+	for _, f := range []*Fill{&e, &x} {
+		f.Underlying, f.AssetCategory = "ACME", "Options"
+	}
+	l := Build([]Fill{e, x, z, zz})
+	if l.Episodes[0].Underlying != "ACME" || l.Episodes[1].Underlying != "" {
+		t.Errorf("episode underlying %q %q",
+			l.Episodes[0].Underlying, l.Episodes[1].Underlying)
+	}
+	if l.Coverage.MissingFields["underlying"] != 2 {
+		t.Errorf("missing underlying %d", l.Coverage.MissingFields["underlying"])
+	}
+}
+
 func TestEpisodeScaleInAndClose(t *testing.T) {
 	l := Build([]Fill{
 		mk("A", "ACME", "2026-01-05T09:31:00", "entry", "O", "2", "-20", "-1", "0"),

@@ -675,8 +675,9 @@ func perTradeReturns(eps []Episode) PerTradeReturns {
 }
 
 var dimNames = []string{
-	"symbol", "asset_category", "exchange", "side", "entry_hour",
-	"entry_weekday", "hold_bucket", "size_bucket", "order_type_entry",
+	"symbol", "underlying", "asset_category", "exchange", "side",
+	"entry_hour", "entry_weekday", "hold_bucket", "size_bucket",
+	"order_type_entry",
 }
 
 func buildDims(eps []Episode) map[string]DimResult {
@@ -729,6 +730,8 @@ func dimValue(ep Episode, dim string) (string, bool) {
 	switch dim {
 	case "symbol":
 		return ep.Symbol, ep.Symbol != ""
+	case "underlying":
+		return ep.Underlying, ep.Underlying != ""
 	case "asset_category":
 		return ep.AssetCategory, ep.AssetCategory != ""
 	case "exchange":

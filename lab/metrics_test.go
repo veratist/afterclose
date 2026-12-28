@@ -284,12 +284,14 @@ func TestPerTradeReturns(t *testing.T) {
 
 func TestByDimension(t *testing.T) {
 	e1 := newEp("AAA", "long", "closed", "10", "5000", "0")
+	e1.Underlying = "AAA"
 	e1.Exchange = ""
 	e1.EntryHour = iptr(9)
 	e1.EntryWeekday = iptr(1)
 	e1.HoldSeconds = i64ptr(600)
 	e1.EntryOrderTypes = []string{"limit", "market"}
 	e2 := newEp("BBB", "long", "closed", "-5", "60000", "0")
+	e2.Underlying = "AAA"
 	e2.Exchange = ""
 	e2.EntryHour = iptr(9)
 	e2.EntryWeekday = iptr(1)
@@ -331,6 +333,11 @@ func TestByDimension(t *testing.T) {
 	}
 	if rows := dims["side"].Rows; len(rows) != 2 {
 		t.Errorf("side rows %+v", rows)
+	}
+	if rows := dims["underlying"].Rows; len(rows) != 1 ||
+		rows[0].Name != "AAA" || rows[0].Trades != 2 ||
+		rows[0].Realized.Text() != "5" {
+		t.Errorf("underlying rows %+v", rows)
 	}
 }
 

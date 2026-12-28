@@ -298,8 +298,11 @@ func TestLabFacetsAndEpisodes(t *testing.T) {
 	if sumFills == 0 || len(f.AssetClasses) == 0 {
 		t.Errorf("instrument fills %d classes %v", sumFills, f.AssetClasses)
 	}
-	if len(f.Fields) != 5 {
+	if len(f.Fields) != 6 {
 		t.Errorf("fields %+v", f.Fields)
+	}
+	if f.Fields["underlying"].Total != f.Coverage.FillsTotal {
+		t.Errorf("underlying coverage %+v", f.Fields["underlying"])
 	}
 	ot := f.Fields["order_type"]
 	if ot.Total == 0 || ot.Known != 0 {
