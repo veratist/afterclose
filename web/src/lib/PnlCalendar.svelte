@@ -13,7 +13,30 @@
 	import { money, pct, pctVal, signOf } from '$lib/fmt.js';
 	import { mask } from '$lib/privacy.svelte.js';
 
-	let { nav = [], ret = [], twr = [], attr = [], hold = [] } = $props();
+	let { nav = [], ret = [], twr = [], attr = [], hold = [], wf = {} } = $props();
+
+	// What-if annotation: exit-day realized changes booked over the book's calendar.
+	const wfSum = (prefix) => {
+		let s = 0;
+		for (const [d, v] of Object.entries(wf)) if (d.startsWith(prefix)) s += Number(v) || 0;
+		return s;
+	};
+	const wfMonths = $derived.by(() => {
+		const o = {};
+		for (const [d, v] of Object.entries(wf)) {
+			const m = d.slice(0, 7);
+			o[m] = (o[m] || 0) + (Number(v) || 0);
+		}
+		return o;
+	});
+	const wfYears = $derived.by(() => {
+		const o = {};
+		for (const [m, v] of Object.entries(wfMonths)) {
+			const y = m.slice(0, 4);
+			o[y] = (o[y] || 0) + v;
+		}
+		return o;
+	});
 
 	// Caps pick the deepest tint that keeps text ≥4.5:1 on each edition;
 	// teal is brighter than coral, so it takes the smaller share.
@@ -313,9 +336,10 @@
 		const s = scale(hs); // heat tint: percentile, outliers clamp
 		const bmax = Math.max(1, ...hs.filter((v) => v != null).map(Math.abs)); // bars: full range
 		const rows = [];
+		const wfM = wfSum(`${m}-`);
 		for (let i = 0; i < lead + len; i += 7) {
 			const cs = [];
-			let wk = null, wkHas = false, wkImp = false;
+			let wk = null, wkHas = false, wkImp = false, wfwk = 0, wfHas = false;
 			for (let j = 0; j < 7; j++) {
 				const off = j >= 5;
 				const dn = i + j - lead + 1;
@@ -323,9 +347,11 @@
 				if (dn > len) { cs.push({ blank: true, off, pn: dn - len }); continue; }
 				const d = ds[dn - 1];
 				if (d?.pnl) { wk = (wk ?? 0) + d.pnl.n; wkHas = true; wkImp = wkImp || !!d.pnl.d; }
+				const dv = Number(wf[`${m}-${pad(dn)}`]) || 0;
+				if (dv) { wfwk += dv; wfHas = true; }
 				cs.push({ dn, d, off, heat: heat(dayHeatVal(d), s), bar: barStyle(dayHeatVal(d), bmax) });
 			}
-			rows.push({ cs, wk: wkHas ? wk : null, wkImp });
+			rows.push({ cs, wk: wkHas ? wk : null, wkImp, wfwk: wfHas ? wfwk : null });
 		}
 		const got = ds.filter(Boolean);
 		// Weekend columns shrink when no weekend session landed in view.
@@ -337,6 +363,7 @@
 		}
 		return {
 			rows,
+			wfM,
 			tight: wkData.map((has) => (has ? '1fr' : '0.55fr')),
 			hasDollar: got.some((d) => d.pnl),
 			implied: got.some((d) => d.pnl?.d),
@@ -460,6 +487,11 @@
 	});
 </script>
 
+{#snippet wfMark(v)}
+	{@const s = signOf(v, money)}
+	<span class="wf"><span class="wl">what-if</span> <i class="{s.cls}">{s.sign}</i>{s.text}</span>
+{/snippet}
+
 <div class="cbar">
 	{#if mode !== 'g'}
 		<button class="icobtn" aria-label="Previous {mode === 'm' ? 'month' : 'year'}" disabled={atStart} onclick={() => step(-1)}>
@@ -511,10 +543,13 @@
 				{#each r.cs as c, j (j)}
 					{#if c.blank}<div class="dcell blank{c.off ? ' off' : ''}"><span class="dpad">{c.pn}</span></div>
 					{:else}
+						{@const date = `${cur}-${pad(c.dn)}`}
+						{@const wv = Number(wf[date]) || 0}
 						<div
 							class="dcell{c.heat ? ' hot' : ''}{c.off ? ' off' : ''}{c.d ? ' has' : ''}"
 							style={heatStyle(c.heat)}
 							title={dayTip(c.d)}
+							data-d={date}
 						>
 							<span class="dt">
 								<span class="d">{c.dn}</span>
@@ -534,13 +569,14 @@
 									>{#if dl}<i class="{dl.cls}">{dl.sign}</i>{dl.text}{#if c.d.pnl?.d}<i class="dm" aria-hidden="true">†</i>{/if}{/if}
 									{#if pc}<span class="sub" class:lead={!dl}><i class="{pc.cls}">{pc.sign}</i>{pc.text}</span>{/if}</span>{/if}
 							{/if}
+							{#if wv}{@render wfMark(wv)}{/if}
 							{#if c.bar}<i class="bar" style="width:{c.bar.w}%;background-color:{c.bar.hc}"></i>{/if}
 						</div>
 					{/if}
 				{/each}
-				{#if mrows.hasDollar}
+				{#if mrows.hasDollar || mrows.wfM}
 					{@const wk = r.wk == null ? null : signOf(r.wk, money)}
-					<div class="wk" class:null={wk == null}>{#if wk}<i class="{wk.cls}">{wk.sign}</i>{wk.text}{#if r.wkImp}<i class="dm" aria-hidden="true">†</i>{/if}{/if}</div>
+					<div class="wk" class:null={wk == null && !r.wfwk}>{#if wk}<i class="{wk.cls}">{wk.sign}</i>{wk.text}{#if r.wkImp}<i class="dm" aria-hidden="true">†</i>{/if}{/if}{#if r.wfwk}{@render wfMark(r.wfwk)}{/if}</div>
 				{/if}
 			</div>
 		{/each}
@@ -574,6 +610,10 @@
 				<span class="tot">{#if mrows.chg != null || mrows.ret}{' · '}{/if}flows <i class="{v.cls}">{v.sign}</i>{v.text}</span>
 			{/if}
 		{/if}
+		{#if mrows.wfM}
+			{@const wm = signOf(mrows.wfM, money)}
+			<span class="tot">· <span class="wl">what-if</span> <i class="{wm.cls}">{wm.sign}</i>{wm.text}</span>
+		{/if}
 	</p>
 {:else if mode === 'y' && ymonths}
 	{#if ymonths.empty}<p class="sub">No records cover {cur}.</p>{/if}
@@ -597,6 +637,7 @@
 					{@const v = signOf(x.v.flows ?? x.v.sumFlows, money)}
 					<span class="v2">flows <i class="{v.cls}">{v.sign}</i>{v.text}</span>
 				{/if}
+				{#if wfMonths[x.m]}{@render wfMark(wfMonths[x.m])}{/if}
 				<span class="strip" aria-hidden="true">
 					{#each x.bars as b, di (di)}
 						<i style={b ? `background-color:color-mix(in srgb, ${b.hc} ${b.a}%, transparent)` : ''}></i>
@@ -614,6 +655,10 @@
 		{#if ymonths.chain != null}
 			{@const v = signOf(ymonths.chain, money)}
 			<span class="tot">{cur} change <i class="{v.cls}">{v.sign}</i>{v.text}<i class="dm" aria-hidden="true">†</i></span>
+		{/if}
+		{#if wfYears[cur]}
+			{@const wy = signOf(wfYears[cur], money)}
+			<span class="tot">· <span class="wl">what-if</span> <i class="{wy.cls}">{wy.sign}</i>{wy.text}</span>
 		{/if}
 	</p>
 {:else if mode === 'g' && grid}
@@ -644,6 +689,7 @@
 									{@const d = signOf(r.dlrs[mi], money)}
 									<span class="v2"><i class="{d.cls}">{d.sign}</i>{d.text}{#if r.imps[mi]}<i class="dm" aria-hidden="true">†</i>{/if}</span>
 								{/if}
+								{#if wfMonths[`${r.y}-${pad(mi + 1)}`]}{@render wfMark(wfMonths[`${r.y}-${pad(mi + 1)}`])}{/if}
 							</button>
 						{:else}
 							<div class="ycell gap" title={`${r.y}-${pad(mi + 1)} not covered`}></div>
@@ -651,6 +697,7 @@
 					{/each}
 					<span class="ych">
 						{#if r.chg != null}{@const v = signOf(r.chg, money)}<i class="{v.cls}">{v.sign}</i>{v.text}<i class="dm" aria-hidden="true">†</i>{/if}
+						{#if wfYears[r.y]}{@render wfMark(wfYears[r.y])}{/if}
 					</span>
 				</div>
 			{/each}
@@ -826,12 +873,21 @@
 	.ramp .lgb { font-family:var(--flab); font-size:.68rem; font-weight:650; letter-spacing:.05em;
 		text-transform:uppercase; color:var(--text-2); margin:0 4px; }
 	.tot { color:var(--text-1); font-weight:600; }
+	.wl { font-family:var(--flab); font-size:.92em; font-weight:650; letter-spacing:.05em;
+		text-transform:uppercase; color:var(--hue); }
+	.wf { display:block; margin-top:1px; font-size:.66rem; line-height:1.15; white-space:nowrap;
+		font-variant-numeric:tabular-nums; color:var(--text-1);
+		overflow:hidden; text-overflow:ellipsis; }
+	.mcell .wf { grid-column:2; justify-self:end; }
+	.wf i { font-style:normal; }
+	.wf i.ok { color:var(--ok-vivid); } .wf i.bad { color:var(--bad-vivid); }
 
 	@media (max-width:560px) {
 		.cal.dollar .dhead, .cal.dollar .crow { grid-template-columns:repeat(5, 1fr) var(--sat, 1fr) var(--sun, 1fr); }
 		.dhead .wkl, .wk { display:none; }
 		.dcell { min-height:2.4rem; padding:3px 4px; }
 		.dcell .v { font-size:.66rem; }
+		.dcell .wf { font-size:.58rem; }
 		.mgrid { grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); }
 	}
 </style>
