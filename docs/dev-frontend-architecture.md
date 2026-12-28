@@ -47,14 +47,14 @@ Condensed + IBM Plex Sans, absolute `/fonts/…` `@font-face` srcs).
 | `/` | 307-redirects to `/data` (`+page.js`) |
 | `/data` | operator page: Upload, Analysis settings + Consolidated, Accounts, Jobs (undo-first delete), Flex reports |
 | `/jobs/[id]` | the AUDIT page: one job's stored reports through the shared `ReportGrid`, caption `audit · job #N · statementkit X` (`?tab=`, `?period=` ride the URL) |
-| `/view/[tab]` | the account page: the rail-selected account's overlay (`GET /api/accounts/{id}/report`) rendered by `ReportGrid`; no-statements slab CTA when the overlay is empty; the `instruments` tab swaps in `Instruments.svelte` |
+| `/view/[tab]` | the account page: the rail-selected account's overlay (`GET /api/accounts/{id}/report`) rendered by `ReportGrid`; no-statements slab CTA when the overlay is empty; the `instruments` tab swaps in `Instruments.svelte`, the `lab` tab swaps in `WhatIf.svelte` |
 | `/spike` | dev-only scratch page exercising the lightweight-charts control set; reads the real `/api/series` |
 | `+error.svelte` | catches bad `/view/<tab>` params |
 
 The shell (`+layout.svelte`): a full-width sticky desk bar carrying the
 wordmark (`Logo.svelte` inlines `logo.svg?raw`), the scope selects (the
 account `<select>` and the page-published report period), a 1px divider
-and the page tools (`Controls`); below it the resizable rail with the nine rainbow nav links
+and the page tools (`Controls`); below it the resizable rail with the ten rainbow nav links
 from `views.js` (each `<a data-v>` carries a hue; `<main data-v>`
 inherits the section hue into every card) and the coverage line (`files
 read / accounts / through` from `/api/coverage`). Pages set no caption —
@@ -74,6 +74,7 @@ statements; nesting listed under "composition"):
 | `Term.svelte` | | (via ReportGrid) | (via ReportGrid) | | | |
 | `ReportGrid.svelte` | | ✓ | ✓ | | | |
 | `Instruments.svelte` | | (via ReportGrid) | (via ReportGrid) | | | |
+| `WhatIf.svelte` | | | ✓ | | | |
 | `Skeleton.svelte` | | ✓ | ✓ | | | |
 | `Skel.svelte` | ✓ | (via Skeleton) | (via Skeleton) | | | |
 | `Upload.svelte` | ✓ | | | | | |
@@ -102,6 +103,7 @@ Composition edges: the layout desk bar → `Logo` + `PeriodPicker` +
 `Controls`; the layout rail → `Icon`; `Skeleton` →
 `Panel` + `Skel`; `ReportGrid` → `Panel`/`Table`/`Term`/`AnalysisCharts`
 + `fmt`/`period`/`series`/`charts`; both report pages → `ReportGrid`;
+`WhatIf` → `PnlCalendar` + `fmt`/`period`/`series`/`api`;
 `Upload` → `api.importFiles` + `settings`;
 `Settings`/`Consolidated`/`FlexSettings` → `api`. `/spike` is scratch,
 not a consumer of the shared modules.
@@ -116,11 +118,12 @@ not a consumer of the shared modules.
 | `Table.svelte` | the report table, two modes: LOCAL (`rows` prop — filter/sort/windowed render in the browser) and SERVER (`fetchRows` fn — the `/rows` endpoint filters, sorts and pages; skeleton `<tr>`s hold the window while pages land). Virtualization both modes: measured fixed row height + spacer `<tr>`s, so one `.tbody` box never mounts more than ~a page of DOM. Click-to-sort headers cycle three states per column (none → asc → desc → none; money columns enter descending; a `banded` class table returns to bands on release); `classOf`/`banded` props carry instrument-class identity (`instruments.js` classOf): a banded local table runs unsorted rows by class under tint bands, a flat one prints the class chip on the first column — no other page passes either; one search field per card, printed in the card head via `panel-head`, parsed by `query.js`: bare terms AND (folded substring across the non-masked columns' display or raw text, marked with `<mark>`), `col:"value"` terms exact folded equality on the column's displayed cell text (same column OR, columns AND, `(blank)` for missing; column terms never paint marks) — account/members never take part, so a masked id cannot be probed; `search={false}` opts a table out (two visible tables in one card keep one field, one driver); the row count (`M of N rows matched`) prints in the head too. Filterable columns (text-kind `kind()`, unmasked, not synthesized, with a string value seen) print a funnel `.fbtn` beside the sort caret: a fixed checklist menu `.fmenu` of the column's distinct displayed values (value search input, Select all / Clear, `value · count` rows sorted count-desc then name, live-apply) whose checks rewrite `col:"value"` tokens into the card-head box — the box is the only filter state, so reopening derives the checkmarks from it. Number decoration is by key rules from `fmt.js`: allocation-style keys (`isAlloc`: weights, `*_pct` exposures, share, coverage) draw a bar with no column flag — the track centres on 0 when the key `negable` or the column's data shows a negative, else the leftmost position is 0; P&L keys (`isPnl`) get the ▲/▼ mark by default (expense/income components stay unmarked); `PREV` pairs (opening/closing NAV, open/close price, cost basis vs market value, statement cost vs window avg fill) dim the previous cell when both keys share the table; cells printing a zero dim one step, `n/a` further |
 | `query.js` | the search-box grammar shared by `Table` (local filter), `rows.js` (server wire) and its Go twin `store/rows.go` (`parseQ`/`colText`): `foldQ`, `parseQ(text, resolve)` (bare terms AND, `col:"value"` terms, `(blank)`, quotes/escapes; a name that resolves to no filterable column stays bare text), `formatQ` (box text uses display labels, the wire uses column keys) |
 | `fmt.js` | `money/pct/count/cell/human`, the dollar rule behind `money()` (`|v|` < 10,000 → 2dp; from 10,000 → whole dollars; from 1,000,000 → K/M/B/T suffix so the numeral never carries a second thousands separator; counts never scale), the `NAMES` human-header dict behind `label()` (every rendered field key needs a NAMES entry), the display-role key rules (`kind`, `isAlloc`, `isPnl`, `negable`, `PREV`), `CHECKS`/`checkSentence` |
-| `views.js` | the nine rail destinations: hue key `v`, tab key, href |
+| `views.js` | the ten rail destinations: hue key `v`, tab key, href |
 | `laws.js` | `packLeads()`: measures lead cards and figure grids, writes inline `grid-template-columns` (the packing law cannot live in CSS) |
 | `Skel.svelte` / `Skeleton.svelte` | shimmer placeholders sized to the real controls (no drop-in shift when data mounts) |
 | `Upload.svelte` | `label.slab` drop/pick zone; starts the import itself and routes to the new job |
 | `ReportGrid.svelte` | the seven report tabs as one component: renders a fragment dict (`{target: report}` — identical shape from the account overlay or a job view) as Panel cards; the eighth `instruments` tab-delegate renders `Instruments.svelte`; props `{tab, period, frag, sources, seriesAccount, strict, jobID}` |
+| `WhatIf.svelte` | the history lab (`/view/lab`): server-scoped presets from `/api/accounts/{id}/lab/facets` + `/lab/sweeps`, answer cards from `/lab/query` (question, scope, baseline/counterfactual/delta, status/pending presets, unanswerable path, sticky preset dock), affected-trade rows, leave-one-out findings, and the period-scoped comparison report cards; the P&L calendar card passes exit-day what-if deltas into `PnlCalendar` and leaves when no annotation exists |
 | `Instruments.svelte` | the instruments tab: the server-paged symbol vocabulary; reads `instrumentsPage(account/job)` with `counts`/`all_total`/`as_of`, passes a `fetchRows` that also stores the roster meta for the lead count and class legend, and feeds Table's filter menu through `instrumentValues` |
 | `instruments.js` | shared report-fragment row adapters (`tradeFlat`, `openFlagIf`, `spRow`, `perfFlat`) and the instrument-class descriptor `classOf` used by Instruments and Table chips |
 | `rows.js` | the client mirror of `store/rows.go` `rowsLaw`: `ROWS_LAW` (list key + nested-path map, e.g. `bought_proceeds → bought.proceeds_base`) and `fetchFor(target, acct, map)`, which builds `Table`'s `fetchRows` prop over `api.rows()` (column terms ride the law to stored paths; `.values(col, q, from, to)` feeds the filter menu via `api.rowValues()`) |
