@@ -1,4 +1,4 @@
-<!-- "Tapehouse" wordmark: art lives in logo.svg, inlined at build via ?raw so
+<!-- "Afterclose" wordmark: art lives in logo.svg, inlined at build via ?raw so
      its fill=currentColor still themes with the rail token --text-1.
      {@html} content carries no scope hash, hence the :global(svg) sizing. -->
 <script>
