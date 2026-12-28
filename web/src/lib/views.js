@@ -2,6 +2,7 @@
 // tab = route/param key shared by /view/<tab> and the job report's ?tab=.
 export const views = [
 	{ v: 'home', tab: 'summary', href: '/view/summary', full: 'Summary', short: '' },
+	{ v: 'lab', tab: 'lab', href: '/view/lab', full: 'What-if', short: '' },
 	{ v: 'positions', tab: 'holdings', href: '/view/holdings', full: 'Holdings', short: '' },
 	{ v: 'instruments', tab: 'instruments', href: '/view/instruments', full: 'Instruments', short: '' },
 	{ v: 'perf', tab: 'perf', href: '/view/perf', full: 'Performance', short: 'Perf' },

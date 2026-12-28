@@ -154,6 +154,7 @@ a{ color:var(--accent); }
    derives an ink (--ink = 40% hue + 60% warm black) for caption and
    slab text, where the raw hues would be too light. */
 [data-v="home"]{ --hue:#5289F4; }
+[data-v="lab"]{ --hue:#F4578C; }
 [data-v="positions"]{ --hue:#52F4C3; }
 [data-v="instruments"]{ --hue:#A852F4; }
 [data-v="perf"]{ --hue:#52D9F4; }
@@ -163,6 +164,7 @@ a{ color:var(--accent); }
 [data-v="trades"]{ --hue:#F4C352; }
 [data-v="data"]{ --hue:#F452C3; }
 html[data-theme="light"] [data-v="home"]{ --ink:#2D426B; }
+html[data-theme="light"] [data-v="lab"]{ --ink:#6E2E42; }
 html[data-theme="light"] [data-v="positions"]{ --ink:#2D6C58; }
 html[data-theme="light"] [data-v="instruments"]{ --ink:#4F2C6B; }
 html[data-theme="light"] [data-v="perf"]{ --ink:#2D626B; }
