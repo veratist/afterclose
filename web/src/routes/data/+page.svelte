@@ -1,7 +1,7 @@
 <script>
 	import { jget, jsend, say, dropReport } from '$lib/api.js';
 	import { human, checkSentence } from '$lib/fmt.js';
-	import { selectAccount, refreshAccount } from '$lib/account.svelte.js';
+	import { account, selectAccount, refreshAccount, accountLabel } from '$lib/account.svelte.js';
 import { mask } from '$lib/privacy.svelte.js';
 	import { backfill } from '$lib/backfill.svelte.js';
 	import Upload from '$lib/Upload.svelte';
@@ -73,7 +73,8 @@ import { mask } from '$lib/privacy.svelte.js';
 		const m = new Map();
 		for (const j of jobs)
 			for (const id of j.accounts ?? []) m.set(id, (m.get(id) ?? 0) + 1);
-		return [...m].map(([id, count]) => ({ id, count }));
+		const ids = account.known.length ? account.known : [...m.keys()];
+		return ids.map((id) => ({ id, count: m.get(id) ?? 0 }));
 	});
 
 	// Undo-first delete: the row drops at once and the DELETE only fires
@@ -135,7 +136,7 @@ import { mask } from '$lib/privacy.svelte.js';
 				<thead><tr><th>Account</th><th class="r">Jobs</th></tr></thead>
 				<tbody>
 					{#each accounts as a}
-						<tr><td><a href="/view/summary" onclick={() => selectAccount(a.id)}>{mask(a.id)}</a></td><td class="r">{a.count}</td></tr>
+						<tr><td><a href="/view/summary" onclick={() => selectAccount(a.id)}>{mask(a.id)}</a>{#if accountLabel(a.id)}<span class="sub"> · {mask(accountLabel(a.id))}</span>{/if}</td><td class="r">{a.count}</td></tr>
 					{/each}
 				</tbody>
 			</table>

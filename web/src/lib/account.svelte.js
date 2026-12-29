@@ -9,8 +9,17 @@ const saved = typeof localStorage !== 'undefined' ? localStorage.getItem(KEY) : 
 export const account = $state({
 	sel: saved || 'all',
 	known: [],
+	profiles: {},
+	families: [],
 	cov: null // null until the first coverage read; the rail draws a placeholder
 });
+
+// Recognised short name for an account: statement alias wins, then holder
+// name; callers mask the result before printing.
+export function accountLabel(id) {
+	const p = account.profiles?.[id];
+	return p?.alias || p?.name || '';
+}
 
 let loaded = false;
 
@@ -29,8 +38,14 @@ export async function refreshAccount() {
 	try {
 		const [a, c] = await Promise.all([jget('/api/accounts'), jget('/api/coverage')]);
 		account.known = a.accounts ?? [];
+		account.profiles = a.profiles ?? {};
+		account.families = a.families ?? [];
 		account.cov = c;
-		if (account.sel !== 'all' && !account.known.includes(account.sel)) {
+		const valid =
+			account.sel === 'all' ||
+			account.known.includes(account.sel) ||
+			account.families.some((f) => f.id === account.sel);
+		if (!valid) {
 			selectAccount('all');
 		}
 	} catch {

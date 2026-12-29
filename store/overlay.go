@@ -42,8 +42,9 @@ func lawHash() string {
 	}
 	// Merge-gate semantics that live outside the merge-rule table
 	// (flex-seed relaxes the wholeFragment isFlex veto; splitFragment
-	// routes per-account blocks to member spaces) must move the hash too.
-	fmt.Fprint(h, "flex-seed-v1\nsplit-accounts-v1\n")
+	// routes per-account blocks to member spaces; family spaces union
+	// members and family-level sessions) must move the hash too.
+	fmt.Fprint(h, "flex-seed-v1\nsplit-accounts-v1\nfamily-consolidation-v1\n")
 	return hex.EncodeToString(h.Sum(nil))
 }
 
@@ -212,6 +213,11 @@ func applyJob(tx *sql.Tx, jobID int64, only string) error {
 		return err
 	}
 	now := time.Now().UTC().Format(time.RFC3339)
+	idx, err := loadFamilyIndex(tx)
+	if err != nil {
+		return err
+	}
+	fids, levels := jobFamilyRouting(frags["family"], idx, spaces)
 	for _, acct := range spaces {
 		if only != "" && acct != only {
 			continue
@@ -227,7 +233,116 @@ func applyJob(tx *sql.Tx, jobID int64, only string) error {
 			}
 		}
 	}
+	for _, fid := range fids {
+		if only != "" && fid != only {
+			continue
+		}
+		sc := idx.scopes[fid]
+		if sc == nil {
+			continue
+		}
+		for target, l := range overlayLaw {
+			raw, ok := frags[target]
+			if !ok {
+				continue
+			}
+			if err := mergeFamilyFrag(tx, fid, stamp, target, l, raw,
+				jobID, source, isFlex, now, sc, levels[fid]); err != nil {
+				return err
+			}
+		}
+	}
 	return nil
+}
+
+// mergeFamilyFrag merges one job's fragment into a family's synthetic
+// consolidated space. Member sessions contribute records and attributed
+// series/table rows; only family-level sessions (entity or consolidated
+// statements) contribute whole fragments and scalars.
+func mergeFamilyFrag(tx *sql.Tx, fid, stamp, target string, l law, raw []byte,
+	jobID int64, source string, isFlex bool, now string,
+	sc *familyScope, famLevel bool) error {
+	if l.kind == wholeFragment || l.kind == splitFragment {
+		if !famLevel || !probeNonEmpty(raw, l.probe) {
+			return nil
+		}
+		return writeFragment(tx, fid, target, raw, jobID, source, isFlex, now)
+	}
+	items, topFreq := elems(raw, l.list)
+	if len(items) == 0 {
+		return nil
+	}
+	upsert := upsertOverlay + ` WHERE overlay.source_job < excluded.source_job`
+	if famLevel {
+		if sc := scalars(raw, l.list); sc != nil {
+			if _, err := tx.Exec(upsert, fid, target, scalarKey, "", string(sc),
+				jobID, source, now); err != nil {
+				return err
+			}
+		}
+	}
+	for _, rec := range items {
+		var f map[string]json.RawMessage
+		if err := json.Unmarshal(rec, &f); err != nil {
+			return err
+		}
+		acctKey := keyStr(f["account"])
+		out := rec
+		if acctKey == "" {
+			if famLevel {
+				acctKey = fid
+			} else {
+				acctKey = stamp
+				if !sc.accounts[stamp] {
+					continue
+				}
+				out = spliceAccount(rec, stamp)
+			}
+		} else if !sc.accounts[acctKey] {
+			continue
+		}
+		freq := ""
+		switch l.freq {
+		case "rec":
+			freq = keyStr(f["frequency"])
+		case "top":
+			freq = topFreq
+		}
+		date := keyStr(f[l.date])
+		parts := []string{acctKey, freq}
+		if l.dim != "" {
+			parts = append(parts, keyStr(f[l.dim]))
+		}
+		parts = append(parts, date)
+		for _, k := range l.extra {
+			parts = append(parts, keyStr(f[k]))
+		}
+		mkey := strings.Join(parts, mkeySep)
+		if _, err := tx.Exec(upsert, fid, target, mkey, date, string(out),
+			jobID, source, now); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// spliceAccount prepends an account field to a raw record without
+// re-marshalling its numbers: exact decimals stay byte-for-byte.
+func spliceAccount(rec []byte, account string) []byte {
+	if len(rec) < 2 || rec[0] != '{' {
+		return rec
+	}
+	q, _ := json.Marshal(account)
+	body := rec[1:]
+	out := make([]byte, 0, len(rec)+len(q)+12)
+	out = append(out, '{')
+	out = append(out, `"account":`...)
+	out = append(out, q...)
+	if len(body) > 1 {
+		out = append(out, ',')
+	}
+	out = append(out, body...)
+	return out
 }
 
 const upsertOverlay = `INSERT INTO overlay(account, target, mkey, pdate, rec,
@@ -431,8 +546,42 @@ func scalars(raw []byte, list string) []byte {
 }
 
 // accountJobs lists the done jobs whose spaces include account: the
-// stamp, or any account quoted in the job's report meta.
+// stamp, any account quoted in the job's report meta, or any job routed
+// to a family space.
 func accountJobs(tx *sql.Tx, account string) ([]int64, error) {
+	if strings.HasPrefix(account, familyPrefix) {
+		idx, err := loadFamilyIndex(tx)
+		if err != nil {
+			return nil, err
+		}
+		rows, err := tx.Query(`SELECT id, account_id, meta,
+		  COALESCE((SELECT report FROM reports r WHERE r.job_id=jobs.id
+		    AND r.target='family'), '') FROM jobs
+		  WHERE status='done' ORDER BY id`)
+		if err != nil {
+			return nil, err
+		}
+		defer rows.Close()
+		var out []int64
+		for rows.Next() {
+			var id int64
+			var stamp, meta, fam string
+			if err := rows.Scan(&id, &stamp, &meta, &fam); err != nil {
+				return nil, err
+			}
+			var m parse.Meta
+			json.Unmarshal([]byte(meta), &m)
+			spaces := accountSpaces(stamp, m)
+			fids, _ := jobFamilyRouting([]byte(fam), idx, spaces)
+			for _, fid := range fids {
+				if fid == account {
+					out = append(out, id)
+					break
+				}
+			}
+		}
+		return out, rows.Err()
+	}
 	rows, err := tx.Query(`SELECT id FROM jobs WHERE status='done'
 	  AND (account_id=? OR INSTR(meta, '"' || ? || '"') > 0) ORDER BY id`,
 		account, account)

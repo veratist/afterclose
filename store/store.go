@@ -407,6 +407,9 @@ func (s *Store) writeSession(tx *sql.Tx, jobID int64, acct string,
 			return "", err
 		}
 	}
+	if err := registerFamilyAccounts(tx, res.Targets["family"], now); err != nil {
+		return "", err
+	}
 	if _, err := tx.Exec(`DELETE FROM series WHERE job_id=?`, jobID); err != nil {
 		return "", err
 	}
@@ -737,17 +740,21 @@ func (s *Store) jobFiles(jobID int64) ([]File, error) {
 	return out, rows.Err()
 }
 
-// metaProves is true for an accounts row some done job's report meta
-// names, or the consolidated account itself (its PA jobs prove it while
-// no other family names it). Quoted INSTR cannot prefix-match: "U1"
-// never matches inside "U1-P".
+// metaProves is true for an accounts row some done job's report meta or
+// family report names, or the consolidated account itself (its PA jobs
+// prove it while no other family names it). Quoted INSTR cannot
+// prefix-match: "U1" never matches inside "U1-P".
 const metaProves = `(EXISTS (SELECT 1 FROM jobs j WHERE j.status = 'done'
   AND j.meta <> '' AND INSTR(j.meta, '"' || accounts.id || '"') > 0)
+  OR EXISTS (SELECT 1 FROM reports r JOIN jobs j ON j.id = r.job_id
+    WHERE j.status = 'done' AND j.meta <> '' AND r.target = 'family'
+      AND INSTR(r.report, '"' || accounts.id || '"') > 0)
   OR id = COALESCE((SELECT value FROM settings WHERE key='consolidated'
     AND value <> ''), ''))`
 
-// Accounts lists account ids proven by a successful parse (report meta).
-// Rows from deleted or unparsed jobs stay hidden until a job proves them.
+// Accounts lists account ids proven by a successful parse (report meta
+// or family membership). Rows from deleted or unparsed jobs stay hidden
+// until a job proves them.
 func (s *Store) Accounts() ([]string, error) {
 	rows, err := s.db.Query(`SELECT id FROM accounts WHERE ` + metaProves + `
 	  ORDER BY first_seen`)
@@ -907,6 +914,13 @@ func (s *Store) DeleteJob(jobID int64) error {
 		var m parse.Meta
 		json.Unmarshal([]byte(raw), &m)
 		spaces = accountSpaces(stamp, m)
+		if fam, err := s.jobFamilyRaw(jobID); err == nil && fam != "" {
+			idx, ierr := loadFamilyIndex(s.db)
+			if ierr == nil {
+				fids, _ := jobFamilyRouting([]byte(fam), idx, spaces)
+				spaces = append(spaces, fids...)
+			}
+		}
 	}
 	tx, err := s.db.Begin()
 	if err != nil {

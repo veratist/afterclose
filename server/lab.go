@@ -258,6 +258,9 @@ func labSpace(w http.ResponseWriter, st *store.Store, r *http.Request) (string, 
 			return id, true
 		}
 	}
+	if st.IsFamily(id) {
+		return id, true
+	}
 	jsonErr(w, 404, "unknown account")
 	return "", false
 }

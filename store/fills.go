@@ -330,7 +330,20 @@ func (s *Store) Fills(account, from, to string) ([]Fill, FillsCoverage, error) {
 	  trade_id, exec_id, order_id, model, underlying, code FROM fills`
 	var where []string
 	var args []any
-	if account == "all" {
+	if strings.HasPrefix(account, familyPrefix) {
+		members, err := s.FamilyMembers(account)
+		if err != nil {
+			return nil, FillsCoverage{}, err
+		}
+		if len(members) == 0 {
+			return []Fill{}, FillsCoverage{}, nil
+		}
+		ph := strings.TrimSuffix(strings.Repeat("?,", len(members)), ",")
+		where = append(where, `account IN (`+ph+`)`)
+		for _, m := range members {
+			args = append(args, m)
+		}
+	} else if account == "all" {
 		where = append(where, `account IN (SELECT id FROM accounts WHERE `+metaProves+`)`)
 	} else {
 		where = append(where, `account = ?`)
@@ -390,7 +403,19 @@ func (s *Store) fillsCoverage(n int) (FillsCoverage, error) {
 // before before ("" = latest); the engine sums members in exact Dec.
 func (s *Store) NavPoints(account, before string) ([]NavPoint, error) {
 	spaces := []string{account}
-	if account == "all" {
+	if strings.HasPrefix(account, familyPrefix) {
+		p, ok, err := s.navPoint(account, before)
+		if err != nil {
+			return nil, err
+		}
+		if ok {
+			return []NavPoint{p}, nil
+		}
+		spaces, err = s.FamilyMembers(account)
+		if err != nil {
+			return nil, err
+		}
+	} else if account == "all" {
 		var err error
 		if spaces, err = s.Accounts(); err != nil {
 			return nil, err
@@ -414,7 +439,7 @@ func (s *Store) NavPoints(account, before string) ([]NavPoint, error) {
 func (s *Store) navPoint(account, before string) (NavPoint, bool, error) {
 	var from, rec string
 	err := s.db.QueryRow(`SELECT period_from, rec FROM series s
-	  WHERE account=? AND target='nav-series'
+	  WHERE account=? AND target='nav-series' AND dim=''
 	    AND (? = '' OR period_from <= ?)
 	    AND NOT EXISTS (SELECT 1 FROM series x WHERE x.account=s.account
 	      AND x.target=s.target AND x.frequency=s.frequency AND

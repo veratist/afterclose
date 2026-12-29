@@ -9,7 +9,7 @@
 	import { desk } from '$lib/desk.svelte.js';
 	import { packLeads } from '$lib/laws.js';
 	import { resolveTab, views, viewOf } from '$lib/views.js';
-	import { account, selectAccount, refreshAccount } from '$lib/account.svelte.js';
+	import { account, selectAccount, refreshAccount, accountLabel } from '$lib/account.svelte.js';
 	import { mask } from '$lib/privacy.svelte.js';
 	import { backfill, watchBackfill } from '$lib/backfill.svelte.js';
 
@@ -32,6 +32,13 @@
 
 	// The laws.js layout effects (railed tagging, tile packing): run on mount, after
 	// fonts settle, on resize, and once the DOM quiets after any Svelte update.
+	const famMembers = $derived(new Set(account.families.flatMap((f) => f.members)));
+	const looseAccounts = $derived(account.known.filter((a) => !famMembers.has(a)));
+
+	function acctLabel(id) {
+		const name = accountLabel(id);
+		return name ? `${mask(name)} · ${mask(id)}` : mask(id);
+	}
 	$effect(() => {
 		packLeads();
 		(window.fonts?.ready ?? Promise.resolve()).then(packLeads);
@@ -135,8 +142,16 @@
 				<select aria-label="Account" value={account.sel}
 					onchange={(e) => pick(e.currentTarget.value)}>
 					<option value="all">All (consolidated)</option>
-					{#each account.known as a (a)}
-						<option value={a}>{mask(a)}</option>
+					{#each account.families as f (f.id)}
+						<optgroup label={mask(f.label)}>
+							<option value={f.id}>{mask(f.label)} (family)</option>
+							{#each f.members as a (a)}
+								<option value={a}>{acctLabel(a)}</option>
+							{/each}
+						</optgroup>
+					{/each}
+					{#each looseAccounts as a (a)}
+						<option value={a}>{acctLabel(a)}</option>
 					{/each}
 				</select>
 			</span>

@@ -53,17 +53,72 @@ var seriesTargets = []seriesCfg{
 // element's RAW bytes sliced from the report text — exact decimals survive;
 // numbers are never decoded here.
 func snapshots(tx *sql.Tx, jobID int64, account string, targets map[string]json.RawMessage) error {
+	idx, err := loadFamilyIndex(tx)
+	if err != nil {
+		return err
+	}
+	fids, levels := jobFamilyRouting(targets["family"], idx, []string{account})
+	var fam *familySnap
+	if len(fids) > 0 {
+		fam = &familySnap{idx: idx, fids: fids, levels: levels}
+	}
 	for _, cfg := range seriesTargets {
 		raw, ok := targets[cfg.target]
 		if !ok {
 			continue
 		}
-		if err := snapshotArray(tx, jobID, account, cfg, raw); err != nil {
+		if err := snapshotArray(tx, jobID, account, cfg, raw, fam); err != nil {
 			return err
 		}
 	}
 	if raw, ok := targets["weights"]; ok {
-		if err := snapshotWeights(tx, jobID, account, raw); err != nil {
+		if err := snapshotWeights(tx, jobID, account, raw, fam); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// familySnap routes a job's dated records into its family's synthetic
+// consolidated space: family-level sessions copy native (unattributed)
+// series, member sessions add attributed copies (dim = member account)
+// where the dim column is free.
+type familySnap struct {
+	idx    *familyIndex
+	fids   []string
+	levels map[string]bool
+}
+
+func (fs *familySnap) copySeries(tx *sql.Tx, jobID int64, account, own string,
+	cfg seriesCfg, freq, dim, from, to string, rec []byte) error {
+	if fs == nil {
+		return nil
+	}
+	if own != "" {
+		if cfg.dim != "" {
+			return nil
+		}
+		fid := fs.idx.byAccount[own]
+		if !fs.idx.space(fid) {
+			return nil
+		}
+		return putSeries(tx, jobID, fid, cfg.target, freq, own, from, to, rec)
+	}
+	for _, fid := range fs.fids {
+		sc := fs.idx.scopes[fid]
+		if sc == nil || len(sc.accounts) < 2 {
+			continue
+		}
+		if fs.levels[fid] {
+			if err := putSeries(tx, jobID, fid, cfg.target, freq, dim, from, to, rec); err != nil {
+				return err
+			}
+			continue
+		}
+		if cfg.dim != "" || !sc.accounts[account] {
+			continue
+		}
+		if err := putSeries(tx, jobID, fid, cfg.target, freq, account, from, to, rec); err != nil {
 			return err
 		}
 	}
@@ -124,7 +179,11 @@ func elems(raw []byte, key string) (items [][]byte, topFreq string) {
 	return items, topFreq
 }
 
-func snapshotArray(tx *sql.Tx, jobID int64, account string, cfg seriesCfg, raw []byte) error {
+func snapshotArray(tx *sql.Tx, jobID int64, account string, cfg seriesCfg, raw []byte, fam ...*familySnap) error {
+	var fs *familySnap
+	if len(fam) > 0 {
+		fs = fam[0]
+	}
 	items, topFreq := elems(raw, cfg.array)
 	for _, rec := range items {
 		var fields map[string]json.RawMessage
@@ -160,6 +219,9 @@ func snapshotArray(tx *sql.Tx, jobID int64, account string, cfg seriesCfg, raw [
 			if err := putSeries(tx, jobID, account, cfg.target, freq, dim, from, to, rec); err != nil {
 				return err
 			}
+			if err := fs.copySeries(tx, jobID, account, "", cfg, freq, dim, from, to, rec); err != nil {
+				return err
+			}
 			continue
 		}
 		// A stamped record belongs to its own account's space; last-wins
@@ -176,6 +238,9 @@ func snapshotArray(tx *sql.Tx, jobID int64, account string, cfg seriesCfg, raw [
 			if err := putSeries(tx, jobID, account, cfg.target, freq, own, from, to, rec); err != nil {
 				return err
 			}
+		}
+		if err := fs.copySeries(tx, jobID, account, own, cfg, freq, dim, from, to, rec); err != nil {
+			return err
 		}
 	}
 	return nil
@@ -211,7 +276,11 @@ func keyStr(v json.RawMessage) string {
 // snapshots: rec = the symbol element's raw bytes, dim = its symbol,
 // period = the parent snapshot's date. Same raw-bytes rule as
 // snapshotArray — nothing re-marshals.
-func snapshotWeights(tx *sql.Tx, jobID int64, account string, raw []byte) error {
+func snapshotWeights(tx *sql.Tx, jobID int64, account string, raw []byte, fam ...*familySnap) error {
+	var fs *familySnap
+	if len(fam) > 0 {
+		fs = fam[0]
+	}
 	snaps, _ := elems(raw, "snapshots")
 	for _, snap := range snaps {
 		var top map[string]json.RawMessage
@@ -227,8 +296,9 @@ func snapshotWeights(tx *sql.Tx, jobID int64, account string, raw []byte) error 
 		// the symbol, so a spanning book's rows go to the member's space
 		// and the session space keeps an honest gap instead of a
 		// last-wins lie.
+		own := recordAccount(top, account)
 		space := account
-		if own := recordAccount(top, account); own != "" {
+		if own != "" {
 			space = own
 		}
 		for _, rec := range syms {
@@ -242,6 +312,17 @@ func snapshotWeights(tx *sql.Tx, jobID int64, account string, raw []byte) error 
 			}
 			if err := putSeries(tx, jobID, space, "weights", "asof", sym, date, date, rec); err != nil {
 				return err
+			}
+			if fs != nil && own == "" {
+				for _, fid := range fs.fids {
+					sc := fs.idx.scopes[fid]
+					if sc == nil || len(sc.accounts) < 2 || !fs.levels[fid] {
+						continue
+					}
+					if err := putSeries(tx, jobID, fid, "weights", "asof", sym, date, date, rec); err != nil {
+						return err
+					}
+				}
 			}
 		}
 	}
@@ -267,6 +348,7 @@ func seriesLawHash() string {
 	fmt.Fprint(h, "implied-pnl-v1\n")
 	fmt.Fprint(h, "flex-dw-title-v1\n")
 	fmt.Fprint(h, "unified-period-pnl-v1\n")
+	fmt.Fprint(h, "family-spaces-v1\n")
 	return hex.EncodeToString(h.Sum(nil))
 }
 
@@ -314,7 +396,9 @@ type SeriesPoint struct {
 // 'all' pull rows would double-count a period.
 func (s *Store) Series(account, target string) (string, []SeriesPoint, error) {
 	used := account
-	if used == "" || used == "all" {
+	if strings.HasPrefix(account, familyPrefix) {
+		used = account
+	} else if used == "" || used == "all" {
 		used = "all"
 	} else {
 		var one int
@@ -322,6 +406,11 @@ func (s *Store) Series(account, target string) (string, []SeriesPoint, error) {
 		  target=? LIMIT 1`, account, target).Scan(&one)
 		if err != nil {
 			used = "all"
+			if idx, ierr := loadFamilyIndex(s.db); ierr == nil {
+				if fid := idx.byAccount[account]; fid != "" && idx.space(fid) {
+					used = fid
+				}
+			}
 		}
 	}
 	rows, err := s.db.Query(`SELECT frequency, dim, period_from, period_to, rec

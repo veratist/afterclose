@@ -11,7 +11,7 @@ import (
 func seriesRows(t *testing.T, s *Store, jobID int64, target string) []string {
 	t.Helper()
 	rows, err := s.db.Query(`SELECT rec FROM series WHERE job_id=? AND
-	  target=?`, jobID, target)
+	  target=? AND account NOT LIKE 'fam-%'`, jobID, target)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -326,7 +326,8 @@ func TestSeriesHoldingsSymbolDim(t *testing.T) {
 		t.Fatal("fixture produced no holdings symbol rows")
 	}
 	rows, err := s.db.Query(`SELECT dim, frequency, period_from, rec FROM
-	  series WHERE job_id=? AND target='holdings' ORDER BY dim, period_from`,
+	  series WHERE job_id=? AND target='holdings'
+	    AND account NOT LIKE 'fam-%' ORDER BY dim, period_from`,
 		job.ID)
 	if err != nil {
 		t.Fatal(err)

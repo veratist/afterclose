@@ -19,8 +19,12 @@ const maxImport = 64 << 20 // per file
 func New(st *store.Store) http.Handler {
 	m := http.NewServeMux()
 	m.HandleFunc("GET /api/accounts", func(w http.ResponseWriter, r *http.Request) {
-		accs, err := st.Accounts()
-		writeJSON(w, map[string]any{"accounts": accs}, err)
+		dir, err := st.AccountDirectory()
+		if err != nil {
+			writeJSON(w, nil, err)
+			return
+		}
+		writeJSON(w, dir, nil)
 	})
 	m.HandleFunc("GET /api/coverage", func(w http.ResponseWriter, r *http.Request) {
 		cov, err := st.Coverage()
