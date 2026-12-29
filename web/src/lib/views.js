@@ -1,4 +1,4 @@
-// Rail destinations. v = hue key ([data-v] tables in app.css);
+// Navigation destinations. v = hue key ([data-v] tables in app.css);
 // tab = route/param key shared by /view/<tab> and the job report's ?tab=.
 export const views = [
 	{ v: 'home', tab: 'summary', href: '/view/summary', full: 'Summary', short: '' },

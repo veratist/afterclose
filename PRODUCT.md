@@ -71,7 +71,7 @@ share.
 
 - Working app: import/upload flow, jobs list, report tabs over all
   stored targets, analysis settings (risk-free rate, tail confidence and
-  horizon, ticker filter, account mode), resizable rail, theme and
+  horizon, ticker filter, account mode), folio navigation/contents drawer, theme and
   text-scale toggles.
 - Sanitized IBKR CSV fixtures under testdata/ for manual tests.
 - Real statements exist only on the user's machine — never in this repo

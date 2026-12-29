@@ -6,7 +6,7 @@ export async function jget(url) {
 }
 
 // Report cache: a job's report JSON is immutable once imported, so
-// remounts (rail nav re-enters through /view) reuse it instead of
+// remounts (deck nav re-enters through /view) reuse it instead of
 // refetching and blanking the page.
 const reports = new Map();
 
@@ -47,7 +47,7 @@ export function dropReport(id) {
 
 // Account overlay cache: one /api/accounts/{id}/report (the light
 // variant, heavy lists stripped) per account, module-globally like
-// jview, so rail nav paints from cache.
+// jview, so deck nav paints from cache.
 const areports = new Map();
 
 export function areport(acct) {

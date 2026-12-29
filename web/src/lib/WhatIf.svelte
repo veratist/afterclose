@@ -694,6 +694,7 @@
 	<div class="big"><span class="sg {p.cls}">{p.mark}</span>{p.sign}{p.text}</div>
 {/snippet}
 
+<span id="reading-your-fills" aria-hidden="true"></span>
 {#if empty}
 	<section class="panel lead" data-v="lab">
 		<div class="shead"><h2>No statements yet</h2></div>
@@ -1061,7 +1062,8 @@
 
 <style>
 	.pbody { padding-bottom: 16px; }
-	.psdock { position: sticky; top: 56px; z-index: 6; margin: 0 0 14px; pointer-events: none; }
+	.psdock { position: sticky; top: 112px; z-index: 6; margin: 0 0 14px; pointer-events: none; }
+	@media (max-width: 960px) { .psdock { top: 52px; } }
 	.pspin { pointer-events: auto; margin: 0; }
 	.ptabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: stretch; }
 	.ptab { --c: var(--hue); position: relative; display: flex; flex-direction: column; align-items: flex-start;

@@ -9,12 +9,11 @@
 	import { desk } from '$lib/desk.svelte.js';
 	import { packLeads } from '$lib/laws.js';
 	import { resolveTab, views, viewOf } from '$lib/views.js';
+	import { navViews, SECTIONS, SIGS, deckFor, slugTitle } from '$lib/nav.js';
 	import { account, selectAccount, refreshAccount, accountLabel } from '$lib/account.svelte.js';
 	import { mask } from '$lib/privacy.svelte.js';
 	import { backfill, watchBackfill } from '$lib/backfill.svelte.js';
 
-	// The rail's rainbow: every destination owns a
-	// hue via [data-v] (tables in app.css); links, not buttons.
 	let { children } = $props();
 
 	// Account list and coverage refresh on mount; mutations and backfill
@@ -23,7 +22,7 @@
 		refreshAccount();
 	});
 
-	// Background re-parse (statementkit re-pin): poll its status; the rail
+	// Background re-parse (statementkit re-pin): poll its status; the footer
 	// strip and cached-report refetches follow $lib/backfill.svelte.js.
 	$effect(() => watchBackfill());
 	const bfPct = $derived(
@@ -83,56 +82,33 @@
 		return m ? resolveTab(m[1]) : '';
 	});
 
-	// Draggable rail width (vertical mode only; top mode overrides the grid).
-	// The saved px is pre-applied to --rail-w by the boot script in app.html.
-	const RAIL_MIN = 180, RAIL_MAX = 480, RAIL_DEF = 236, RAIL_KEY = 'afterclose.railw';
-	let railW = $state(RAIL_DEF);
-	let dragging = $state(false);
+	let cur = $derived(viewOf(here) || views[0]);
+	let deckSecs = $derived(deckFor(cur));
+	let deckBase = $derived(cur.tab === 'data' ? '/data' : navHref(cur));
+	let hash = $derived(page.url.hash.replace(/^#/, ''));
+	let activeSec = $derived(
+		deckSecs.some((s) => s.slug === hash) ? hash : (deckSecs[0]?.slug ?? '')
+	);
 
+	let menuOpen = $state(false);
+	const closeMenu = () => (menuOpen = false);
+	function outsideClick(e) {
+		if (!menuOpen) return;
+		const t = e.target;
+		if (t instanceof Element && t.closest('.gwrap')) return;
+		closeMenu();
+	}
 	$effect(() => {
-		railW = parseFloat(getComputedStyle(document.documentElement)
-			.getPropertyValue('--rail-w')) || RAIL_DEF;
+		page.url.href;
+		menuOpen = false;
 	});
-
-	function setRail(px, save) {
-		railW = Math.round(Math.min(RAIL_MAX, Math.max(RAIL_MIN, px)));
-		document.documentElement.style.setProperty('--rail-w', railW + 'px');
-		if (save) localStorage.setItem(RAIL_KEY, railW);
-	}
-
-	function grab(e) {
-		e.preventDefault();
-		dragging = true;
-		document.body.style.userSelect = 'none';
-		const move = (ev) => setRail(ev.clientX);
-		const up = (ev) => {
-			setRail(ev.clientX, true);
-			dragging = false;
-			document.body.style.userSelect = '';
-			removeEventListener('pointermove', move);
-			removeEventListener('pointerup', up);
-		};
-		addEventListener('pointermove', move);
-		addEventListener('pointerup', up);
-	}
-
-	function nudge(e) {
-		if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-		e.preventDefault();
-		setRail(railW + (e.key === 'ArrowLeft' ? -16 : 16), true);
-	}
-
-	// Double-click restores the design default and forgets the saved width.
-	function reset() {
-		localStorage.removeItem(RAIL_KEY);
-		document.documentElement.style.removeProperty('--rail-w');
-		railW = RAIL_DEF;
-	}
 </script>
+
+<svelte:window on:keydown={(e) => e.key === 'Escape' && closeMenu()} onclick={outsideClick} />
 
 <div class="shell">
 	<header class="deskbar">
-		<div class="mark"><a href="/data"><Logo/></a></div>
+		<div class="mark"><a href="/data" aria-label="Afterclose"><Logo /></a></div>
 		<div class="scope">
 			<span class="selw">
 				<svg class="scico" viewBox="0 0 24 24" aria-hidden="true">
@@ -158,74 +134,115 @@
 			{#if desk.period}
 				<PeriodPicker months={desk.period.months} daily={desk.period.daily}
 					period={desk.period.period} loaded={desk.period.loaded}
-					pending={desk.period.pending} onpick={desk.period.onpick}/>
+					pending={desk.period.pending} onpick={desk.period.onpick} />
 			{/if}
+			<a class="dlink" data-v="data" href="/data" title="Data"
+				aria-current={cur.tab === 'data' ? 'page' : undefined} onclick={closeMenu}>
+				<span class="dtile"><Icon name="data" /></span>
+				<span class="dname">Data</span>
+			</a>
 		</div>
 		<span class="vsep" aria-hidden="true"></span>
 		<div class="tools">
-			<Controls/>
+			<Controls />
 		</div>
 	</header>
-	<aside class="rail">
-		<nav class="nav">
-			{#each views as x (x.v)}
-				<a data-v={x.v} href={navHref(x)} title={x.short ? x.full : undefined}
-					aria-current={here === x.tab ? 'true' : undefined}>
-					<Icon name={x.v}/>
-					{#if x.short}
-						<span class="lb lb-full">{x.full}</span><span class="lb lb-short">{x.short}</span>
-					{:else}
-						{x.full}
-					{/if}
-				</a>
-			{/each}
+
+	<div class="gwrap">
+		<div class="ldeck" data-v={cur.v}>
+			<button type="button" class="ltrig" aria-expanded={menuOpen} aria-controls="nav-menu"
+				title="Open navigation" onclick={() => (menuOpen = !menuOpen)}>
+				<span class="lword">{cur.full}</span>
+				<span class="lchev" aria-hidden="true">
+					<svg class="lche" viewBox="0 0 16 16" fill="none" stroke="currentColor"
+						stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+						<path d="m4 6 4 4 4-4"></path>
+					</svg>
+				</span>
+			</button>
+			<nav class="lsecs" aria-label="Sections on this page">
+				{#each deckSecs as s, i (s.slug)}
+					<a class="lsec" class:on={activeSec === s.slug}
+						href={`${deckBase}#${s.slug}`}
+						aria-current={activeSec === s.slug ? 'true' : undefined} onclick={closeMenu}>
+						<span class="lnum">{i + 1}</span>
+						<span class="llab">{s.title}</span>
+					</a>
+				{/each}
+			</nav>
+		</div>
+		<nav class="gboard" class:open={menuOpen} id="nav-menu" aria-label="Navigation">
+			<div class="gbin">
+				<div class="ggrid">
+					{#each navViews as x, i (x.v)}
+						{@const secs = SECTIONS[x.v] ?? []}
+						{@const sigs = SIGS[x.v] ?? []}
+						{@const more = secs.length > sigs.length}
+						<div class="ggrp" class:on={cur.tab === x.tab} data-v={x.v}>
+							<a class="ggh" href={navHref(x)} title={x.full}
+								aria-current={cur.tab === x.tab ? 'true' : undefined} onclick={closeMenu}>
+								<span class="gn">{String(i + 1).padStart(2, '0')}</span>
+								<span class="ggl" aria-hidden="true"><Icon name={x.v} /></span>
+								<span class="gl">{x.full}</span>
+								<span class="gc">
+									{#if more}<b>{sigs.length}</b> / {secs.length}{:else}{secs.length}{/if}
+								</span>
+							</a>
+							<div class="gsigs">
+								{#each sigs as [title, mark] (title)}
+									<a class="gsig" href={`${navHref(x)}#${slugTitle(title)}`} title={title}
+										onclick={closeMenu}>
+										<span class="gmk" aria-hidden="true"><Icon name={mark} /></span>
+										<span class="gsl">{title}</span>
+									</a>
+								{/each}
+							</div>
+						</div>
+					{/each}
+				</div>
+			</div>
 		</nav>
-		{#if backfill.running}
-		<div class="reparse" role="status">
-			Re-parsing <b>{backfill.done}</b> of {backfill.total}<br />
-			statementkit {backfill.version}
-			<span class="bar" aria-hidden="true"><i style="width:{bfPct}%"></i></span>
-		</div>
-		{/if}
-		<div class="cov">
-			{#if account.cov}
-				<b>{account.cov.files}</b> file{account.cov.files === 1 ? '' : 's'} read<br />
-				<b>{account.cov.accounts}</b> account{account.cov.accounts === 1 ? '' : 's'}
-				{#if account.cov.through}<br />through <b>{account.cov.through}</b>{/if}
-			{:else}
-				<div class="skel"></div>
-				<div class="skel narrow"></div>
-			{/if}
-		</div>
-		<div class="railgrip" class:drag={dragging} role="separator" aria-orientation="vertical"
-			aria-label="Resize navigation" tabindex="0"
-			aria-valuenow={railW} aria-valuemin={RAIL_MIN} aria-valuemax={RAIL_MAX}
-			onpointerdown={grab} onkeydown={nudge} ondblclick={reset}></div>
-	</aside>
+	</div>
+	<div class="gscrim" class:open={menuOpen} aria-hidden="true" onclick={closeMenu}></div>
 	<main data-v={viewOf(here)?.v || undefined}>
 		<h1 class="vh">{viewOf(here)?.full || 'Afterclose'}</h1>
 		{@render children()}
 	</main>
+
+	<footer class="colophon">
+		{#if backfill.running}
+			<div class="reparse" role="status">
+				Re-parsing <b>{backfill.done}</b> of {backfill.total}<br />
+				statementkit {backfill.version}
+				<span class="bar" aria-hidden="true"><i style="width:{bfPct}%"></i></span>
+			</div>
+		{/if}
+		<div class="cin">
+			{#if account.cov}
+				<span><b>{account.cov.files}</b> file{account.cov.files === 1 ? '' : 's'} read</span>
+				<span><b>{account.cov.accounts}</b> account{account.cov.accounts === 1 ? '' : 's'}</span>
+				{#if account.cov.through}<span>through <b>{account.cov.through}</b></span>{/if}
+			{:else}
+				<span class="skel"></span>
+				<span class="skel"></span>
+			{/if}
+		</div>
+	</footer>
 </div>
 
 <style>
-	/* .shell/.rail/.mark/.nav hues come from app.css (design tokens). */
+	/* .shell/.deskbar/.mark/.ldeck hues come from app.css (design tokens). */
 	.mark a {
 		color: var(--text-1);
 		text-decoration: none;
 	}
-	/* Coverage-line placeholder before the first read: two lines of .cov text height. */
-	.cov .skel {
+	.cin .skel {
+		width: 110px;
 		height: 11px;
-		margin: 7px 0;
 	}
-	.cov .skel.narrow {
-		width: 70%;
-	}
-	/* Re-parse band: same foot-block voice as .cov, pinned above it. */
 	.reparse {
-		padding: 12px 20px 14px;
-		border-top: 1px solid var(--edge);
+		padding: 12px 22px 14px;
+		border-bottom: 1px solid var(--edge);
 		font-size: 0.84rem;
 		line-height: 1.85;
 		color: var(--text-2);

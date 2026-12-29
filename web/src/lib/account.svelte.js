@@ -11,7 +11,7 @@ export const account = $state({
 	known: [],
 	profiles: {},
 	families: [],
-	cov: null // null until the first coverage read; the rail draws a placeholder
+	cov: null // null until the first coverage read; the colophon draws a placeholder
 });
 
 // Recognised short name for an account: statement alias wins, then holder
@@ -49,7 +49,7 @@ export async function refreshAccount() {
 			selectAccount('all');
 		}
 	} catch {
-		// A coverage read failure keeps whatever the rail already showed;
+		// A coverage read failure keeps whatever the colophon already showed;
 		// before the first read, fall back to the empty counters.
 		account.cov ??= { files: 0, accounts: 0, through: '' };
 	}

@@ -52,7 +52,6 @@
   --cast:rgba(0,0,0,.5);          /* what a raised tile falls on */
   --carve:rgba(255,255,255,.12);  /* table seams: alpha seam, lightens any hue under it */
   --scale:16px;
-  --rail-w:236px;       /* drag-resized; app.html boot pre-applies the saved px */
   --ctl-h:36px;          /* declared, so height is not a by-product of type size */
   /* The raised-tile recipe every control wears: rest, then hover. A press
      gives the depth back with the cut colour. */
@@ -107,52 +106,63 @@ body{
    Rail/wordmark/slab rules below override per surface. */
 a{ color:var(--accent); }
 
-/* Shell: one sticky desk bar across the top, then the rail column and the
-   centred main column below it. */
-.shell{ display:grid; grid-template-columns:var(--rail-w) minmax(0,1fr);
-        grid-template-rows:auto 1fr; min-height:100vh; }
+/* Shell: sticky desk bar, folio deck, centred main, colophon footer. */
+.shell{ display:flex; flex-direction:column; min-height:100vh; }
 
-/* Desk bar: wordmark left; scope selects (account, period) and the tool
-   controls right, split by a 1px divider. Spans both columns so rail and
-   content scroll under it. Pages carry no caption of their own — the
-   selected rail destination names the page. */
-.deskbar{ grid-column:1/-1; position:sticky; top:0; z-index:7;
-          display:flex; align-items:center; gap:10px; height:56px; padding:0 20px;
+/* Desk bar: wordmark left; scope selects (account, period, Data) and flat
+   tool controls right, split by a 1px divider. */
+.deskbar{ position:sticky; top:0; z-index:20; flex:none;
+          display:flex; align-items:center; gap:12px; height:56px; padding:0 20px;
           background-color:var(--groove); border-bottom:1px solid var(--edge); }
 .deskbar .mark{ color:var(--text-1); padding:0; border:0; display:flex; align-items:center; }
 .deskbar .mark .wrap svg{ height:1.375rem; width:auto; }
-.scope{ display:flex; align-items:center; gap:10px; margin-left:auto; min-width:0; flex-wrap:wrap; }
-.scope .selw select{ font-size:.92rem; padding-left:32px; }
+.scope{ display:flex; align-items:center; gap:8px; margin-left:auto; min-width:0; flex-wrap:wrap; }
+.scope .selw{ max-width:100%; min-width:0; }
+.scope .selw select{ font-size:.88rem; padding-left:29px; max-width:100%; }
 /* Scope glyphs ride inside the select wrapper, left of the label. */
-.selw .scico{ position:absolute; left:10px; top:50%; transform:translateY(-50%);
+.selw .scico{ position:absolute; left:8px; top:50%; transform:translateY(-50%);
   width:15px; height:15px; display:block; fill:none; stroke:var(--text-2);
-  stroke-width:1.75; stroke-linecap:round; stroke-linejoin:round; pointer-events:none; }
+  stroke-width:1.75; stroke-linecap:round; stroke-linejoin:round; pointer-events:none;
+  transition:stroke .15s ease; }
+.selw:hover .scico{ stroke:var(--text-1); }
 .vsep{ display:inline-block; width:1px; height:24px; background-color:var(--edge); flex:none; }
 
-/* Rail = the cut column: the same depth scale as a field well, read large.
-   Children below sit on the rail's own groove — none repaints it. */
-.rail{ grid-column:1; grid-row:2; background-color:var(--groove); color:var(--text-2);
-       display:flex; flex-direction:column; position:sticky; top:56px;
-       height:calc(100vh - 56px); border-right:1px solid var(--edge); }
-/* Splitter straddling the rail's right border (vertical mode only; the
-   top-mode block hides it). Drag logic lives in +layout.svelte. */
-.railgrip{ position:absolute; top:0; bottom:0; right:-5px; width:10px; z-index:6;
-           cursor:ew-resize; }
-.railgrip::after{ content:""; position:absolute; top:0; bottom:0; left:4px; width:2px;
-                  background-color:var(--accent); opacity:0; }
-.railgrip:hover::after, .railgrip.drag::after{ opacity:.5; }
-.selw::after{ content:""; position:absolute; right:5px; top:50%; width:14px; height:14px;
-              transform:translateY(-50%); pointer-events:none; background-color:var(--text-2);
-              -webkit-mask:var(--chev) center/contain no-repeat; mask:var(--chev) center/contain no-repeat; }
-.nav{ padding:10px 8px 0; flex:1 1 auto; overflow:auto; }
-/* Rainbow rail: every destination owns a hue — the section palette shared
-   with the broadsheet face, the HUE_D/HUE_N table in build_hnw2.py
-   (home=front, positions=book, income=cash, trades=trade), with
-   Data as a magenta sibling of the same family. The hue rides on the
-   entry's front bar (which glows) and on the cards' shadow bleed; entry
-   washes and labels wear fixed neutral ink in both themes. Light also
-   derives an ink (--ink = 40% hue + 60% warm black) for caption and
-   slab text, where the raw hues would be too light. */
+/* Flat utility chrome: selects, ghost tools and the Data link wear no tile,
+   border or shadow; hover is a light ink wash and the ink steps up. */
+.deskbar select{ background-color:transparent; border-color:transparent; box-shadow:none;
+  border-radius:6px; height:36px; padding:0 25px 0 29px; font-size:.88rem; color:var(--text-2);
+  transition:background-color .15s ease, color .15s ease; }
+.deskbar select:hover{ background-color:color-mix(in srgb, var(--text-1) 7%, transparent);
+  color:var(--text-1); }
+.deskbar select:active{ background-color:color-mix(in srgb, var(--text-1) 12%, transparent);
+  box-shadow:none; transform:none; color:var(--text-1); }
+.deskbar select:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+.selw::after{ content:""; position:absolute; right:6px; top:50%; width:12px; height:12px;
+  transform:translateY(-50%); pointer-events:none; background-color:var(--text-2);
+  -webkit-mask:var(--chev) center/contain no-repeat; mask:var(--chev) center/contain no-repeat;
+  transition:background-color .15s ease; }
+.selw:hover::after{ background-color:var(--text-1); }
+.deskbar .icobtn{ background-color:transparent; border-color:transparent; box-shadow:none;
+  border-radius:6px; color:var(--text-2); transition:background-color .15s ease, color .15s ease; }
+.deskbar .icobtn:hover{ background-color:color-mix(in srgb, var(--text-1) 7%, transparent);
+  box-shadow:none; color:var(--text-1); }
+.deskbar .icobtn:active{ background-color:color-mix(in srgb, var(--text-1) 12%, transparent);
+  box-shadow:none; transform:none; color:var(--text-1); }
+.dlink{ display:inline-flex; align-items:center; gap:6px; height:36px; padding:0 8px 0 4px;
+  border-radius:6px; text-decoration:none; color:var(--text-2); font-family:var(--fui);
+  font-size:.88rem; font-weight:550; line-height:1;
+  transition:background-color .15s ease, color .15s ease; }
+.dlink:hover{ background-color:color-mix(in srgb, var(--text-1) 7%, transparent); color:var(--text-1); }
+.dlink:active{ background-color:color-mix(in srgb, var(--text-1) 12%, transparent); color:var(--text-1); }
+.dlink[aria-current="page"]{ color:var(--text-1); }
+.dtile{ width:20px; height:20px; border-radius:6px; display:grid; place-items:center; flex:none;
+  color:var(--hue); background-color:transparent; box-shadow:none; }
+.dtile .i{ width:14px; height:14px; stroke-width:1.9; }
+.dname{ font-family:var(--fui); font-weight:550; }
+html[data-theme="light"] .dtile{ color:var(--ink); }
+
+/* Rainbow destination hues: home=front, positions=book, income=cash,
+   trades=trade, Data magenta; light derives --ink for hue-coloured text. */
 [data-v="home"]{ --hue:#5289F4; }
 [data-v="lab"]{ --hue:#F4578C; }
 [data-v="positions"]{ --hue:#52F4C3; }
@@ -169,40 +179,120 @@ html[data-theme="light"] [data-v="perf"]{ --ink:#2D626B; }
 html[data-theme="light"] [data-v="income"]{ --ink:#526C2A; }
 html[data-theme="light"] [data-v="trades"]{ --ink:#6E592A; }
 html[data-theme="light"] [data-v="data"]{ --ink:#6E2C58; }
-/* Glow-ladder nav: square entries, and the
-   hue ladder carries selection by GLOW LEVEL — idle = dim 3px tick,
-   hover = half glow, selected = full: 6px bar, hue-tinted face, lit label. */
-.nav a{ display:flex; align-items:center; gap:9px; width:100%; text-align:left;
-        cursor:pointer; background-color:transparent; color:var(--text-3); position:relative;
-        font:inherit; font-size:.94rem; border:none; border-radius:0;
-        padding:9px 12px; margin:1px 0; text-decoration:none; }
-.nav a::before{ content:""; position:absolute; left:0; top:0; bottom:0; width:3px;
-                border-radius:0; background-color:var(--hue); opacity:.45; }
-.nav a:hover{ background-color:color-mix(in srgb, var(--hue) 7%, transparent);
-              color:var(--text-2); }
-.nav a:hover::before{ opacity:1;
-                      box-shadow:0 0 8px 1px color-mix(in srgb, var(--hue) 45%, transparent); }
-.nav a[aria-current="true"]{ font-weight:650; color:var(--text-1);
-    background-color:color-mix(in srgb, var(--hue) 15%, var(--inset));
-    text-shadow:0 0 10px color-mix(in srgb, var(--hue) 45%, transparent);
-    box-shadow:0 0 26px -6px color-mix(in srgb, var(--hue) 55%, transparent),
-               inset 0 0 14px -4px color-mix(in srgb, var(--hue) 50%, transparent); }
-.nav a[aria-current="true"]::before{ width:6px; opacity:1;
-    box-shadow:0 0 16px 3px color-mix(in srgb, var(--hue) 70%, transparent); }
-/* Sand: a lit face on paper is a pale hue wash with a soft cast, no text glow. */
-html[data-theme="light"] .nav a[aria-current="true"]{
-    background-color:color-mix(in srgb, var(--hue) 13%, var(--panel));
-    box-shadow:0 6px 16px -8px color-mix(in srgb, var(--hue) 55%, transparent);
-    text-shadow:none; }
-/* Tab mode shows .lb-short instead of .lb-full; the tooltip keeps the full name. */
-.nav .lb-short{ display:none; }
-.cov{ padding:14px 20px 18px; border-top:1px solid var(--edge);
-      font-size:.84rem; line-height:1.85; color:var(--text-2); }
-.cov b{ color:var(--text-1); font-weight:500; }
 
-main{ grid-column:2; grid-row:2; min-width:0; width:100%; max-width:1180px;
-      margin-inline:auto; padding:18px 30px 90px; }
-/* Screen-reader page heading; the rail selection is the visual page tell. */
+/* The Folio, quiet deck: unboxed trigger + section links under the bar. */
+.gwrap{ position:sticky; top:56px; z-index:10; flex:none; }
+.ldeck{ --quiet-text: color-mix(in srgb, var(--text-1) 76%, var(--groove));
+  display:flex; align-items:center; gap:24px; height:56px; padding:0 22px;
+  background-color:var(--groove); border-bottom:1px solid var(--edge); }
+.ltrig{ appearance:none; background:transparent; border:0; color:inherit; font:inherit;
+  position:relative; display:inline-flex; align-items:center; gap:9px; height:40px; padding:0 4px;
+  border-radius:6px; cursor:pointer; flex:none; }
+.lword{ position:relative; display:inline-block; font-family:var(--flab); font-weight:700; font-size:1.02rem;
+  letter-spacing:.01em; color:var(--text-1); line-height:1; white-space:nowrap; }
+.lword::after{ content:""; position:absolute; left:0; right:0; bottom:-4px; height:3px; border-radius:2px;
+  background-color:var(--hue); transform-origin:left center; transform:scaleX(.42); opacity:.85;
+  transition:transform .24s cubic-bezier(.2,.8,.2,1), opacity .18s ease; }
+.ltrig:hover .lword::after, .ltrig[aria-expanded="true"] .lword::after{ transform:scaleX(1); opacity:1; }
+.lchev{ display:grid; place-items:center; width:16px; height:16px; color:var(--quiet-text);
+  transition:color .18s ease, transform .24s cubic-bezier(.2,.8,.2,1); }
+.lchev .lche{ width:13px; height:13px; }
+.ltrig:hover .lchev{ color:var(--text-1); }
+.ltrig[aria-expanded="true"] .lchev{ transform:rotate(180deg); color:var(--text-1); }
+.lsecs{ display:flex; align-items:center; gap:26px; flex:0 1 auto; min-width:0;
+  overflow-x:auto; scrollbar-width:none; }
+.lsecs::-webkit-scrollbar{ display:none; }
+.lsec{ position:relative; display:inline-flex; align-items:center; gap:7px; height:36px; padding:0;
+  flex:none; text-decoration:none; color:var(--quiet-text); transition:color .18s ease; }
+.lsec::before{ content:""; flex:none; width:2px; height:18px; margin-right:2px; border-radius:1px;
+  background-color:var(--text-1); opacity:0; transform:scaleY(.6);
+  transition:opacity .18s ease, transform .18s ease; }
+.lnum{ flex:none; width:10px; display:inline-grid; place-items:center; line-height:1;
+  font-family:var(--flab); font-weight:650; font-size:.66rem; letter-spacing:.07em;
+  font-variant-numeric:tabular-nums; color:inherit; transition:color .18s ease; }
+.llab{ position:relative; display:inline-block; font-family:var(--flab); font-weight:600; font-size:.9rem;
+  letter-spacing:.01em; white-space:nowrap; line-height:1; }
+.llab::after{ content:""; position:absolute; left:0; right:0; bottom:-4px; height:2px; border-radius:2px;
+  background-color:var(--text-1); transform-origin:left center; transform:scaleX(0); opacity:.75;
+  transition:transform .22s cubic-bezier(.2,.8,.2,1), opacity .18s ease; }
+.lsec:hover{ color:var(--text-1); }
+.lsec:hover .llab::after{ transform:scaleX(1); opacity:.62; }
+.lsec.on{ color:var(--text-1); }
+.lsec.on::before{ opacity:1; transform:none; }
+.ltrig:focus-visible, .lsec:focus-visible{ outline:2px solid var(--accent); border-radius:4px; }
+.ltrig:focus-visible{ outline-offset:4px; }
+.lsec:focus-visible{ outline-offset:-2px; }
+
+/* Drawer contents: full-bleed panel sheet flush under the deck seam. */
+.gboard{ display:none; position:absolute; left:0; right:0; top:100%; padding:0;
+  --bleed:rgba(0,0,0,.86); background-color:var(--panel); border-bottom:1px solid var(--edge);
+  box-shadow:0 10px 22px -4px var(--bleed), 0 34px 68px -20px var(--bleed); }
+.gboard.open{ display:block; }
+html[data-theme="light"] .gboard{ --bleed:color-mix(in srgb, var(--text-1) 52%, transparent); }
+.gscrim{ display:none; position:fixed; inset:0; z-index:8;
+  background-color:color-mix(in srgb, var(--cut) 56%, transparent); }
+html[data-theme="light"] .gscrim{ background-color:rgba(66,54,34,.42); }
+.gscrim.open{ display:block; }
+.gbin{ max-width:1180px; margin:0 auto; padding:18px 22px 16px;
+  max-height:calc(100vh - 114px); overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain; }
+.ggrid{ columns:4; column-gap:30px; }
+.ggrp{ break-inside:avoid; margin:0 0 12px; position:relative; }
+.ggh{ display:flex; align-items:center; gap:6px; height:26px; margin:0 -6px; padding:0 6px;
+  border-radius:6px; text-decoration:none; transition:background-color .15s ease; }
+.ggh:hover{ background-color:color-mix(in srgb, var(--hue) 6%, transparent); }
+.ggh .gn{ font-family:var(--flab); font-weight:650; font-size:.64rem; letter-spacing:.04em;
+  color:var(--text-2); font-variant-numeric:tabular-nums; }
+.ggh .ggl{ display:grid; place-items:center; height:13px; color:var(--hue); flex:none; }
+.ggh .ggl .i{ width:13px; height:13px; stroke-width:1.9; }
+.ggh .gl{ font-family:var(--flab); font-weight:700; font-size:.88rem; letter-spacing:.01em;
+  color:var(--text-2); }
+.ggh:hover .gl{ color:var(--text-1); }
+.ggrp.on .ggh{ background-color:color-mix(in srgb, var(--hue) 10%, transparent);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--hue) 16%, transparent); }
+.ggrp.on .ggh:hover{ background-color:color-mix(in srgb, var(--hue) 13%, transparent); }
+.ggrp.on .ggh .gl{ color:var(--text-1); }
+.ggh .gc{ margin-left:auto; font-family:var(--flab); font-weight:650; font-size:.7rem;
+  letter-spacing:.02em; color:var(--text-2); font-variant-numeric:tabular-nums; }
+.ggh .gc b{ color:var(--text-1); font-weight:700; }
+.gsigs{ position:relative; display:flex; flex-direction:column; margin-left:22px; padding:2px 0 0 10px; }
+.gsigs::before{ content:""; position:absolute; left:0; top:1px; bottom:5px; width:1px; border-radius:1px;
+  background-color:color-mix(in srgb, var(--text-2) 26%, transparent); }
+.gsig{ display:flex; align-items:center; gap:9px; min-height:31px; margin:0 -6px; padding:0 6px;
+  border-radius:7px; text-decoration:none; color:var(--text-1);
+  transition:background-color .15s ease; }
+.gsig:hover{ background-color:color-mix(in srgb, var(--hue) 7%, transparent); }
+.gsig:hover .gsl{ text-decoration:underline; text-decoration-thickness:1px;
+  text-decoration-color:color-mix(in srgb, var(--hue) 55%, transparent); text-underline-offset:3px; }
+.gmk{ flex:none; width:23px; height:23px; border-radius:6px; display:grid; place-items:center;
+  color:var(--hue); background-color:color-mix(in srgb, var(--hue) 22%, var(--inset));
+  box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--hue) 34%, transparent);
+  transition:background-color .15s ease, box-shadow .15s ease; }
+.gmk .i{ width:13px; height:13px; stroke-width:1.85; }
+.gsig:hover .gmk{ background-color:color-mix(in srgb, var(--hue) 32%, var(--inset));
+  box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--hue) 50%, transparent),
+             0 0 12px 1px color-mix(in srgb, var(--hue) 24%, transparent); }
+.gsl{ font-family:var(--flab); font-weight:600; font-size:.9rem; letter-spacing:.01em;
+  color:var(--text-1); }
+html[data-theme="light"] .ggh .ggl,
+html[data-theme="light"] .gmk{ color:var(--ink); }
+html[data-theme="light"] .gmk{ background-color:color-mix(in srgb, var(--hue) 16%, var(--groove));
+  box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--hue) 38%, transparent); }
+html[data-theme="light"] .gsig:hover .gmk{ background-color:color-mix(in srgb, var(--hue) 24%, var(--groove));
+  box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--hue) 48%, transparent); }
+.ggh:focus-visible, .gsig:focus-visible, .dlink:focus-visible{
+  outline:2px solid var(--accent); outline-offset:2px; }
+
+.colophon{ margin-top:auto; background-color:var(--groove); border-top:1px solid var(--edge); }
+.cin{ max-width:1180px; margin:0 auto; padding:14px 30px 16px; display:flex; gap:8px 26px;
+  align-items:baseline; flex-wrap:wrap; font-family:var(--flab); font-weight:650; font-size:.74rem;
+  letter-spacing:.1em; text-transform:uppercase; color:var(--text-2); }
+.cin span{ display:inline-flex; align-items:baseline; gap:6px; }
+.cin b{ font-weight:700; font-size:1.05rem; letter-spacing:.01em; color:var(--text-1);
+  font-variant-numeric:tabular-nums; }
+
+main{ flex:1 0 auto; width:100%; max-width:1180px;
+      margin-inline:auto; padding:22px 30px 46px; }
+/* Screen-reader page heading; the deck selection is the visual page tell. */
 .vh{ position:absolute; width:1px; height:1px; margin:-1px; padding:0; overflow:hidden;
      clip-path:inset(50%); white-space:nowrap; border:0; }
 
@@ -281,6 +371,7 @@ html[data-scale="lg"] .aGlyph{ font-size:1.2rem; }
 .note{ font-size:.9rem; color:var(--text-2); margin:2px 0 12px; max-width:92ch; }
 .panel{ background-color:var(--panel); border:1px solid var(--edge); border-radius:8px;
         padding:16px 18px;
+        scroll-margin-top:128px;
         /* Carved pool: cards float on a deep black cast; only the view's
            lead card bleeds its hue (see .panel.lead). Top edge catch-lip. */
         --bleed:rgba(0,0,0,.9);
@@ -290,6 +381,7 @@ html[data-scale="lg"] .aGlyph{ font-size:1.2rem; }
         --pane: var(--panel); --pane-hover: var(--groove); }
 /* Sand: black is the warm brown cast. */
 html[data-theme="light"] .panel{ --bleed:var(--cast); }
+#reading-your-fills{ scroll-margin-top:128px; }
 .panel.lead{ --pane:var(--bg);
              --pane-hover: color-mix(in srgb, var(--hue) 15%, var(--panel)); }
 .panel.span{ grid-column: 1 / -1; }  /* wide content gets the full row */
@@ -540,34 +632,46 @@ svg text{ font-size:1rem; }
    display:inline-block overrides the block display the chart rule gives every
    svg, so a heading icon stays on its text's line and the vertical-align bites. */
 .i{ display:inline-block; width:1.05em; height:1.05em; flex:none; stroke-width:1.75; vertical-align:-0.16em; }
-.nav a .i{ width:1.15em; height:1.15em; opacity:.72; }
-.nav a[aria-current="true"] .i{ opacity:1; }
 h2 .i{ opacity:.5; margin-right:7px; }
 
 @media (max-width:960px){
-  /* auto auto 1fr: desk bar, rail row, content; the 1fr row absorbs the
-     min-height:100vh slack — default align-content:stretch would otherwise
-     grow the auto rows and drop dead space at the rail's tail. */
-  .shell{ grid-template-columns:1fr; grid-template-rows:auto auto 1fr; }
   /* The desk bar un-sticks and wraps: wordmark + tools on the first row,
      the scope selects on their own full-width row under them. */
-  .deskbar{ position:static; height:auto; flex-wrap:wrap; padding:10px; gap:8px 12px; }
-  .deskbar .scope{ order:3; flex:1 1 100%; margin-left:0; flex-wrap:wrap; }
+  .deskbar{ position:static; height:auto; flex-wrap:wrap; padding:10px 12px; gap:10px; }
+  .deskbar .scope{ order:3; flex:1 1 100%; margin-left:0; flex-wrap:wrap; gap:8px; }
   .deskbar .vsep{ display:none; }
   .deskbar .tools{ order:2; margin-left:auto; }
-  .rail{ grid-column:1; grid-row:2; position:static; height:auto; top:auto; min-width:0; }
-  .railgrip{ display:none; }
-  .nav{ display:flex; flex-wrap:nowrap; padding:8px; overflow-x:auto;
-        scrollbar-width:none; flex:0 0 auto; align-items:center; }
-  .nav::-webkit-scrollbar{ display:none; }
-  /* Fixed chip height + zeroed min-height: every tab identical across
-     engines, immune to per-tab font metrics and UA/extension link rules.
-     Full words at ≥44px: a sliced short label is the bug this removes. */
-  .nav a{ width:auto; flex:none; white-space:nowrap; height:44px; min-height:0; padding:0 14px; }
-  .nav .lb-full{ display:inline; } .nav .lb-short{ display:none; }
-  main{ grid-column:1; grid-row:3; max-width:none; padding:14px 16px 60px; }
+  .gwrap{ position:sticky; top:0; }
+  .ldeck{ height:52px; padding:0 12px; gap:16px; }
+  .ltrig{ height:36px; gap:7px; padding:0 2px; }
+  .lword{ font-size:.94rem; }
+  .lword::after{ bottom:-3px; }
+  .lchev{ width:15px; height:15px; }
+  .lsecs{ gap:20px; mask-image:linear-gradient(90deg, #000 calc(100% - 18px), transparent); }
+  .lsec{ gap:6px; height:34px; }
+  .lsec::before{ width:2px; height:16px; }
+  .llab{ font-size:.82rem; }
+  .llab::after{ bottom:-3px; }
+  .lnum{ font-size:.58rem; width:9px; }
+  .gbin{ padding:14px 16px; max-height:calc(100vh - 208px); }
+  .ggrid{ columns:1; }
+  .ggrp{ margin-bottom:10px; }
+  .ggh .gl{ font-size:.82rem; }
+  .gsigs{ margin-left:16px; padding-left:8px; }
+  .gsig{ min-height:38px; gap:10px; }
+  .gmk{ width:26px; height:26px; border-radius:7px; }
+  .gmk .i{ width:14px; height:14px; }
+  .gsl{ font-size:.88rem; }
+  .cin{ padding:14px 16px 16px; }
+  main{ max-width:none; padding:14px 16px 40px; }
+  .panel{ scroll-margin-top:72px; }
+  #reading-your-fills{ scroll-margin-top:72px; }
   /* Phone: the scroll box caps tighter so the card never eats the screen. */
   .tbody, .tbody.cap{ max-height:40vh; }
+}
+@media (prefers-reduced-motion: reduce){
+  .lword::after, .llab::after, .lchev, .lsec, .lnum, .deskbar select, .deskbar .icobtn,
+  .dlink, .ggh, .gsig, .gmk, .gscrim{ transition:none !important; }
 }
 /* Print follows the medium: ink on white paper, chrome gone. The ground flips
    for both themes because neither screen ground prints usefully. */
@@ -577,11 +681,12 @@ h2 .i{ opacity:.5; margin-right:7px; }
          --accent:#0F766E; --ok:#0F6B52; --warn:#8A4A06; --bad:#B3261E;
          --fill-ok:transparent; --fill-warn:transparent; --fill-bad:transparent;
          --rule:transparent; --cast:transparent; --carve:#E3D9C6; }
-  .rail,.deskbar{ display:none; }
+  .deskbar, .gwrap, .gboard, .gscrim, .colophon{ display:none !important; }
   .ctl,.hfind,.hcount{ display:none; }  /* row actions, toast buttons and search are screen chrome */
   section{ display:block !important; page-break-inside:avoid; }
-  .shell{ grid-template-columns:1fr; grid-template-rows:auto; }
-  main{ grid-column:1; grid-row:1; margin:0; padding-top:0; }
+  .shell{ display:block; min-height:0; }
+  main{ margin:0; padding:0; max-width:none; }
+  .panel{ scroll-margin-top:0; }
 }
 
 

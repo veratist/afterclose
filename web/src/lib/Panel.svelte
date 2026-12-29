@@ -4,6 +4,7 @@
 	// one with search on) registers onq and prints its count into count;
 	// the field activates whenever onq is set.
 	import { setContext } from 'svelte';
+	import { slugTitle } from './nav.js';
 	// tag: optional snippet printed right after the card title (a legend).
 // sub: window-coverage caption line rendered above the card body.
 let { title, src = '', lead = false, tile = false, klass = '', notes = [], tag = null, sub = '', children } = $props();
@@ -11,7 +12,7 @@ let { title, src = '', lead = false, tile = false, klass = '', notes = [], tag =
 	setContext('panel-head', head);
 </script>
 
-<section class="panel{tile ? ' tile' : ''}{lead ? ' lead' : ''}{klass ? ' ' + klass : ''}">
+<section id={slugTitle(title)} class="panel{tile ? ' tile' : ''}{lead ? ' lead' : ''}{klass ? ' ' + klass : ''}">
 	<div class="shead">
 		<h2>{title}</h2>
 		{#if tag}{@render tag()}{/if}

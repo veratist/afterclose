@@ -1,5 +1,5 @@
 // Background re-parse status (store.StartBackfill): after a statementkit
-// re-pin the server re-parses the library at serve start; the rail draws
+// re-pin the server re-parses the library at serve start; the colophon draws
 // the progress strip while running. `gen` bumps after every successful
 // swap — pages that hold a cached report read it so their effect refetches
 // the new report, never a half-written one (each swap is one DB commit).

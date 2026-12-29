@@ -140,7 +140,7 @@ The uploaded/pulled bytes, kept so the DB alone can rebuild every report.
 period columns come from IBKR's filename convention
 (`periodFromName`: `U63921102_202207_202207.csv` → `monthly 2022-07-01`;
 two yyyymmdd → `annual`/`range`; one → `daily`; none → `unknown`) and
-feed the coverage rail. PortfolioAnalyst filenames carry no period tokens,
+feed the coverage colophon. PortfolioAnalyst filenames carry no period tokens,
 so `seedFilePeriods` fills periodless PA files' period columns from the
 session window in meta. Flex pulls are stored here too, after the puller's dedup.
 

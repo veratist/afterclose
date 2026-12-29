@@ -202,7 +202,7 @@ result.
   `StartBackfill`: a goroutine walks the stale jobs after boot, counters
   ride `GET /api/backfill` (`{running,total,done,failed,version,run}`; `run`
   is the boot run id), and
-  the rail shows a progress strip; each job's swap is one tx commit, so
+  the colophon shows a progress strip; each job's swap is one tx commit, so
   readers see the old report until it succeeds. Coexistence with the
   migration sequence: `user_version` DDL completes inside `store.Open`, and
   a batch that changes a cache's SHAPE rebuilds the cache and must leave

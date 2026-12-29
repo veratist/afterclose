@@ -1,6 +1,6 @@
 {
  "schemaVersion": 2,
- "generatedAt": "2026-12-28T11:28:16Z",
+ "generatedAt": "2026-12-29T14:14:37Z",
  "title": "Design System: Afterclose",
  "extensions": {
   "colorMeta": {
@@ -375,6 +375,11 @@
     "name": "slab-glow",
     "value": "0 0 0 1px color-mix(in srgb, hue 55%, black), 0 12px 30px -10px color-mix(in srgb, hue 65%, transparent)",
     "purpose": "The only colored shadow; funnel slab only."
+   },
+   {
+    "name": "drawer-cast",
+    "value": "0 10px 22px -4px rgba(0,0,0,.86), 0 34px 68px -20px rgba(0,0,0,.86) (Sand: color-mix(in srgb, var(--text-1) 52%, transparent))",
+    "purpose": "Contents sheet drop under the deck seam."
    }
   ],
   "motion": [
@@ -413,7 +418,7 @@
    "name": "Lead panel",
    "kind": "card",
    "refersTo": "panel",
-   "description": "The one lead section per view (broadsheet law): out of the card — hairline above, condensed uppercase kicker with a hue dash, headline figure on a 6px hue underline; tile figures 3px. A lead that opens its grid drops the top hairline; the desk bar seam is the page top rule.",
+   "description": "Content dropdown: raised tile with self-drawn chevron; dips half-step on hover, gives depth back on press. Desk-bar scope selects flatten: transparent face, no border/shadow, 12px carets, hover 7% ink wash.",
    "html": "<section class=\"ds-panel ds-lead\"><div class=\"ds-shead\"><h2>Allocation</h2><span class=\"ds-src\">from allocation</span></div><div class=\"ds-big\">42.6% equities</div></section>",
    "css": ".ds-panel{background:var(--panel,#2C2820);border:1px solid var(--edge,#3F3A30);border-radius:8px;padding:16px 18px;font-family:\"IBM Plex Sans\",sans-serif;color:var(--text-1,#EDE6D7)}.ds-shead{display:flex;align-items:baseline;gap:12px;margin:0 0 12px}.ds-src{font-size:.82rem;color:var(--text-2,#A89E8B)}.ds-lead{background:none;border:0;border-top:1px solid var(--edge,#4A4436);border-radius:0;padding:14px 26px 26px 0}.ds-lead .ds-shead h2{margin:0;font-family:\"Barlow Semi Condensed\",sans-serif;font-weight:600;text-transform:uppercase;letter-spacing:.06em;font-size:1.02rem;color:var(--hue,#52D9F4)}.ds-lead .ds-shead h2::before{content:\"\";display:inline-block;width:22px;height:3px;background:var(--hue,#52D9F4);margin-right:10px;vertical-align:5px}.ds-big{font-family:\"Barlow Semi Condensed\",sans-serif;font-weight:700;font-size:2.8rem;line-height:1.05;letter-spacing:-.02em;display:inline-block;border-bottom:6px solid var(--hue,#52D9F4);padding-bottom:6px}"
   },
@@ -421,9 +426,9 @@
    "name": "Select tile",
    "kind": "input",
    "refersTo": "select-tile",
-   "description": "Every dropdown: a raised tile with a self-drawn chevron; dips a half-step on hover, gives depth back on press.",
+   "description": "36px icon control; desk-bar tools run as flat ghost squares (transparent, no border/shadow, hover 7% ink wash) while content icon buttons keep the raised tile.",
    "html": "<select class=\"ds-select\"><option>All periods</option><option>YTD</option></select>",
-   "css": ".ds-select{appearance:none;-webkit-appearance:none;font-family:'IBM Plex Sans',sans-serif;font-size:1rem;color:var(--text-1,#EDE6D7);background-color:var(--raise,#474035);border:1px solid transparent;height:36px;border-radius:8px;padding:0 24px 0 10px;cursor:pointer;box-shadow:0 0 0 1px var(--cast,rgba(0,0,0,.5)),0 3px 8px -3px var(--cast,rgba(0,0,0,.5)),inset 0 1px 0 var(--rule,rgba(255,255,255,.07));background-image:url('data:image/svg+xml;utf8,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22m6 9 6 6 6-6%22/%3E%3C/svg%22%3E');background-repeat:no-repeat;background-position:right 7px center;background-size:14px;-webkit-mask-image:none}.ds-select:hover{background-color:var(--hov,#302C22);box-shadow:0 0 0 1px var(--cast,rgba(0,0,0,.5)),0 5px 12px -4px var(--cast,rgba(0,0,0,.5)),inset 0 1px 0 var(--rule,rgba(255,255,255,.07))}.ds-select:focus-visible{outline:2px solid var(--accent,#3FC7B8);outline-offset:2px}"
+   "css": ".ds-icobtn{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;padding:0;border:1px solid transparent;border-radius:8px;background-color:var(--raise,#474035);color:var(--text-1,#EDE6D7);cursor:pointer;box-shadow:0 0 0 1px var(--cast,rgba(0,0,0,.5)),0 3px 8px -3px var(--cast,rgba(0,0,0,.5)),inset 0 1px 0 var(--rule,rgba(255,255,255,.07))}.ds-icobtn:hover{background-color:var(--hov,#302C22);box-shadow:0 0 0 1px var(--cast,rgba(0,0,0,.5)),0 5px 12px -4px var(--cast,rgba(0,0,0,.5)),inset 0 1px 0 var(--rule,rgba(255,255,255,.07))}.ds-icobtn:active{background-color:var(--cut,#12100A)}.ds-icobtn:focus-visible{outline:2px solid var(--accent,#3FC7B8);outline-offset:2px}.deskbar .ds-icobtn{background:transparent;border-color:transparent;box-shadow:none;color:var(--text-2,#A89E8B);border-radius:6px}.deskbar .ds-icobtn:hover{background:color-mix(in srgb,var(--text-1,#EDE6D7) 7%,transparent);box-shadow:none;color:var(--text-1,#EDE6D7)}"
   },
   {
    "name": "Icon button",
@@ -442,12 +447,20 @@
    "css": ".ds-btn{height:36px;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:0 14px;border:0;border-radius:8px;cursor:pointer;font-family:'IBM Plex Sans',sans-serif;font-size:.88rem;font-weight:550;background-color:var(--raise,#474035);color:var(--text-1,#EDE6D7);box-shadow:0 0 0 1px var(--cast,rgba(0,0,0,.5)),0 3px 8px -3px var(--cast,rgba(0,0,0,.5)),inset 0 1px 0 var(--rule,rgba(255,255,255,.07))}.ds-btn:hover{background-color:var(--hov,#302C22);box-shadow:0 0 0 1px var(--cast,rgba(0,0,0,.5)),0 5px 12px -4px var(--cast,rgba(0,0,0,.5)),inset 0 1px 0 var(--rule,rgba(255,255,255,.07))}.ds-btn:active{background-color:var(--cut,#12100A);box-shadow:none;transform:translateY(1px)}"
   },
   {
-   "name": "Rail item (selected)",
+   "name": "Folio deck (quiet)",
    "kind": "nav",
    "refersTo": "nav-item",
-   "description": "Rainbow-rail destination; glow ladder: square entries; the hue tick glows by level (idle 3px/45%, hover lights, selected 6px bar + hue-tinted face + label halo). Hover is not selection.",
-   "html": "<nav class=\"ds-rail\"><a class=\"ds-nav-sel\" href=\"#\"><svg viewBox=\"0 0 24 24\" width=\"17\" height=\"17\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\"><path d=\"M16 7h6v6M22 7l-8.5 8.5-5-5L2 17\"/></svg>Performance</a></nav>",
-   "css": ".ds-rail{background:var(--groove,#211D16);padding:10px 8px;display:inline-block}.ds-nav-sel::before{content:\"\";position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--hue,#52D9F4);opacity:1;box-shadow:0 0 16px 3px color-mix(in srgb, var(--hue,#52D9F4) 70%, transparent)}.ds-nav-sel{position:relative;display:flex;align-items:center;gap:9px;font-family:\"IBM Plex Sans\",sans-serif;font-size:.94rem;font-weight:650;color:var(--text-1,#EDE6D7);background:color-mix(in srgb, var(--hue,#52D9F4) 15%, var(--inset,#191512));padding:9px 12px;text-decoration:none;text-shadow:0 0 10px color-mix(in srgb, var(--hue,#52D9F4) 45%, transparent);box-shadow:0 0 26px -6px color-mix(in srgb, var(--hue,#52D9F4) 55%, transparent),inset 0 0 14px -4px color-mix(in srgb, var(--hue,#52D9F4) 50%, transparent)}.ds-nav-sel svg{opacity:1}"
+   "description": "Sticky 56px groove strip under the flat desk bar: unboxed current-destination trigger (Barlow 700 1.02rem, 3px hue underline scaling .42→1 on hover/open, bare 16px chevron rotating 180°) and quiet section links (0.66rem tabular number + 0.9rem Barlow 600 label, 26px gaps, no leaders; active 2px×18px bone bar + ink label; hover ink sweep).",
+   "html": "<nav class=\"ds-deck\" aria-label=\"Summary\"><button class=\"ds-trig\" aria-expanded=\"false\"><span>Summary</span><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m6 9 6 6 6-6\"/></svg></button><a class=\"ds-sec ds-on\" href=\"#net-assets\"><b>01</b>Net assets</a><a class=\"ds-sec\" href=\"#pandl-attribution\"><b>02</b>P&amp;L attribution</a></nav>",
+   "css": ".ds-deck{display:flex;align-items:center;gap:24px;height:56px;padding:0 22px;background:var(--groove,#211D16);border-bottom:1px solid var(--edge,#3F3A30);font-family:\"IBM Plex Sans\",sans-serif}.ds-trig{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0;border:0;background:none;cursor:pointer;font-family:\"Barlow Semi Condensed\",sans-serif;font-weight:700;font-size:1.02rem;letter-spacing:.02em;text-transform:uppercase;color:var(--text-1,#EDE6D7)}.ds-trig span{position:relative;padding-bottom:4px}.ds-trig span::after{content:\"\";position:absolute;left:0;right:0;bottom:0;height:3px;border-radius:2px;background:var(--hue,#5289F4);transform:scaleX(.42);transform-origin:left;transition:transform .2s}.ds-trig:hover span::after,.ds-trig[aria-expanded=true] span::after{transform:scaleX(1)}.ds-trig svg{width:16px;height:16px;transition:transform .2s}.ds-trig[aria-expanded=true] svg{transform:rotate(180deg)}.ds-sec{position:relative;display:inline-flex;align-items:center;gap:9px;height:36px;padding:0 11px;border-radius:6px;font-family:\"Barlow Semi Condensed\",sans-serif;font-weight:600;font-size:.9rem;letter-spacing:.03em;text-transform:uppercase;color:var(--text-2,#A89E8B);text-decoration:none}.ds-sec b{font-family:\"IBM Plex Sans\",sans-serif;font-size:.66rem;font-weight:550;font-variant-numeric:tabular-nums;color:var(--text-3,#9E9481)}.ds-sec:hover{color:var(--text-1,#EDE6D7)}.ds-on{color:var(--text-1,#EDE6D7)}.ds-on::before{content:\"\";position:absolute;left:0;top:9px;bottom:9px;width:2px;border-radius:2px;background:var(--text-1,#EDE6D7)}"
+  },
+  {
+   "name": "Contents drawer",
+   "kind": "nav",
+   "refersTo": "nav-item",
+   "description": "Headerless four-column destination board on the 1180 measure, butting flush under the deck seam as a full-bleed panel sheet with the two-layer drawer cast over the scrim. Groups carry 2-digit index, hue glyph, Barlow name and marked/total count; marked child cards sit 32px indented under a 1px hairline guide with 31px rows, 23px hue tiles. Active group takes 10% hue wash + hairline ring; no current tag. One column at <=960px with 14px×16px inner padding and max-height calc(100vh - 208px).",
+   "html": "<div class=\"ds-board\"><div class=\"ds-bin\"><div class=\"ds-grid\"><section class=\"ds-grp\"><div class=\"ds-ghead on\"><span class=\"ds-gnum\">01</span><span class=\"ds-gname\">Summary</span><span class=\"ds-gcnt\">4 / 4 marked</span></div><a class=\"ds-sig\" href=\"#net-assets\"><span class=\"ds-tile\">≡</span>Net assets</a><a class=\"ds-sig\" href=\"#pandl-attribution\"><span class=\"ds-tile\">◫</span>P&amp;L attribution</a></section></div></div></div>",
+   "css": ".ds-board{background:var(--panel,#2C2820);border-bottom:1px solid var(--edge,#3F3A30);box-shadow:0 10px 22px -4px rgba(0,0,0,.86),0 34px 68px -20px rgba(0,0,0,.86)}.ds-bin{max-width:1180px;margin:0 auto;padding:18px 22px 16px;max-height:calc(100vh - 114px);overflow-y:auto;overflow-x:hidden}.ds-grid{columns:4;column-gap:30px}.ds-grp{break-inside:avoid;margin:0 0 18px}.ds-ghead{display:flex;align-items:center;gap:9px;padding:8px 6px;margin:0 -6px;border-radius:7px}.ds-ghead.on{background:color-mix(in srgb,var(--hue,#5289F4) 10%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--hue,#5289F4) 35%,transparent)}.ds-gnum{font-family:\"IBM Plex Sans\",sans-serif;font-size:.66rem;font-variant-numeric:tabular-nums;color:var(--text-3,#9E9481)}.ds-gname{font-family:\"Barlow Semi Condensed\",sans-serif;font-weight:700;font-size:.96rem;letter-spacing:.04em;text-transform:uppercase;color:var(--text-1,#EDE6D7)}.ds-sig{position:relative;display:flex;align-items:center;gap:9px;height:31px;margin:0 -6px;padding:0 6px 0 35px;border-radius:6px;font-size:.82rem;color:var(--text-1,#EDE6D7);background:var(--panel,#2C2820);text-decoration:none}.ds-sig::before{content:\"\";position:absolute;left:19px;top:0;bottom:0;width:1px;background:var(--edge,#3F3A30)}@media (max-width:960px){.ds-grid{columns:1}.ds-bin{padding:14px 16px;max-height:calc(100vh - 208px)}}"
   },
   {
    "name": "State flag (bad)",
@@ -500,10 +513,10 @@
  ],
  "narrative": {
   "northStar": "The Hearth Ledger",
-  "overview": "Afterclose is the accounting desk set by the fire. The ground is a warm, near-black sand; panels sit on it like fitted tiles, raised just enough to catch lamplight along their top lip. Light falls from above — a select is a tile lifted out of the surface, never a hole pressed into it, and pressing one pushes it back down flush with the material. Every destination owns one bright section hue inherited from the rainbow rail; a screen wears exactly one hue. Depth is a physical vocabulary (see Elevation & Depth). Nothing floats that hasn't earned it.",
+  "overview": "Afterclose is the accounting desk set by the fire. The ground is a warm, near-black sand; panels sit on it like fitted tiles, raised just enough to catch lamplight along their top lip. Light falls from above — a content select is a tile lifted out of the surface, never a hole pressed into it, and pressing one pushes it back down flush with the material; the desk-bar utilities deliberately flatten to keep the chrome quieter than the deck. Every destination owns one bright section hue: it rides the Summary trigger underline, Contents group marks, card shadow bleed and slab; a page wears exactly one hue, while the open Contents board groups destinations one hue each. Depth is a physical vocabulary (see Elevation & Depth). Nothing floats that hasn't earned it.",
   "keyCharacteristics": [
    "Warm sand ground with cool teal lamplight accent; two named editions — Hearth (dark, default) and Sand (light).",
-   "One destination hue per screen, inherited via [data-v] from the rail.",
+   "One destination hue per page, inherited via [data-v] from the deck/page; the Contents board is the one surface grouping one hue per destination.",
    "Carved depth: everything is the same material, worked to different heights.",
    "Barlow Semi Condensed labels above IBM Plex Sans figures; all numerals lining tabular.",
    "One loud thing is allowed: the shimmer slab, and only at a funnel moment."
@@ -511,7 +524,7 @@
   "rules": [
    {
     "name": "The One Room One Hue Rule",
-    "body": "A screen carries exactly one destination hue, inherited from the rail's [data-v] context. Hues never mix inside one view.",
+    "body": "A page carries exactly one destination hue, inherited from the deck/main [data-v] context. Hues never mix inside one page view; the open Contents board is the exception, one hue per group.",
     "section": "colors"
    },
    {
@@ -536,28 +549,28 @@
    },
    {
     "name": "The Carved Not Drawn Rule",
-    "body": "Depth comes from the five-step ground-to-cut scale and the tile recipe. Never invent a new shadow; pick the step.",
+    "body": "Depth comes from the five-step ground-to-cut scale and the tile recipe. Never invent a new shadow; pick a step in the vocabulary (the Contents sheet uses its drawer cast).",
     "section": "elevation"
    },
    {
     "name": "The Press Gives Back Rule",
-    "body": "Every raised control has a pressed state that returns it to the material (--cut). Elevation is a promise you can cancel.",
+    "body": "Every raised control has a pressed state that returns it to the material (--cut). Elevation is a promise you can cancel; flat desk-bar utilities skip the lift and wash on hover.",
     "section": "elevation"
    }
   ],
   "dos": [
-   "Do inherit the destination hue via [data-v]; set it once at the page or rail-item level and let the lead card and slab pick it up.",
-   "Do reuse the tile recipe (--tile) for any new control, and give it a press in the cut color.",
+   "Do inherit the destination hue via [data-v]; set it once on the deck/page and let the lead card and slab pick it up (each Contents group sets its own).",
+   "Do reuse the tile recipe (--tile) for content controls, and give them a press in the cut color; desk-bar utilities stay flat by the navigation law.",
    "Do keep both editions working off the same rules: theme-dependent values are token swaps on html[data-theme], never duplicated selectors.",
    "Do wear the derived --ink for hue-colored text in the Sand edition; washes may keep the vivid hue.",
-   "Do test anything new against: light/dark/system, regular/large scale, <=960px top mode, and print.",
-   "Do honor prefers-reduced-motion: the sweep is the only ambient motion and it must die quietly."
+   "Do test anything new against: light/dark/system, regular/large scale, <=960px top mode, menu open/closed, and print.",
+   "Do honor prefers-reduced-motion: the sweep is the only ambient motion and it must die quietly; nav hover/underline transitions also go to 0s."
   ],
   "donts": [
-   "Don't invent a shadow; there are exactly three (tile, panel pool with the view-hue bleed, slab glow).",
+   "Don't invent a shadow; there are exactly four (tile, panel pool, slab glow, drawer cast for the Contents sheet).",
    "Don't use coral for anything but error/failure — never as a brand accent or a default tag.",
-   "Don't border state flags, and never mix two destination hues in one view.",
-   "Don't press controls into the surface (no inset shadows as the resting state); controls ride raised.",
+   "Don't border state flags, and never mix two destination hues in one page view (the open Contents board is the one navigation surface allowed one hue per group).",
+   "Don't press controls into the surface (no inset shadows as the resting state); content controls ride raised, desk-bar utilities are deliberately flat.",
    "Don't add a CDN font, icon script, or external asset of any kind; every byte ships from the single binary.",
    "Don't round-trip a number that reaches the page through a float — display values keep exact decimals."
   ]

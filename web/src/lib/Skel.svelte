@@ -1,6 +1,6 @@
 <script>
 	// Shimmer line stack reserving vertical space while data loads.
-	// The .skel visual recipe is global (app.css), shared with the rail
+	// The .skel visual recipe is global (app.css), shared with the colophon
 	// coverage line; sizes here are layout-local.
 	let { rows = 4, big = false, tiles = false } = $props();
 	// Uneven widths read as text; equal widths read as a progress bar.

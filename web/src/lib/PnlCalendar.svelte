@@ -723,7 +723,7 @@
 	.cbar { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:0 0 14px; }
 	.clab { font-family:var(--flab); font-size:1.06rem; font-weight:600; letter-spacing:-.01em; }
 	/* month/year jump selects: raised-tile selects (app.css) at label weight,
-	   each drawing the same masked chevron the rail/account selects wear */
+	   each drawing the same masked chevron the top-bar account select wears */
 	.cpick { display:inline-flex; gap:5px; align-items:center; }
 	.cpick .pw { position:relative; display:inline-flex; }
 	.cpick .pw::after { content:""; position:absolute; right:7px; top:50%; width:12px; height:12px;
