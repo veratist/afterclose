@@ -398,13 +398,15 @@ html[data-theme="light"] .panel{ --bleed:var(--cast); }
    the 12-col tax table to fit its row without a sideways scroll */
 .panel.span .tbody td, .panel.span .tbody th{ padding-right:7px; }
 /* The report grid (jobs page + skeletons share it): g2 pairs the wide
-   cards, g4 floors at 240px so a half-width card fits 2x2 stats and a
-   span gets 4 across; children may shrink below content width. */
+   cards, g3 packs a compact-card row three-up (340px floor), g4 floors at
+   240px so a half-width card fits 2x2 stats and a span gets 4 across;
+   children may shrink below content width. */
 .grid{ display:grid; gap:14px; margin-bottom:14px; }
 .grid > *{ min-width:0; }
 .g2{ grid-template-columns:repeat(auto-fit,minmax(420px,1fr)); }
+.g3{ grid-template-columns:repeat(auto-fit,minmax(340px,1fr)); }
 .g4{ grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); }
-@media (max-width:560px){ .g2{ grid-template-columns:1fr; } }
+@media (max-width:560px){ .g2, .g3{ grid-template-columns:1fr; } }
 /* Figure motif: a key figure rests on a hue underline whose
    weight scales with context — 6px headline, 4px card, 3px tile. Barlow is
    tabular by request; the shared trio below carries that, sizes stay local. */

@@ -5,7 +5,7 @@
 	import Panel from './Panel.svelte';
 	import Skel from './Skel.svelte';
 
-	// [title, body, panel klass]; body: 'big' | 'tiles' | 'rows'.
+	// [title, body, panel klass, grid]; body: 'big' | 'tiles' | 'rows'.
 	// Titles/kinds mirror the tab trees in $lib/ReportGrid.svelte.
 	const SKEL = {
 		summary: [
@@ -35,12 +35,12 @@
 			['Economics', 'rows', 'span']
 		],
 		income: [
-			['Dividends', 'big', 'lead'],
-			['Dividend symbols', 'rows'],
-			['Interest', 'tiles'],
-			['Idle cash', 'tiles'],
-			['Borrow fees', 'tiles'],
-			['Financing legs', 'rows'],
+			['Dividends', 'big', 'lead', 'g3'],
+			['Dividend symbols', 'rows', '', 'g3'],
+			['Interest', 'tiles', '', 'g3'],
+			['Idle cash', 'tiles', '', 'g3'],
+			['Borrow fees', 'tiles', '', 'g3'],
+			['Financing legs', 'rows', '', 'g3'],
 			['Cost lines by account-year', 'rows', 'span'],
 			['Wash sales', 'rows'],
 			['Basis reconciliation', 'rows'],
@@ -64,10 +64,21 @@
 	let { tab } = $props();
 </script>
 
+{#snippet skelPanel(title, body, klass)}
+	<Panel {title} {klass}>
+		<Skel rows={body === 'rows' ? 6 : 2} big={body === 'big'} tiles={body === 'tiles'} />
+	</Panel>
+{/snippet}
+
+{#if (SKEL[tab] ?? []).some((x) => x[3] === 'g3')}
+	<div class="grid g3">
+		{#each SKEL[tab].filter((x) => x[3] === 'g3') as [title, body, klass] (title)}
+			{@render skelPanel(title, body, klass)}
+		{/each}
+	</div>
+{/if}
 <div class="grid g2">
-	{#each SKEL[tab] ?? [] as [title, body, klass] (title)}
-		<Panel {title} {klass}>
-			<Skel rows={body === 'rows' ? 6 : 2} big={body === 'big'} tiles={body === 'tiles'} />
-		</Panel>
+	{#each (SKEL[tab] ?? []).filter((x) => x[3] !== 'g3') as [title, body, klass] (title)}
+		{@render skelPanel(title, body, klass)}
 	{/each}
 </div>

@@ -851,7 +851,8 @@ import { packLeads } from '$lib/laws.js';
 	{@const bf = t('borrow-fees')}
 	{@const stlt = recs('realized-stlt', 'account_years')}
 	{@const oneAcct = !!seriesAccount && seriesAccount !== 'all'}
-	<div class="grid g2">
+	<!-- compact cards pack three-up; wide ledgers keep the g2 pair -->
+	<div class="grid g3">
 		{#if dv.net_by_pay_month?.length || dv.trailing_12m?.net != null}
 		<Panel title="Dividends" lead notes={notes('dividends', [], ['Gross Rate'])}>
 			{#if w}
@@ -899,6 +900,8 @@ import { packLeads } from '$lib/laws.js';
 			/>
 		</Panel>
 		{/if}
+	</div>
+	<div class="grid g2">
 		{#if recs('income', 'account_years').length}
 		<Panel title="Cost lines by account-year" klass="span" notes={notes('income')}>
 			<Table rows={recs('income', 'account_years')} />

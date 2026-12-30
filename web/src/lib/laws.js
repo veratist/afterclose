@@ -31,9 +31,11 @@ export function packLeads() {
 		const w = g.clientWidth;
 		if (!w) continue;
 		const cap2 = g.parentElement?.classList.contains('lead') && !g.classList.contains('g4');
+		// 112px per-column floor: short figures never squeeze labels into 70px cells.
+		const fit = Math.max(1, Math.floor((w + 14) / 126));
 		let c = 1;
 		for (const t of (cap2 ? [2] : [4, 3, 2])) {
-			if (t <= kids.length && t * need + (t - 1) * 14 <= w && (kids.length % t === 0 || kids.length % t > 1)) {
+			if (t <= fit && t <= kids.length && t * need + (t - 1) * 14 <= w && (kids.length % t === 0 || kids.length % t > 1)) {
 				c = t;
 				break;
 			}

@@ -283,18 +283,22 @@ Main content is centred at 1180px with 30px side padding, a 22px top inset
 and 46px bottom. Sections stack full-width (34px apart); each section is
 headed by a Baseline-aligned title plus provenance source line. Card
 grids fit two columns at ≥480px, 14px gaps; rows top-align and cards take
-their own heights. Layout economy is a standing requirement: tables wider than
-half-width (or tall, capped ledgers) render as full-width `.span` cards —
-never half-width cards that must scroll; when two row-mates differ
-strongly in content height, one goes full-width or the cards are
-reordered so pairs match, and no card shows a dead half. Stat tiles use a
-240px floor: half-width cards show 2×2, full-width cards one row of four.
-Full-width tables carry a tighter 7px cell gutter. Tables bleed inside
-panels; right-aligned numeric columns, last column flush to the panel
-edge. A highlighted (wash) card's tint extends into its table: the sticky
-header, pinned first column and totals foot paint the same hue mix as the
-card (`--pane`), and row hover deepens the same hue — a table never
-becomes a foreign rectangle inside a tinted card.
+their own heights. A row of compact stat/short-table cards (Income's
+Dividends through Financing legs) runs three-up on a 340px card floor,
+auto-fit dropping it to two or one as the viewport narrows. Layout
+economy is a standing requirement: tables wider than half-width (or tall,
+capped ledgers) render as full-width `.span` cards — never half-width
+cards that must scroll; when two row-mates differ strongly in content
+height, one goes full-width or the cards are reordered so pairs match,
+and no card shows a dead half. Stat tiles pack the densest column count
+that fits every figure on a 112px per-column floor and leaves no
+singleton row: half-width cards usually run four across, a 3-up card
+folds to 2×2. Full-width tables carry a tighter 7px cell gutter. Tables
+bleed inside panels; right-aligned numeric columns, last column flush to
+the panel edge. A highlighted (wash) card's tint extends into its table:
+the sticky header, pinned first column and totals foot paint the same hue
+mix as the card (`--pane`), and row hover deepens the same hue — a table
+never becomes a foreign rectangle inside a tinted card.
 
 At ≤960px the shell flips to top mode: the desk bar un-sticks and wraps
 (wordmark + tools first, scope selects on their own row below), the deck
