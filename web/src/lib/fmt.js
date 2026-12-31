@@ -11,6 +11,8 @@ export const esc = (s) =>
 
 // Rounding ghost minus: -0, -0.00 and -0.00% print without the sign.
 const ghost = (s) => (/^-0(\.0+)?%?$/.test(s) ? s.slice(1) : s);
+// Figures print the typographic minus (U+2212), not the hyphen.
+const uminus = (s) => s.replace('-', '−');
 
 // Smallest suffix keeping the rounded numeral under 1,000,000 (one
 // separator). The test rounds first, so 999,999.7 -> K, not "1,000,000".
@@ -26,18 +28,18 @@ export function money(v) {
 	if (v == null || v === '') return 'n/a';
 	const n = Number(v);
 	if (Number.isNaN(n)) return 'n/a';
-	if (Math.abs(n) < 1e4) return ghost(n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+	if (Math.abs(n) < 1e4) return uminus(ghost(n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })));
 	const [sc, u] = dollarScale(n);
 	// A tiny negative must not print "-0.00" — the minus is a rounding ghost.
-	return ghost((n / sc).toLocaleString('en-US', { maximumFractionDigits: 0 }) + u);
+	return uminus(ghost((n / sc).toLocaleString('en-US', { maximumFractionDigits: 0 }) + u));
 }
 
 // Counts print exact integers, never scaled (audit row/fill counts stay exact).
-function count(v) {
+export function count(v) {
 	if (v == null || v === '') return 'n/a';
 	const n = Number(v);
 	if (Number.isNaN(n)) return 'n/a';
-	return ghost(n.toLocaleString('en-US', { maximumFractionDigits: 0 }));
+	return uminus(ghost(n.toLocaleString('en-US', { maximumFractionDigits: 0 })));
 }
 
 // Percent from a stored FRACTION (0.0425 -> 4.25%).
@@ -50,12 +52,12 @@ export function pct(v) {
 // keeps only the (rounded) integer part. Ghost minus dropped like money().
 export function pctVal(v) {
 	if (v == null) return 'n/a';
-	return ghost(Number(v).toFixed(Math.abs(Number(v)) >= 100 ? 0 : 2) + '%');
+	return uminus(ghost(Number(v).toFixed(Math.abs(Number(v)) >= 100 ? 0 : 2) + '%'));
 }
 
 function ratio(v) {
 	if (v == null) return 'n/a';
-	return ghost(Number(v).toFixed(3));
+	return uminus(ghost(Number(v).toFixed(3)));
 }
 
 // Sign display, one helper. signOf(text): the ▲/▼ mark for a printed
@@ -67,7 +69,7 @@ export const signOf = (v, fmt) => {
 		if (!v || /^0(\.0+)?(%|K|M|B)?$/.test(text)) return { mark: '', cls: '', sign: '', text };
 		return { mark: v < 0 ? '▼' : '▲', cls: v < 0 ? 'bad' : 'ok', sign: v < 0 ? '−' : '+', text };
 	}
-	const n = parseFloat(String(v).replace(/,/g, '').replace(/%$/, ''));
+	const n = parseFloat(String(v).replace(/,/g, '').replace(/%$/, '').replace('−', '-'));
 	return { mark: n ? (n < 0 ? '▼' : '▲') : '', cls: n < 0 ? 'bad' : 'ok' };
 };
 
@@ -123,6 +125,26 @@ export const negable = (k) => NEGA.has(k);
 // and income components are not P&L deltas and stay unmarked.
 const PNL = /(^|_)(pnl|mtm|expectancy|loss|profit)$|^net$|(^|_)realized(_total|_pnl)?$|unrealized$|(^|_)(all_in|contribution|contribution_pct|difference_pct|effect_pct|fallback|twr_stated)$|return.*_pct$|(^|_)return$|(^|_)(next|prior)_drift$/;
 export const isPnl = (k) => PNL.test(k);
+
+// Figure atom roles for a tile/tile-like figure under field key k. mode: bal
+// (unsigned level), flow (signed money), rate (signed return), pct (unsigned
+// percent), count, name (a text, not a figure). seal: the unit chip that
+// rides the field label — $ money, # count, none otherwise.
+const isNum = (v) => v != null && v !== '' && typeof v !== 'boolean' && !Number.isNaN(Number(v));
+const RET = /return|xirr|twr|drift/;
+export function figMode(k, v) {
+	if (!isNum(v)) return 'name';
+	const t = kind(k);
+	if (t === 'money') return isPnl(k) ? 'flow' : 'bal';
+	if (t === 'count' || (t == null && Number.isInteger(Number(v)))) return 'count';
+	if (t === 'frac' || t === 'pct') return RET.test(k) ? 'rate' : 'pct';
+	return 'bal';
+}
+export function sealOf(k, v) {
+	if (!isNum(v)) return '';
+	const t = kind(k);
+	return t === 'money' ? 'money' : t === 'count' || (t == null && Number.isInteger(Number(v))) ? 'count' : '';
+}
 
 // Previous-vs-current figure pairs: when a table shows both keys of a pair
 // the previous one dims (Opening NAV beside Closing NAV, cost beside close).

@@ -4,6 +4,8 @@
 	// virtualizes the returned pages.
 	import Panel from './Panel.svelte';
 	import Table from './Table.svelte';
+	import Fig from './Fig.svelte';
+	import Seal from './Seal.svelte';
 	import { instrumentsPage, instrumentValues } from './api.js';
 	import { classOf } from './instruments.js';
 	import { dayOnly } from './period.js';
@@ -50,7 +52,10 @@
 
 <div class="grid g2">
 	<Panel title="Instruments in this book" lead=true>
-		<div class="big">{day ? 0 : info ? info.total : '…'}</div>
+		<div class="figrow hl">
+			<Seal kind="count" size="xl" />
+			<Fig v={day ? 0 : info ? info.total : '…'} k="count" mode="count" />
+		</div>
 		<div class="sub">tickers carrying their own rows in this account’s report</div>
 		<div class="sub">the cash leg is not an instrument — no ticker carries financing</div>
 	</Panel>

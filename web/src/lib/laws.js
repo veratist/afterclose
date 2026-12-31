@@ -2,6 +2,7 @@
 // packLeads() is idempotent; +layout calls it on mount, resize and DOM settle.
 
 // Widest tile figure (+8 slack) is the per-column floor of a tile grid.
+const GAP = 20, FLOOR = 112; // .grid.tiles column gap and min column width (app.css)
 function figNeed(g) {
 	let need = 6;
 	for (const b of g.querySelectorAll('.big')) need = Math.max(need, b.scrollWidth + 8);
@@ -12,7 +13,7 @@ export function packLeads() {
 	// Wide (>700px) leads without a tile grid ride their figure in a left
 	// rail (CSS: .panel.lead.railed); leads with tiles keep hero-over-grid.
 	for (const p of document.querySelectorAll('.panel.lead')) {
-		const big = p.querySelector(':scope > .big');
+		const big = p.querySelector(':scope > .big, :scope > .figrow');
 		const tiles = !!p.querySelector(':scope > .grid > div > .big');
 		const on = p.classList.contains('railed');
 		const keep = !!big && !tiles && p.getBoundingClientRect().width > 700;
@@ -32,10 +33,10 @@ export function packLeads() {
 		if (!w) continue;
 		const cap2 = g.parentElement?.classList.contains('lead') && !g.classList.contains('g4');
 		// 112px per-column floor: short figures never squeeze labels into 70px cells.
-		const fit = Math.max(1, Math.floor((w + 14) / 126));
+		const fit = Math.max(1, Math.floor((w + GAP) / (FLOOR + GAP)));
 		let c = 1;
 		for (const t of (cap2 ? [2] : [4, 3, 2])) {
-			if (t <= fit && t <= kids.length && t * need + (t - 1) * 14 <= w && (kids.length % t === 0 || kids.length % t > 1)) {
+			if (t <= fit && t <= kids.length && t * need + (t - 1) * GAP <= w && (kids.length % t === 0 || kids.length % t > 1)) {
 				c = t;
 				break;
 			}

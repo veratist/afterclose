@@ -6,8 +6,10 @@
 	import Skel from '$lib/Skel.svelte';
 	import Table from '$lib/Table.svelte';
 	import Tiles from '$lib/Tiles.svelte';
+	import Fig from '$lib/Fig.svelte';
+	import Seal from '$lib/Seal.svelte';
 import Term from '$lib/Term.svelte';
-	import { money, cell, label, pct, pctVal, litFmt, openFlag, signOf } from '$lib/fmt.js';
+	import { money, count, cell, label, pct, pctVal, litFmt, openFlag } from '$lib/fmt.js';
 	import { monthsOf, windowOf, per, windowSub, chrono, spanOf } from '$lib/period.js';
 	import { notesOf } from '$lib/notes.js';
 	import { openFlagIf, perfFlat, spRow, tradeFlat } from '$lib/instruments.js';
@@ -270,9 +272,9 @@ import { packLeads } from '$lib/laws.js';
 	const spRecs = $derived(per(t('symbol-pnl').records ?? [], w));
 	const contribRecs = $derived(spRecs.filter((r) => r.performance).map((r) => openFlagIf(perfFlat(r))));
 	const tradeRows = $derived(spRecs.filter((r) => r.trading).map(tradeFlat));
-	const retHead = $derived.by(() => {
+	const retVal = $derived.by(() => {
 		const r = retLast && lit(retLast.rec, 'return_pct');
-		return r == null ? 'n/a' : pctVal(parseFloat(r));
+		return r == null ? null : parseFloat(r);
 	});
 	// The band's grain rule, NAV head pairing and fold levels live in alloc.js.
 	const allocBand = $derived.by(() =>
@@ -290,7 +292,7 @@ import { packLeads } from '$lib/laws.js';
 	// nav-series, so the band head pairs the same-period NAV point
 	// (wfRows idiom); no pair prints n/a, never a patched number. The
 	// snapshot gate keeps that pair, so the head reads the kept literal.
-	const allocHead = $derived(allocLast ? '$' + litFmt(allocLast.nav, 'closing_nav') : 'n/a');
+	const allocNav = $derived(allocLast?.nav ?? null);
 	// Waterfall pairs the newest windowed attribution record with the NAV
 	// record of the same period for honest opening/closing anchors.
 	const bridge = $derived.by(() => {
@@ -431,43 +433,32 @@ import { packLeads } from '$lib/laws.js';
 	{@const flows = lead.flows}
 	{@const pnl = lead.pnl}
 	{@const pctR = lead.pct}
-	{@const sFlows = flows == null ? null : signOf(flows, money)}
-	{@const sPnl = pnl == null ? null : signOf(pnl, money)}
 	<div class="grid g2">
 		<Panel title="Net assets" lead notes={notes('nav-series')}>
-			<div class="big">{close != null ? '$' + money(close) : 'n/a'}</div>
+			<div class="figrow hl">
+				{#if close != null}<Seal kind="money" size="xl" />{/if}
+				<Fig v={close} k="closing_nav" />
+			</div>
 			<div class="sub">
 				{leadSpan ?? nav?.period ?? (nav ? spanOf([nav]) : 'no NAV record in this set')}
 			</div>
 			{#if open || pnl != null}
-				<div class="grid" style="margin:30px 0 14px">
+				<div class="grid tiles" style="margin:26px 0 0">
 					{#if open}
-						<div><span class="sub">Opening NAV</span><div class="big">${money(open)}</div></div>
+						<div><span class="sub"><Seal kind="money" />Opening NAV</span><Fig v={open} k="opening_nav" /></div>
 						<div>
-							<span class="sub">Deposits & withdrawals</span>
-							<div class="big">
-								{#if sFlows == null}
-									n/a
-								{:else}
-									{#if sFlows.mark}<span class="sg {sFlows.cls}">{sFlows.mark}</span>{/if}{sFlows.sign}${sFlows.text}
-								{/if}
-							</div>
+							<span class="sub"><Seal kind="money" />Deposits &amp; withdrawals</span>
+							<Fig v={flows} k="flows" mode="flow" />
 						</div>
 					{/if}
 					{#if pnl != null}
 						<div>
-							<span class="sub">Change</span>
-							<div class="big">
-								{#if sPnl.mark}<span class="sg {sPnl.cls}">{sPnl.mark}</span>{/if}{sPnl.sign}${sPnl.text}
-							</div>
+							<span class="sub"><Seal kind="money" />Change</span>
+							<Fig v={pnl} k="pnl" mode="flow" />
 						</div>
 						<div>
 							<span class="sub">Change %</span>
-							<div class="big">
-								{pctR == null
-									? 'n/a'
-									: (pctR < 0 ? '−' : '+') + pct(Math.abs(pctR))}
-							</div>
+							<Fig v={pctR} mode="rate" fmt={pct} />
 						</div>
 					{/if}
 				</div>
@@ -482,7 +473,7 @@ import { packLeads } from '$lib/laws.js';
 			</div>
 			<Table
 				rows={attrRows(attr)}
-				cols={[{ k: 'bucket', label: 'Where it came from', right: false }, { k: 'usd', label: 'USD', sign: true }]}
+				cols={[{ k: 'bucket', label: 'Where it came from', right: false }, { k: 'usd', label: 'USD', sign: true, unit: 'money' }]}
 				foot={attr ? ['Total', attrTotal(attr)] : null}
 			/>
 		</Panel>
@@ -535,14 +526,17 @@ import { packLeads } from '$lib/laws.js';
 		{#if !allocReady || allocSnaps.length || weightSnaps.length || allocBand.pts.length}
 		<Panel title="Allocation" lead klass="span" notes={notes('allocation')}>
 			{#if !allocReady}
-				<!-- .big present while loading too: the railed predicate is its
+				<!-- .figrow present while loading too: the railed predicate is its
 				     PRESENCE, so the rail tags on at mount (pre-paint) and the
 				     chart measures its rail-width slot once, with no reflow when
 				     the real figure and band arrive together -->
-				<div class="big"><span class="skel" style="display:inline-block;width:5.5em;height:.85em;border-radius:5px"></span></div>
+				<div class="figrow hl"><span class="big"><span class="skel" style="display:inline-block;width:5.5em;height:.85em;border-radius:5px"></span></span></div>
 				<Skel rows={8} />
 			{:else if svgAlloc}
-				<div class="big">{allocHead}</div>
+				<div class="figrow hl">
+					{#if allocNav != null}<Seal kind="money" size="xl" />{/if}
+					<Fig v={allocNav} k="closing_nav" />
+				</div>
 				<div class="sub">
 					{allocLabel(allocPts[0].x)} → {allocLabel(allocLast.x)}
 					{#if allocBand.skipped > 0}· {allocBand.skipped} {allocBand.level}{allocBand.skipped === 1 ? '' : 's'} without a usable snapshot{/if}
@@ -664,24 +658,30 @@ import { packLeads } from '$lib/laws.js';
 		{#if recs('twr').length || flat(ser.twr).length}
 		<Panel title="Chain" lead notes={notes('twr')}>
 			{#if chain?.cumulative_return != null}
-			<Tiles pairs={[['Cumulative', 'cumulative_return', chain?.cumulative_return], ['Annualized', 'return_annualized', chain?.return_annualized], ['Periods', 'periods', chain?.periods], ['Years', 'years', chain?.years]]}/>
+			<div class="figrow hl"><Fig v={chain.cumulative_return} k="cumulative_return" /></div>
+			<div class="sub">
+				Cumulative ·
+				<Term tip="Time-weighted return: how $1 grows across the whole import, neutral to when money moved in or out.">Time-weighted return</Term>
+				— computed over the whole import, never per pick.
+			</div>
+			<Tiles style="margin-top:22px" pairs={[['Annualized', 'return_annualized', chain?.return_annualized], ['Periods', 'periods', chain?.periods], ['Years', 'years', chain?.years]]}/>
 			{:else}
-			<div class="big">TWR n/a</div>
+			<div class="figrow hl"><span class="big">TWR n/a</span></div>
 			<div class="sub">
 				{chain
 					? `Chain incomplete over this import (${chain.periods ?? 0} periods).`
 					: 'No TWR chain in this statement set.'}
 			</div>
-			{/if}
 			<div class="sub">
 				<Term tip="Time-weighted return: how $1 grows across the whole import, neutral to when money moved in or out.">Time-weighted return</Term>
 				— computed over the whole import, never per pick.
 			</div>
+			{/if}
 		</Panel>
 		{/if}
 		{#if recs('xirr').length}
 		<Panel title="Money-weighted" notes={notes('xirr')}>
-			<Tiles pairs={[['XIRR ann.', 'xirr_annualized', x?.xirr_annualized], ['P&L', 'pnl', x?.pnl != null ? '$' + money(x.pnl) : null], ['Flows net', 'flows_net', x?.flows_net != null ? '$' + money(x.flows_net) : null], ['TWR approx', 'twr_approx', x?.twr_approx]]}/>
+			<Tiles pairs={[['XIRR ann.', 'xirr_annualized', x?.xirr_annualized], ['P&L', 'pnl', x?.pnl], ['Flows net', 'flows_net', x?.flows_net, 'flow'], ['TWR approx', 'twr_approx', x?.twr_approx]]}/>
 			<div class="sub">
 				<Term tip="Money-weighted return: the annual rate that makes the actual cash flows and end value line up — sensitive to timing.">XIRR</Term>
 				weights the periods by when money was actually at risk.
@@ -710,7 +710,7 @@ import { packLeads } from '$lib/laws.js';
 		{/if}
 		{#if retPts.length}
 			<Panel title="Monthly returns vs benchmarks" klass="span">
-				<div class="big">{retHead}</div>
+				<Fig v={retVal} mode="rate" fmt={pctVal} />
 				<div class="sub">{retLast.period_from} → {retLast.period_to}</div>
 				<AnalysisCharts points={retPts} mode="bars" height={320} />
 			</Panel>
@@ -723,9 +723,9 @@ import { packLeads } from '$lib/laws.js';
 		{#if per(t('risk-ratios').series ?? [], w).length}
 		<Panel title="Risk ratios" klass="span" notes={notes('risk-ratios', [], ['files skipped', 'same-date points'])}>
 			{@const r = last(per(t('risk-ratios').series ?? [], w))}
-			<div class="grid g4">
+			<div class="grid tiles g4">
 				{#each RATIO_KEYS as key}
-					<div><span class="sub">{label(key)}</span><div class="big">{cell(r?.[key], key)}</div></div>
+					<div><span class="sub">{label(key)}</span><Fig v={r?.[key]} k={key} /></div>
 				{/each}
 			</div>
 		</Panel>
@@ -857,10 +857,17 @@ import { packLeads } from '$lib/laws.js';
 		<Panel title="Dividends" lead notes={notes('dividends', [], ['Gross Rate'])}>
 			{#if w}
 				{@const pms = per(dv.net_by_pay_month ?? [], w).slice().sort((a, b) => (String(a.month) < String(b.month) ? -1 : 1))}
-				<div class="big">{pms.some((r) => r.net != null) ? '$' + money(pms.reduce((s, r) => s + (r.net ?? 0), 0)) : 'n/a'}</div>
+				{@const net = pms.some((r) => r.net != null) ? pms.reduce((s, r) => s + (r.net ?? 0), 0) : null}
+				<div class="figrow hl">
+					{#if net != null}<Seal kind="money" size="xl" />{/if}
+					<Fig v={net} k="dividends" />
+				</div>
 				<div class="sub">{pms.length ? 'net in window · ' + spanOf(pms, 'month', 'month') : 'no pay-month rows in this window'}</div>
 			{:else}
-				<div class="big">{dv.trailing_12m?.net != null ? '$' + money(dv.trailing_12m.net) : 'n/a'}</div>
+				<div class="figrow hl">
+					{#if dv.trailing_12m?.net != null}<Seal kind="money" size="xl" />{/if}
+					<Fig v={dv.trailing_12m?.net} k="dividends" />
+				</div>
 				<div class="sub">trailing {dv.trailing_12m?.months ?? 0} months net</div>
 			{/if}
 			<Table rows={per(dv.net_by_pay_month ?? [], w)} />
@@ -873,7 +880,7 @@ import { packLeads } from '$lib/laws.js';
 		{/if}
 		{#if it.received_usd != null || it.paid_usd != null || it.net != null || it.rows != null}
 		<Panel title="Interest" notes={notes('interest')} sub={wsub('interest')}>
-			<Tiles pairs={[['Received', 'received_usd', it.received_usd], ['Paid', 'paid_usd', it.paid_usd], ['Net', 'net', it.net], ['Rows', 'rows', it.rows]]}/>
+			<Tiles pairs={[['Received', 'received_usd', it.received_usd, 'flow'], ['Paid', 'paid_usd', it.paid_usd, 'flow'], ['Net', 'net', it.net], ['Rows', 'rows', it.rows]]}/>
 		</Panel>
 		{/if}
 		{#if ic.sweep_posted_rate || cashPts.length}
@@ -924,7 +931,10 @@ import { packLeads } from '$lib/laws.js';
 			{#if oneAcct}
 				<!-- one account selected: the account column is fixed, so print the year's figures as tiles -->
 				{#each stlt as r (r.year)}
-					<div class="big">{cell(r.realized_total, 'realized_total')}</div>
+					<div class="figrow">
+						<Seal kind="money" />
+						<Fig v={r.realized_total} k="realized_total" />
+					</div>
 					<div class="sub">realized total · {r.year} · {r.symbol_rows} symbol rows</div>
 					<Tiles style="margin-top:14px" pairs={[
 						['Short-term gains', 'st_profit', r.st_profit],
@@ -982,8 +992,41 @@ import { packLeads } from '$lib/laws.js';
 		</Panel>
 		{/if}
 		{#if tr.hold_seconds != null}
+		{@const hs = tr.hold_seconds}
 		<Panel title="Holding time" notes={notes('trades', ['holds are FIFO', 'censored closes', 'left-censored'])}>
-			<Tiles pairs={[['p25 s', 'p25', tr.hold_seconds?.p25], ['p50 s', 'p50', tr.hold_seconds?.p50], ['p75 s', 'p75', tr.hold_seconds?.p75], ['p90 s', 'p90', tr.hold_seconds?.p90]]}/>
+			<div class="rail">
+				<div class="rail-vals">
+					{#each [['p25', 25], ['p50', 50], ['p75', 75], ['p90', 90]] as [q, pos]}
+						{#if hs[q] != null}
+							<span class="rv" style={`left:${pos}%`}><i>{q}</i><b>{count(hs[q])} s</b></span>
+						{/if}
+					{/each}
+				</div>
+				<div class="rail-track">
+					<span class="rail-base"></span>
+					{#if hs.p25 != null && hs.p75 != null}
+						<span class="rail-band" style="left:25%;width:50%"></span>
+					{/if}
+					{#each [['p25', 25, ''], ['p50', 50, ' med'], ['p75', 75, ''], ['p90', 90, '']] as [q, pos, kls]}
+						{#if hs[q] != null}<span class={`rail-vtick${kls}`} style={`left:${pos}%`}></span>{/if}
+					{/each}
+					{#each [0, 25, 50, 75, 100] as pos}
+						<span class="rail-atick" style={`left:${pos}%`}></span>
+					{/each}
+				</div>
+				<div class="rail-axis">
+					{#each [['0%', 0, ' start'], ['25%', 25, ''], ['50%', 50, ''], ['75%', 75, ''], ['100%', 100, ' end']] as [lab, pos, kls]}
+						<span class={`ra${kls}`} style={`left:${pos}%`}>{lab}</span>
+					{/each}
+				</div>
+			</div>
+			{#if hs.same_day_share != null}
+				<div class="share">
+					<span class="sub">Same-day closes</span>
+					<span class="sbar"><i style={`width:${(Number(hs.same_day_share) * 100).toFixed(2)}%`}></i></span>
+					<Fig v={hs.same_day_share} k="same_day_share" mode="pct" cls="sm" />
+				</div>
+			{/if}
 		</Panel>
 		{/if}
 		{#if per(t('flow-timing').events ?? [], w).length}

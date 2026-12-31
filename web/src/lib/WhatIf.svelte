@@ -4,6 +4,7 @@
 	import { untrack } from 'svelte';
 	import { jget, jbody, say } from '$lib/api.js';
 	import PnlCalendar from '$lib/PnlCalendar.svelte';
+	import Seal from '$lib/Seal.svelte';
 	import { readSeries } from '$lib/series.js';
 	import { windowOf, per } from '$lib/period.js';
 	import { account } from '$lib/account.svelte.js';
@@ -53,9 +54,10 @@
 	let ans = $derived(selFam?.answer ?? null);
 	let answerable = $derived(!!(ans && ans.answerable && ans.counterfactual && ans.delta));
 	let aq = $derived(answerable ? { b: ans.baseline, c: ans.counterfactual, d: ans.delta } : null);
-	let baseHead = $derived(sgn(ans?.baseline?.summary?.realized, dollarFmt));
-	let cfHead = $derived(sgn(ans?.counterfactual?.summary?.realized, dollarFmt));
-	let deltaHead = $derived(sgn(ans?.delta?.realized, dollarFmt));
+	// Heads print bare — the $ seal on the label carries the currency.
+	let baseHead = $derived(sgn(ans?.baseline?.summary?.realized, plainMoneyFmt));
+	let cfHead = $derived(sgn(ans?.counterfactual?.summary?.realized, plainMoneyFmt));
+	let deltaHead = $derived(sgn(ans?.delta?.realized, plainMoneyFmt));
 
 	// ---- formatting helpers ----
 	const dollarFmt = (x) => '$' + money(x);
@@ -792,11 +794,11 @@
 					</div>
 					<div class="grid ansfigs">
 						<div>
-							<span class="sub">Your book · realized P&amp;L</span>
+							<span class="sub"><Seal kind="money" />Your book · realized P&amp;L</span>
 							{@render bigMark(baseHead)}
 						</div>
-						<div><span class="sub">What-if</span><div class="big mut">—</div></div>
-						<div><span class="sub">Change</span><div class="big mut">—</div></div>
+						<div><span class="sub"><Seal kind="money" />What-if</span><div class="big mut">—</div></div>
+						<div><span class="sub"><Seal kind="money" />Change</span><div class="big mut">—</div></div>
 					</div>
 					<details class="prov">
 						<summary>Provenance, basis &amp; coverage</summary>
@@ -810,15 +812,15 @@
 				{:else}
 					<div class="grid ansfigs">
 						<div>
-							<span class="sub">Your book · realized P&amp;L</span>
+							<span class="sub"><Seal kind="money" />Your book · realized P&amp;L</span>
 							{@render bigMark(baseHead)}
 						</div>
 						<div>
-							<span class="sub">What-if</span>
+							<span class="sub"><Seal kind="money" />What-if</span>
 							{@render bigMark(cfHead)}
 						</div>
 						<div>
-							<span class="sub">Change</span>
+							<span class="sub"><Seal kind="money" />Change</span>
 							{@render bigMark(deltaHead)}
 						</div>
 					</div>
@@ -1154,6 +1156,7 @@
 	.err { color: var(--bad); }
 	.ans { scroll-margin-top: 214px; }
 	.ansfigs { margin: 6px 0 16px; }
+	.ansfigs > div > .sub { color: var(--ink, var(--hue)); }
 	.ansfigs .big { font-size: 1.9rem; }
 	.inner { margin: 0 0 4px; }
 	.notans { display: flex; flex-direction: column; gap: 3px; border-radius: 8px;

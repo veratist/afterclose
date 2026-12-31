@@ -3,9 +3,11 @@
 	import { cell, kind, label, isAlloc, isPnl, negable, prevOf, esc, signOf } from '$lib/fmt.js';
 	import { parseQ, formatQ, foldQ } from '$lib/query.js';
 	import { dayOnly } from '$lib/period.js';
+	import Seal from '$lib/Seal.svelte';
 
 	// rows: plain objects (or scalars under `key`); cols: optional
-	// [{k, label, right?, bar?, sign?}] — default = keys of first row.
+	// [{k, label, right?, bar?, sign?, unit?}] — default = keys of first row.
+	// unit: a seal ($ money, # count) printed beside the header label.
 	// Values format through fmt.js cell() by column key.
 	// bar: fill |v|/max beside the exact number (isAlloc keys default on;
 	// the track centres on 0 when the column can go negative).
@@ -540,7 +542,7 @@
 								class="sortbtn{sort.k === c.k ? ' on' : ''}"
 								onclick={() => clickSort(c)}
 							>
-								{c.label ?? label(c.k)}<span class="car" aria-hidden="true"
+								{#if c.unit}<Seal kind={c.unit} size="sm" />{/if}{c.label ?? label(c.k)}<span class="car" aria-hidden="true"
 									>{sort.k === c.k ? (sort.dir === 'asc' ? '▲' : '▼') : '↕'}</span
 								>
 							</button>

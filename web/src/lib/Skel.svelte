@@ -8,7 +8,7 @@
 </script>
 
 {#if tiles}
-	<div class="grid g4">
+	<div class="grid tiles g4">
 		{#each [0, 1, 2, 3] as i (i)}
 			<div>
 				<div class="skel lb"></div>
