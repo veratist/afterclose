@@ -6,7 +6,7 @@ export async function jget(url) {
 }
 
 // Report cache: a job's report JSON is immutable once imported, so
-// remounts (deck nav re-enters through /view) reuse it instead of
+// remounts (strip nav re-enters through /view) reuse it instead of
 // refetching and blanking the page.
 const reports = new Map();
 

@@ -12,7 +12,7 @@ import { mask } from '$lib/privacy.svelte.js';
 import { notesOf } from '$lib/notes.js';
 	import { monthsOf, hasDaily } from '$lib/period.js';
 	import { backfill } from '$lib/backfill.svelte.js';
-	import { desk } from '$lib/desk.svelte.js';
+	import { captionbar } from '$lib/captionbar.svelte.js';
 
 	// The audit page: one import job's own report; the rail's report tabs
 	// (/view) render the per-account overlay instead.
@@ -53,11 +53,11 @@ import { notesOf } from '$lib/notes.js';
 	const t = (name) => view[name] ?? {};
 	const notes = (name, pick = [], drop = []) => notesOf(view, name, pick, drop);
 
-	// Publish the job's period select to the layout's desk bar.
+	// Publish the job's period select to the layout's caption bar.
 	$effect(() => {
 		const p = { months, daily, period, loaded: !!job, pending: !err, onpick: setPeriod };
-		desk.period = p;
-		return () => { if (desk.period?.onpick === setPeriod) desk.period = null; };
+		captionbar.period = p;
+		return () => { if (captionbar.period?.onpick === setPeriod) captionbar.period = null; };
 	});
 </script>
 

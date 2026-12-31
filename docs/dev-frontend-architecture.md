@@ -50,19 +50,23 @@ Condensed + IBM Plex Sans, absolute `/fonts/…` `@font-face` srcs).
 | `/spike` | dev-only scratch page exercising the lightweight-charts control set; reads the real `/api/series` |
 | `+error.svelte` | catches bad `/view/<tab>` params |
 
-The shell (`+layout.svelte`): a full-width sticky 56px flat desk bar carrying
-the wordmark (`Logo.svelte` inlines `logo.svg?raw`), the scope selects (the
-account `<select>`, the page-published report period, and the Data link), a
-1px divider and the page tools (`Controls`); below it the sticky folio deck
-with the current destination trigger and one section link per card mounted on
+The shell (`+layout.svelte`) has three parts: the caption bar, the menu strip,
+and the main content. The caption bar (`CaptionBar.svelte`) is a full-width
+sticky 56px flat strip carrying the wordmark (`Logo.svelte` inlines
+`logo.svg?raw`), the scope selects (the account `<select>`, the page-published
+report period, and the Data link), a 1px divider and the page tools
+(`Controls`). The menu strip (`MenuStrip.svelte`) is the sticky strip under
+it: the current destination trigger and one section link per card mounted on
 the page (title + panel anchor, from `nav.js` `pageSections`), opening the
-full-bleed Contents drawer (four-column groups of every card — marked rows
-plus secondary links; `Data` stays a top-bar link, not a board group). `<main data-v>`
-inherits the section hue into every card; the colophon at the page bottom
+full-bleed contents menu (four-column groups of every card — marked rows plus
+secondary links; `Data` stays a caption-bar link, not a menu group). The main
+content is `<main class="content" data-v>`: the centred card column that
+inherits the section hue into every card. The colophon at the page bottom
 carries `files read / accounts / through` from `/api/coverage` and the
-re-parse progress strip. Pages set no caption — the deck trigger names the
-page. `navHref` carries `?period=` across `/view/` links; the report and job
-pages publish their period to the desk bar through `lib/desk.svelte.js`.
+re-parse progress strip. Pages set no caption — the menu strip trigger names
+the page. `navHref` carries `?period=` across `/view/` links; the report and
+job pages publish their period to the caption bar through
+`lib/captionbar.svelte.js`.
 
 ## Pages × components
 
@@ -84,10 +88,12 @@ statements; nesting listed under "composition"):
 | `Consolidated.svelte` | ✓ | | | | | |
 | `FlexSettings.svelte` | ✓ | | | | | |
 | `AnalysisCharts.svelte` | | (via ReportGrid) | (via ReportGrid) | | | |
-| `Logo.svelte` | | | | ✓ | | |
-| `PeriodPicker.svelte` | | | | ✓ | | |
-| `Icon.svelte` | | | | ✓ | | |
-| `Controls.svelte` | | | | ✓ | | |
+| `CaptionBar.svelte` | | | | ✓ | | |
+| `MenuStrip.svelte` | | | | ✓ | | |
+| `Logo.svelte` | | | | (via CaptionBar) | | |
+| `PeriodPicker.svelte` | | | | (via CaptionBar) | | |
+| `Icon.svelte` | | | | (via CaptionBar/MenuStrip) | | |
+| `Controls.svelte` | | | | (via CaptionBar) | | |
 | `views.js` | | ✓ | ✓ | ✓ | | |
 | `api.js` | ✓ | ✓ | ✓ | (via account) | | |
 | `backfill.svelte.js` | | ✓ | ✓ | ✓ | | |
@@ -98,11 +104,11 @@ statements; nesting listed under "composition"):
 | `charts.js` | | (via ReportGrid) | (via ReportGrid) | | | |
 | `laws.js` | | | | ✓ | | |
 | `account.svelte.js` | ✓ | | ✓ | ✓ | | |
-| `desk.svelte.js` | | ✓ | ✓ | ✓ | | |
+| `captionbar.svelte.js` | (via CaptionBar) | ✓ | ✓ | | | |
 | `settings.svelte.js` | (via Settings/Upload) | | | | | |
 
-Composition edges: the layout desk bar → `Logo` + `PeriodPicker` +
-`Controls`; the layout deck/board → `Icon` + `nav.js`; `Skeleton` →
+Composition edges: the layout caption bar → `Logo` + `PeriodPicker` +
+`Controls` + `Icon`; the layout menu strip → `Icon` + `nav.js`; `Skeleton` →
 `Panel` + `Skel`; `ReportGrid` → `Panel`/`Table`/`Term`/`AnalysisCharts`
 + `fmt`/`period`/`series`/`charts`; both report pages → `ReportGrid`;
 `WhatIf` → `PnlCalendar` + `fmt`/`period`/`series`/`api`;
@@ -115,13 +121,15 @@ not a consumer of the shared modules.
 | Module | Role |
 |---|---|
 | `Panel.svelte` | the card: `.panel` with title/src head and `notes` (statementkit's own provenance lines, rendered once per tab by `ReportGrid`'s pick/drop filter); optional `tag` snippet printed after the title (the Instruments card uses it for the class legend); provides the `panel-head` context — the card's single head-search field + count, claimed by the card's Table |
-| `PeriodPicker.svelte` | the report-period select rendered in the desk bar (All periods / Reports YTD·MTD·Day / Months by year / Years, calendar glyph, skeleton while pending); fed from the page's published `desk.period` |
-| `desk.svelte.js` | shared `$state` for what pages publish to the desk bar: `period` (report + job pages); each effect's cleanup clears only its own object |
+| `CaptionBar.svelte` | the caption bar: wordmark link, scope selects (account, page-published period, Data link), divider, page tools; picking an account re-enters the current view so it resolves that account's newest import |
+| `MenuStrip.svelte` | the menu strip: destination trigger (opens the contents menu, toggles `aria-expanded`) + one section link per card on the page; owns `menuOpen`, the Escape/outside-click close and the scrim |
+| `PeriodPicker.svelte` | the report-period select rendered in the caption bar (All periods / Reports YTD·MTD·Day / Months by year / Years, calendar glyph, skeleton while pending); fed from the page's published `captionbar.period` |
+| `captionbar.svelte.js` | shared `$state` for what pages publish to the caption bar: `period` (report + job pages); each effect's cleanup clears only its own object |
 | `Table.svelte` | the report table, two modes: LOCAL (`rows` prop — filter/sort/windowed render in the browser) and SERVER (`fetchRows` fn — the `/rows` endpoint filters, sorts and pages; skeleton `<tr>`s hold the window while pages land). Virtualization both modes: measured fixed row height + spacer `<tr>`s, so one `.tbody` box never mounts more than ~a page of DOM. Click-to-sort headers cycle three states per column (none → asc → desc → none; money columns enter descending; a `banded` class table returns to bands on release); `classOf`/`banded` props carry instrument-class identity (`instruments.js` classOf): a banded local table runs unsorted rows by class under tint bands, a flat one prints the class chip on the first column — no other page passes either; one search field per card, printed in the card head via `panel-head`, parsed by `query.js`: bare terms AND (folded substring across the non-masked columns' display or raw text, marked with `<mark>`), `col:"value"` terms exact folded equality on the column's displayed cell text (same column OR, columns AND, `(blank)` for missing; column terms never paint marks) — account/members never take part, so a masked id cannot be probed; `search={false}` opts a table out (two visible tables in one card keep one field, one driver); the row count (`M of N rows matched`) prints in the head too. Filterable columns (text-kind `kind()`, unmasked, not synthesized, with a string value seen) print a funnel `.fbtn` beside the sort caret: a fixed checklist menu `.fmenu` of the column's distinct displayed values (value search input, Select all / Clear, `value · count` rows sorted count-desc then name, live-apply) whose checks rewrite `col:"value"` tokens into the card-head box — the box is the only filter state, so reopening derives the checkmarks from it. Number decoration is by key rules from `fmt.js`: allocation-style keys (`isAlloc`: weights, `*_pct` exposures, share, coverage) draw a bar with no column flag — the track centres on 0 when the key `negable` or the column's data shows a negative, else the leftmost position is 0; P&L keys (`isPnl`) get the ▲/▼ mark by default (expense/income components stay unmarked); `PREV` pairs (opening/closing NAV, open/close price, cost basis vs market value, statement cost vs window avg fill) dim the previous cell when both keys share the table; cells printing a zero dim one step, `n/a` further |
 | `query.js` | the search-box grammar shared by `Table` (local filter), `rows.js` (server wire) and its Go twin `store/rows.go` (`parseQ`/`colText`): `foldQ`, `parseQ(text, resolve)` (bare terms AND, `col:"value"` terms, `(blank)`, quotes/escapes; a name that resolves to no filterable column stays bare text), `formatQ` (box text uses display labels, the wire uses column keys) |
 | `fmt.js` | `money/pct/count/cell/human`, the dollar rule behind `money()` (`|v|` < 10,000 → 2dp; from 10,000 → whole dollars; from 1,000,000 → K/M/B/T suffix so the numeral never carries a second thousands separator; counts never scale), the `NAMES` human-header dict behind `label()` (every rendered field key needs a NAMES entry), the display-role key rules (`kind`, `isAlloc`, `isPnl`, `negable`, `PREV`), `CHECKS`/`checkSentence` |
 | `views.js` | the eight destinations (seven nav groups + `data`): hue key `v`, tab key, href |
-| `nav.js` | the Contents board metadata: section lists and card marks per destination, `pageSections` (deck links mirror the mounted cards' titles and anchors) and `slugTitle` (panel anchor ids) |
+| `nav.js` | the contents-menu metadata: section lists and card marks per destination, `pageSections` (menu strip links mirror the mounted cards' titles and anchors) and `slugTitle` (panel anchor ids) |
 | `laws.js` | `packLeads()`: measures lead cards and figure grids, writes inline `grid-template-columns` (the packing law cannot live in CSS) |
 | `Skel.svelte` / `Skeleton.svelte` | shimmer placeholders sized to the real controls (no drop-in shift when data mounts) |
 | `Upload.svelte` | `label.slab` drop/pick zone; starts the import itself and routes to the new job |
@@ -175,7 +183,7 @@ not a consumer of the shared modules.
 
 One component renders both: `ReportGrid.svelte` draws the five report tabs
 (`summary | holdings | perf | income | trading`, URL-driven
-so the deck deep-links) from a fragment dict. Rules that shape them:
+so the menu strip deep-links) from a fragment dict. Rules that shape them:
 
 - `/view/[tab]` feeds it the overlay's `targets` + `sources`; a card
   whose source is a whole window aggregate prints that window in the

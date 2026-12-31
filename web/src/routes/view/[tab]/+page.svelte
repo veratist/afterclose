@@ -8,7 +8,7 @@
 	import Skeleton from '$lib/Skeleton.svelte';
 	import { account } from '$lib/account.svelte.js';
 	import { backfill } from '$lib/backfill.svelte.js';
-	import { desk } from '$lib/desk.svelte.js';
+	import { captionbar } from '$lib/captionbar.svelte.js';
 	import { monthsOf, hasDaily, windowOf } from '$lib/period.js';
 	import { viewOf } from '$lib/views.js';
 
@@ -74,15 +74,15 @@
 		goto(`/view/${cur.tab}?${q}`, { replaceState: true });
 	}
 
-	// Publish the desk-bar period control while this page is mounted.
+	// Publish the caption-bar period control while this page is mounted.
 	$effect(() => {
 		if (isLab) return;
 		const p = { months, daily, period, loaded: !!rep && !empty, pending: !empty && !err, onpick: setPeriod };
-		desk.period = p;
+		captionbar.period = p;
 		return () => {
 			// $state proxies the stored record; handler identity tells
 			// whether this page still owns the slot.
-			if (desk.period?.onpick === setPeriod) desk.period = null;
+			if (captionbar.period?.onpick === setPeriod) captionbar.period = null;
 		};
 	});
 </script>

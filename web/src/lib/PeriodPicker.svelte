@@ -1,6 +1,6 @@
 <script>
 	// The report-period select shared by the account and job pages, rendered
-	// in the layout's desk bar: All periods / Reports (YTD · MTD · Day) /
+	// in the layout's caption bar: All periods / Reports (YTD · MTD · Day) /
 	// Months by year / Years. loaded shows the select; pending shows the
 	// placeholder skeleton.
 	let { months = [], daily = false, period = '', loaded = false, pending = false, onpick } = $props();

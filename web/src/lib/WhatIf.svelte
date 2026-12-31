@@ -9,7 +9,7 @@
 	import { windowOf, per } from '$lib/period.js';
 	import { account } from '$lib/account.svelte.js';
 	import { backfill } from '$lib/backfill.svelte.js';
-	import { desk } from '$lib/desk.svelte.js';
+	import { captionbar } from '$lib/captionbar.svelte.js';
 	import { mask } from '$lib/privacy.svelte.js';
 	import { money, pctVal, dur } from '$lib/fmt.js';
 
@@ -91,7 +91,7 @@
 		return '';
 	}
 
-	// ---- period helpers (desk bar option -> engine date scope) ----
+	// ---- period helpers (caption-bar option -> engine date scope) ----
 	function monthsBetween(first, last) {
 		if (!first || !last) return [];
 		const [y0, m0] = first.slice(0, 7).split('-').map(Number);
@@ -450,13 +450,13 @@
 			pending: !full && !err && loading,
 			onpick: onperiod
 		};
-		desk.period = p;
+		captionbar.period = p;
 		return () => {
-			if (desk.period?.onpick === onperiod) desk.period = null;
+			if (captionbar.period?.onpick === onperiod) captionbar.period = null;
 		};
 	});
 
-	// Pinned preset dock: shrink to a selected bar under the desk bar.
+	// Pinned preset dock: shrink to a selected bar under the caption bar.
 	$effect(() => {
 		const el = dockEl;
 		if (!el) return;
