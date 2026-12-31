@@ -202,8 +202,11 @@ black (≈85%), the same readability law the destination hues follow.
 
 ### The hearth series (Hearth edition; the Sand pairing in parens)
 - **Hearth Ground** (`{colors.bg}`; Sand `#F3EEE2`): the worked surface.
-- **Tile** (`{colors.panel}`; Sand `#FCF9F3`): the resting surface for content.
-- **Groove** (`{colors.groove}`; Sand `#F7F2E6`): the desk-bar, deck and colophon shelf, table row hover.
+- **Tile** (`{colors.panel}`; Sand `#F5F0E4`, a warm cream stock): the resting surface for content.
+- **Groove** (`{colors.groove}`; Sand `#F7F2E6`): the deck band's base on Hearth, and table row hover.
+- **Plate** (`--cap`; Hearth `#192D26`, Sand `#D0DCD1`): the cooled caption and colophon band — 16% accent worked into the cut (Sand: into the tile stock). Flat, no grain.
+- **Strip** (`--strip`; Hearth `#211D16`, Sand `#F3EDDF`): the leaf deck band that hangs under the plate; wears the grain.
+- **Plane** (`--plane`; Hearth `#26221B`, Sand `#EDE6D5`): the content ground under the cards — tile lifted out of the hearth (Sand: cut sunk 38% into the ground); wears the grain.
 - **Well** (`{colors.inset}`; Sand `#EFE7D6`): the pressed-down surface — bar tracks, input fills.
 - **Cut** (`{colors.cut}`; Sand `#E4D9C1`): the color of newly cut material — the deepest step, a control under a press.
 - **Raise** (`{colors.raise}`; Sand `#F4EBDA`): the lifted tile a control rests on; the scrollbar thumb. Sand's rest face is warm buttermilk, never paper-white.
@@ -261,7 +264,11 @@ sets uppercase micro-labels. The two faces never swap jobs.
 
 The shell is a single column: a full-width sticky 56px desk bar, a sticky
 56px leaf deck under it, centred main, and a colophon footer at the bottom.
-The desk bar sits at groove depth behind a 1px bottom seam and carries,
+The desk bar sits on the cooled plate behind a 1px accent
+thread; the deck sits on the grained strip behind a cut hairline with a 12px
+cast shading the card edge at its foot, and the cards ride a grained plane one
+step off the ground; the colophon is the plate again.
+The plate carries no grain — grain belongs to the strip and the plane. It carries,
 left to right: the wordmark; the scope controls (the account select, the
 report period beside it on report and job pages, and the Data link); a 1px
 divider; and the flat utility tools (theme, scale, privacy). Scope selects
@@ -271,7 +278,7 @@ hover is a 7% ink wash with the ink stepping up. Data is a bare hue glyph
 trigger (hue underline, bare 16px chevron) and one quiet section link per
 card on the page (numbered, 26px gaps, no leaders; active is a 2px × 18px bone
 bar and ink label). Opening the trigger drops the Contents board as a
-full-bleed panel sheet flush under the deck seam: headerless four-column
+full-bleed strip-face sheet flush under the deck seam: headerless four-column
 groups on the 1180 measure, destination icon/number/name/count heads and
 their card lists indented 32px under a hairline guide — marked cards as
 glyph-tiled rows, the remaining cards as compact inline links. The open
@@ -322,8 +329,8 @@ drop, and a bright inset catch-lip along the top edge — lamplight from
 above. Hover lifts the drop and dips the face a half-step toward the
 well; the press gives the depth back by painting the control in the cut
 color, settling it 1px into the surface. The Contents drawer is the one
-sheet that hangs over the page: a full-bleed panel face flush under the
-deck seam, casting a two-layer warm shadow over the scrim.
+sheet that hangs over the page: a full-bleed strip face (grained like the
+deck) flush under the deck seam, casting a two-layer warm shadow over the scrim.
 
 ### Shadow Vocabulary
 - **Tile rest / Tile hover** (`--tile`, `--tile-hi`): the control recipe, 1px rim + 3–5px cast + inset catch-lip; the whole control family wears it — buttons, selects, icon buttons.
@@ -399,9 +406,9 @@ carries the class legend (`.cstrip`) as the card's static tell.
 - **Sort + search chrome:** header labels are bare `.sortbtn` buttons — the caret is invisible at rest, ghosted at hover, lit on the sorted column (`↕` idle, `▲`/`▼` sorted; three states: none → asc → desc → none); search is one field in the card head (`.hfind`), magnifier glyph in the well, activation a tinted well with a hue ring — never the pressed tile; hits highlight with `mark.hl`, a 30% destination-hue wash (42% on Sand, where pale wash swallows 30) — never a foreign yellow. Filterable text columns add a funnel `.fbtn` beside the caret (ghosted, lit in the destination hue while the column carries terms); its `.fmenu` menu is the panel face at 260px with the popover cast and 8px corner, a value-search well, a Select all / Clear foot, and count-desc `value · count` checkbox rows hovering to the groove — checks rewrite `col:"value"` tokens into the card-head box, the only filter state.
 
 ### Navigation — the Folio (quiet deck + Contents drawer)
-- **Flat desk bar:** 56px groove strip; wordmark, account/period selects, Data link and ghost tool buttons. Scope controls are transparent, borderless, shadowless 36px targets; rest ink `--text-2`, hover 7% ink wash and `--text-1`; focus ring accent. Data's glyph is the only hue in the bar.
+- **Flat desk bar:** 56px cooled plate (accent thread at its foot); wordmark, account/period selects, Data link and ghost tool buttons. Scope controls are transparent, borderless, shadowless 36px targets; rest ink `--text-2`, hover 7% ink wash and `--text-1`; focus ring accent. Data's glyph is the only hue in the bar.
 - **Quiet deck:** sticky 56px strip under the bar. Unboxed current-destination trigger: Barlow 700 1.02rem + 3px hue underline scaling .42→1 on hover/open, bare 16px chevron rotating 180° (no ring); 40px target. One section link per card on the current page follows at 26px gaps, no leaders: 0.66rem tabular number + 0.9rem Barlow 600 label, 36px height, active = 2px × 18px bone bar + ink label; hover ink + 2px ink underline sweep.
-- **Contents board (Drawer):** trigger opens a full-bleed panel sheet flush under the deck seam (0px gap), with the two-layer drawer cast over the scrim. Content sits on the 1180 measure; four columns (`columns:4`, 30px gaps) at desktop, one column at ≤960px. Headerless destination groups: 2-digit index, 13px destination glyph, Barlow group name, plain card total; marked child cards sit 32px indented under a 1px hairline guide with 23px hue icon tiles and 31px rows, followed by the remaining cards as wrapped 0.78rem secondary links (22px column gaps, 6px row gaps) on the same indent; long card titles print shortened labels. No "current" tag; the active destination group takes a 10% hue wash and hairline inset ring. Data is a top-bar link, not a group.
+- **Contents board (Drawer):** trigger opens a full-bleed strip-face sheet flush under the deck seam (0px gap), with the two-layer drawer cast over the scrim. Content sits on the 1180 measure; four columns (`columns:4`, 30px gaps) at desktop, one column at ≤960px. Headerless destination groups: 2-digit index, 13px destination glyph, Barlow group name, plain card total; marked child cards sit 32px indented under a 1px hairline guide with 23px hue icon tiles and 31px rows, followed by the remaining cards as wrapped 0.78rem secondary links (22px column gaps, 6px row gaps) on the same indent; long card titles print shortened labels. No "current" tag; the active destination group takes a 10% hue wash and hairline inset ring. Data is a top-bar link, not a group.
 - **Interaction:** the trigger is a button with `aria-expanded`/`aria-controls`; Escape, scrim click, link click, header click or route change closes. Section/card links resolve to panel anchors (128px scroll-margin on desktop, 72px top mode). The deck lists every card on the current page; on Data it lists the Data page's sections and the board has no active group.
 - **Top mode (≤960px):** deck 52px, 20px section gaps with a right-edge mask fade and horizontal scroll; trigger 36px; board one column, 14px × 16px inner padding, max-height leaves the bar and deck visible; top bar un-sticks and wraps.
 
@@ -434,6 +441,7 @@ while a backfill runs.
 - **Don't** use coral for anything but error/failure — never as a brand accent or a default tag.
 - **Don't** border state flags, and never mix two destination hues in one page view (the open Contents board is the one navigation surface allowed one hue per group).
 - **Don't** press controls into the surface (no inset shadows as the resting state); content controls ride raised, desk-bar utilities are deliberately flat.
-- **Don't** add a CDN font, icon script, or external asset of any kind; every byte ships from the single binary.
+- **Don't** add a CDN font, icon script, or external asset of any kind; every byte ships from the single binary; the grain tile is inline base64 in `app.css`.
+- **Don't** grain the caption or colophon plate; grain belongs to the strip and the content plane (the frame bands stay clean).
 - **Don't** round-trip a number that reaches the page through a float — display values keep exact decimals.
 - **Don't** light a sort caret on an unsorted column or paint filter highlights with an off-palette yellow; the caret ladder is rest→ghost→lit and the wash is the destination hue. Don't give the column filter menu a private face or a foreign accent — it wears the panel face and the destination hue like every popover.
