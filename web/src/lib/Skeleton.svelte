@@ -9,8 +9,8 @@
 	// Titles/kinds mirror the tab trees in $lib/ReportGrid.svelte.
 	const SKEL = {
 		summary: [
-			['Net asset value', 'big', 'lead span'],
-			['NAV bridge', 'rows', 'span'],
+			['Net asset value', 'big', 'lead'],
+			['NAV bridge', 'rows'],
 			['Trading calendar', 'rows', 'span'],
 			['NAV over time', 'rows', 'span']
 		],
@@ -18,7 +18,7 @@
 			['Allocation', 'rows', 'span lead'],
 			['Holdings', 'rows'],
 			['Concentration', 'rows', 'span'],
-			['Cash books', 'rows'],
+			['Cash books', 'rows', 'span'],
 			['Leverage', 'tiles'],
 			['FX exposure', 'rows'],
 			['Symbol P&L', 'rows', 'span']

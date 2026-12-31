@@ -676,8 +676,10 @@ td:has(.dv){ vertical-align:middle; }
 .prov p{ margin:6px 0 0; max-width:92ch; }
 svg{ display:block; width:100%; height:auto; }
 /* Chart text rides the body size (1rem): builders draw 1:1 (viewBox =
-   measured container px), so this lands as real 16/18px on screen. */
+   measured container px), so this lands as real 16/18px on screen. The
+   half-width bridge steps down so its labels clear the tighter slots. */
 svg text{ font-size:1rem; }
+.wfgrid svg text{ font-size:.78rem; }
 /* Chart builders (lib/charts.js): theme tokens only, both themes. */
 .cx-grid{ stroke:var(--rule); fill:none; stroke-width:1; }
 .cx-axis{ stroke:var(--text-3); fill:none; stroke-width:1; }

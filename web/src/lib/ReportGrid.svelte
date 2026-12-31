@@ -68,6 +68,21 @@ import { packLeads } from '$lib/laws.js';
 
 	// Attribution buckets print in this order under plain-English names.
 	const ATTR_ORDER = ['mtm', 'income', 'fees', 'tax', 'fx', 'flows'];
+	// Bridge x-axis keys stay short enough for a half-width card; the hover
+	// card carries the full bucket name.
+	const WF_SHORT = {
+		mtm: 'M2M gains',
+		income: 'Income',
+		fees: 'Fees',
+		tax: 'Tax',
+		fx: 'FX',
+		flows: 'Flows',
+		'Marked-to-market gains': 'M2M gains',
+		'Marked-to-market gains & losses': 'M2M gains',
+		'Fees & financing': 'Fees',
+		'FX translation': 'FX',
+		'Deposits & withdrawals': 'Flows'
+	};
 	const RATIO_KEYS = ['volatility_annualized', 'sharpe_annualized', 'sortino_annualized'];
 	const FIN_BUCKET = { stock_loan: 'Stock loan', credit: 'Credit interest', debit: 'Debit interest', other: 'Other' };
 	const FLOW_CLASS = {
@@ -216,7 +231,7 @@ import { packLeads } from '$lib/laws.js';
 		let cum = psRec.opening_nav;
 		for (const [k, v] of Object.entries(psRec.components)) {
 			if (k === 'Change in NAV' || typeof v !== 'number' || !v) continue;
-			out.push({ k, from: cum, to: cum + v, v, raw: money(v) });
+			out.push({ k: WF_SHORT[k] ?? k, full: k, from: cum, to: cum + v, v, raw: money(v) });
 			cum += v;
 		}
 		out.push({ k: 'Closing', to: psRec.closing_nav, kind: 'anchor' });
@@ -312,8 +327,10 @@ import { packLeads } from '$lib/laws.js';
 				for (const k of ATTR_ORDER) {
 					const v = attr.buckets?.[k];
 					if (v == null || v === 0) continue;
+					const full = label(k);
 					rows.push({
-						k: label(k),
+						k: WF_SHORT[k] ?? full,
+						full,
 						from: cum,
 						to: cum + v,
 						v,
@@ -433,7 +450,7 @@ import { packLeads } from '$lib/laws.js';
 	{@const pnl = lead.pnl}
 	{@const pctR = lead.pct}
 	<div class="grid g2">
-		<Panel title="Net asset value" lead klass="span" notes={notes('nav-series')}>
+		<Panel title="Net asset value" lead klass={bridge.rows.length ? '' : 'span'} notes={notes('nav-series')}>
 			<div class="figrow hl">
 				{#if close != null}<Seal kind="money" size="xl" />{/if}
 				<Fig v={close} k="closing_nav" />
@@ -464,8 +481,8 @@ import { packLeads } from '$lib/laws.js';
 			{/if}
 		</Panel>
 		{#if bridge.rows.length}
-		<Panel title="NAV bridge" klass="span" notes={bridge.notes} sub={bridge.sub}>
-			{#if svgWf}<div bind:clientWidth={cwWf}>{@html svgWf}</div>{:else}<p class="sub">Needs an attribution period paired with its NAV record.</p>{/if}
+		<Panel title="NAV bridge" notes={bridge.notes} sub={bridge.sub}>
+			{#if svgWf}<div class="wfgrid" bind:clientWidth={cwWf}>{@html svgWf}</div>{:else}<p class="sub">Needs an attribution period paired with its NAV record.</p>{/if}
 		</Panel>
 		{/if}
 		{#if (ser['nav-series'] ?? []).length || (ser['return-series'] ?? []).length || (ser.twr ?? []).length}
@@ -596,7 +613,7 @@ import { packLeads } from '$lib/laws.js';
 		</Panel>
 		{/if}
 		{#if cashRows().length}
-		<Panel title="Cash books">
+		<Panel title="Cash books" klass="span">
 			<Table rows={cashRows()} />
 		</Panel>
 		{/if}
@@ -662,7 +679,7 @@ import { packLeads } from '$lib/laws.js';
 		</Panel>
 		{/if}
 		{#if flowRows.length || ft.behavior_gap_annualized != null}
-		<Panel title={'Deposit & withdrawal timing'} klass="span" notes={notes('flow-timing')}>
+		<Panel title={'Deposit & withdrawal timing'} klass={recs('xirr').length || flowRows.length ? 'span' : ''} notes={notes('flow-timing')}>
 			<Tiles style="margin-bottom:14px" pairs={[
 				['Behavior gap (ann.)', 'behavior_gap_annualized', ft.behavior_gap_annualized],
 				['XIRR (ann.)', 'mwr_xirr_annualized', ft.mwr_xirr_annualized],
@@ -876,7 +893,7 @@ import { packLeads } from '$lib/laws.js';
 		</Panel>
 		{/if}
 		{#if ic.sweep_posted_rate || cashPts.length}
-		<Panel title="Cash sweep yield" notes={notes('idle-cash')}>
+		<Panel title="Cash sweep yield" klass={bf.total != null || (bf.symbols ?? []).length ? '' : 'span'} notes={notes('idle-cash')}>
 			<Tiles pairs={[['Min', 'annualized_yield', ic.sweep_posted_rate?.min], ['Median', 'annualized_yield', ic.sweep_posted_rate?.median], ['Max', 'annualized_yield', ic.sweep_posted_rate?.max], ['Banks', 'banks', (ic.sweep_posted_rate?.banks ?? []).join(' ')]]}/>
 			{#if cashPts.length > 1}
 				<AnalysisCharts points={cashPts} mode="value" kind="bars" label="Realized" unit=" p.a." height={220} />

@@ -56,7 +56,8 @@ export function waterfall(rows, W = 1000, h = 250) {
 			cls = r.kind === 'flow' ? 'cx-flow' : r.v >= 0 ? 'cx-up' : 'cx-down';
 			body = rct(cx - bw / 2, Math.min(Y(r.from), Y(r.to)), bw, Math.max(2, Math.abs(Y(r.to) - Y(r.from))), cls);
 		}
-		b += hov(body, r.raw != null ? `${r.k}  ${r.raw}` : `${r.k}  ${money(r.to)}`);
+		const name = r.full ?? r.k;
+		b += hov(body, r.raw != null ? `${name}  ${r.raw}` : `${name}  ${money(r.to)}`);
 		if (r.v != null) b += txt(cx, Math.min(Y(r.from), Y(r.to)) - 7, money(r.v), cls, 'middle');
 		b += txt(cx, stagger && i % 2 ? h - 4 : h - 16, r.k, 'cx-tx', 'middle');
 	});
