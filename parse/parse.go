@@ -6,10 +6,10 @@ import (
 	"encoding/json"
 	"fmt"
 
-	sk "github.com/grossrisk/statementkit/bindings/go"
+	sk "github.com/veratist/statementkit/bindings/go"
 )
 
-// Targets lists every named statementkit target (statementkit v0.7.11).
+// Targets lists every named statementkit target (statementkit v0.8.0).
 // Knob targets are requested with the session syntax, e.g.
 // "risk-ratios?rf=0.04".
 var Targets = []string{

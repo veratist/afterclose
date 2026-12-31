@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	sk "github.com/grossrisk/statementkit/bindings/go"
+	sk "github.com/veratist/statementkit/bindings/go"
 	_ "github.com/heshiming/afterclose/native" // keys the link to the native lib stamp
 	"github.com/heshiming/afterclose/pull"
 	"github.com/heshiming/afterclose/server"

@@ -3,7 +3,7 @@ module github.com/heshiming/afterclose
 go 1.26.0
 
 require (
-	github.com/grossrisk/statementkit/bindings/go v0.7.10
+	github.com/veratist/statementkit/bindings/go v0.8.0
 	modernc.org/sqlite v1.64.0
 )
 
