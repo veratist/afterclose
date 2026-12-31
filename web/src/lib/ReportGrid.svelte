@@ -492,7 +492,7 @@ import { packLeads } from '$lib/laws.js';
 	{/if}
 	<div class="grid g2">
 		{#if groPts.length || navPts.length > 1}
-		<Panel title={groPts.length ? 'Net Asset Value' : 'NAV over time'} klass="span">
+		<Panel title={groPts.length ? 'Net Asset Value' : 'NAV over time'} anchor="nav-over-time" klass="span">
 			{#if groPts.length}
 				<AnalysisCharts points={cmpPts} mode="navgrowth" height={320} />
 			{:else}
@@ -570,6 +570,7 @@ import { packLeads } from '$lib/laws.js';
 		{#if hasRows('holdings')}
 		<Panel
 			title={period || !holdingsAsOf ? 'Holdings' : `Holdings as of ${holdingsAsOf}`}
+			anchor="holdings"
 			klass="span"
 			notes={notes('holdings')}
 		>
@@ -798,6 +799,7 @@ import { packLeads } from '$lib/laws.js';
 	{#if (attrib.effects ?? []).length || (attrib.contributions ?? []).length}
 	<Panel
 		title={`Attribution vs ${attrib.benchmark ?? 'benchmark'}`}
+		anchor="attribution-vs-benchmark"
 		klass="span"
 		notes={notes('perf-attribution')}
 		sub={wsub('perf-attribution')}>

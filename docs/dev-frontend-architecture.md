@@ -54,9 +54,10 @@ The shell (`+layout.svelte`): a full-width sticky 56px flat desk bar carrying
 the wordmark (`Logo.svelte` inlines `logo.svg?raw`), the scope selects (the
 account `<select>`, the page-published report period, and the Data link), a
 1px divider and the page tools (`Controls`); below it the sticky folio deck
-with the current destination trigger and its section links from `nav.js`,
-opening the full-bleed Contents drawer (four-column groups of marked child
-cards; `Data` stays a top-bar link, not a board group). `<main data-v>`
+with the current destination trigger and one section link per card mounted on
+the page (title + panel anchor, from `nav.js` `pageSections`), opening the
+full-bleed Contents drawer (four-column groups of every card — marked rows
+plus secondary links; `Data` stays a top-bar link, not a board group). `<main data-v>`
 inherits the section hue into every card; the colophon at the page bottom
 carries `files read / accounts / through` from `/api/coverage` and the
 re-parse progress strip. Pages set no caption — the deck trigger names the
@@ -120,7 +121,7 @@ not a consumer of the shared modules.
 | `query.js` | the search-box grammar shared by `Table` (local filter), `rows.js` (server wire) and its Go twin `store/rows.go` (`parseQ`/`colText`): `foldQ`, `parseQ(text, resolve)` (bare terms AND, `col:"value"` terms, `(blank)`, quotes/escapes; a name that resolves to no filterable column stays bare text), `formatQ` (box text uses display labels, the wire uses column keys) |
 | `fmt.js` | `money/pct/count/cell/human`, the dollar rule behind `money()` (`|v|` < 10,000 → 2dp; from 10,000 → whole dollars; from 1,000,000 → K/M/B/T suffix so the numeral never carries a second thousands separator; counts never scale), the `NAMES` human-header dict behind `label()` (every rendered field key needs a NAMES entry), the display-role key rules (`kind`, `isAlloc`, `isPnl`, `negable`, `PREV`), `CHECKS`/`checkSentence` |
 | `views.js` | the eight destinations (seven nav groups + `data`): hue key `v`, tab key, href |
-| `nav.js` | the Contents board metadata: section titles per destination, group/card mark lists, `deckFor` and `slugTitle` (panel anchor ids) |
+| `nav.js` | the Contents board metadata: section lists and card marks per destination, `pageSections` (deck links mirror the mounted cards' titles and anchors) and `slugTitle` (panel anchor ids) |
 | `laws.js` | `packLeads()`: measures lead cards and figure grids, writes inline `grid-template-columns` (the packing law cannot live in CSS) |
 | `Skel.svelte` / `Skeleton.svelte` | shimmer placeholders sized to the real controls (no drop-in shift when data mounts) |
 | `Upload.svelte` | `label.slab` drop/pick zone; starts the import itself and routes to the new job |

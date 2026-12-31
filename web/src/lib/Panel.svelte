@@ -7,12 +7,13 @@
 	import { slugTitle } from './nav.js';
 	// tag: optional snippet printed right after the card title (a legend).
 // sub: window-coverage caption line rendered above the card body.
-let { title, src = '', lead = false, tile = false, klass = '', notes = [], tag = null, sub = '', children } = $props();
+// anchor: stable panel id when the title carries live values (dates, benchmark).
+let { title, anchor = '', src = '', lead = false, tile = false, klass = '', notes = [], tag = null, sub = '', children } = $props();
 	const head = $state({ q: '', count: '', onq: null });
 	setContext('panel-head', head);
 </script>
 
-<section id={slugTitle(title)} class="panel{tile ? ' tile' : ''}{lead ? ' lead' : ''}{klass ? ' ' + klass : ''}">
+<section id={anchor || slugTitle(title)} class="panel{tile ? ' tile' : ''}{lead ? ' lead' : ''}{klass ? ' ' + klass : ''}">
 	<div class="shead">
 		<h2>{title}</h2>
 		{#if tag}{@render tag()}{/if}

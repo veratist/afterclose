@@ -268,12 +268,13 @@ divider; and the flat utility tools (theme, scale, privacy). Scope selects
 and tool buttons are flat: transparent, no tile face, border or shadow;
 hover is a 7% ink wash with the ink stepping up. Data is a bare hue glyph
 + word. The deck carries the current destination as an unboxed Barlow
-trigger (hue underline, bare 16px chevron) and the quiet section links for
-the page (numbered, 26px gaps, no leaders; active is a 2px × 18px bone bar
-and ink label). Opening the trigger drops the Contents board as a
+trigger (hue underline, bare 16px chevron) and one quiet section link per
+card on the page (numbered, 26px gaps, no leaders; active is a 2px × 18px bone
+bar and ink label). Opening the trigger drops the Contents board as a
 full-bleed panel sheet flush under the deck seam: headerless four-column
 groups on the 1180 measure, destination icon/number/name/count heads and
-their marked child cards indented 32px under a hairline guide. The open
+their card lists indented 32px under a hairline guide — marked cards as
+glyph-tiled rows, the remaining cards as compact inline links. The open
 sheet casts a two-layer warm drawer shadow. `Data` is a top-bar link, not
 a board group; on Data the deck shows the Data page's sections and the
 board has no active group. Pages set no caption: the deck trigger names
@@ -400,9 +401,9 @@ carries the class legend (`.cstrip`) as the card's static tell.
 
 ### Navigation — the Folio (quiet deck + Contents drawer)
 - **Flat desk bar:** 56px groove strip; wordmark, account/period selects, Data link and ghost tool buttons. Scope controls are transparent, borderless, shadowless 36px targets; rest ink `--text-2`, hover 7% ink wash and `--text-1`; focus ring accent. Data's glyph is the only hue in the bar.
-- **Quiet deck:** sticky 56px strip under the bar. Unboxed current-destination trigger: Barlow 700 1.02rem + 3px hue underline scaling .42→1 on hover/open, bare 16px chevron rotating 180° (no ring); 40px target. Section links for the current page follow at 26px gaps, no leaders: 0.66rem tabular number + 0.9rem Barlow 600 label, 36px height, active = 2px × 18px bone bar + ink label; hover ink + 2px ink underline sweep.
-- **Contents board (Drawer):** trigger opens a full-bleed panel sheet flush under the deck seam (0px gap), with the two-layer drawer cast over the scrim. Content sits on the 1180 measure; four columns (`columns:4`, 30px gaps) at desktop, one column at ≤960px. Headerless destination groups: 2-digit index, 13px destination glyph, Barlow group name, count (`marked / total`; plain total when all cards are marked); marked child cards sit 32px indented under a 1px hairline guide with 23px hue icon tiles and 31px rows. No "current" tag; the active destination group takes a 10% hue wash and hairline inset ring. Data is a top-bar link, not a group.
-- **Interaction:** the trigger is a button with `aria-expanded`/`aria-controls`; Escape, scrim click, link click, header click or route change closes. Section/card links resolve to panel anchors (128px scroll-margin on desktop, 72px top mode). The deck shows the current page's marked sections; on Data it lists the Data page's sections and the board has no active group.
+- **Quiet deck:** sticky 56px strip under the bar. Unboxed current-destination trigger: Barlow 700 1.02rem + 3px hue underline scaling .42→1 on hover/open, bare 16px chevron rotating 180° (no ring); 40px target. One section link per card on the current page follows at 26px gaps, no leaders: 0.66rem tabular number + 0.9rem Barlow 600 label, 36px height, active = 2px × 18px bone bar + ink label; hover ink + 2px ink underline sweep.
+- **Contents board (Drawer):** trigger opens a full-bleed panel sheet flush under the deck seam (0px gap), with the two-layer drawer cast over the scrim. Content sits on the 1180 measure; four columns (`columns:4`, 30px gaps) at desktop, one column at ≤960px. Headerless destination groups: 2-digit index, 13px destination glyph, Barlow group name, plain card total; marked child cards sit 32px indented under a 1px hairline guide with 23px hue icon tiles and 31px rows, followed by the remaining cards as wrapped 0.78rem secondary links (22px column gaps, 6px row gaps) on the same indent; long card titles print shortened labels. No "current" tag; the active destination group takes a 10% hue wash and hairline inset ring. Data is a top-bar link, not a group.
+- **Interaction:** the trigger is a button with `aria-expanded`/`aria-controls`; Escape, scrim click, link click, header click or route change closes. Section/card links resolve to panel anchors (128px scroll-margin on desktop, 72px top mode). The deck lists every card on the current page; on Data it lists the Data page's sections and the board has no active group.
 - **Top mode (≤960px):** deck 52px, 20px section gaps with a right-edge mask fade and horizontal scroll; trigger 36px; board one column, 14px × 16px inner padding, max-height leaves the bar and deck visible; top bar un-sticks and wraps.
 
 ### Shimmer slab (signature)

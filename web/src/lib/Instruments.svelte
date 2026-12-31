@@ -59,7 +59,7 @@
 		<div class="sub">tickers carrying their own rows in this account’s report</div>
 		<div class="sub">the cash leg is not an instrument — no ticker carries financing</div>
 	</Panel>
-	<Panel title={'All instruments' + (info?.asOf ? ' · as of ' + info.asOf : '')} klass="span">
+	<Panel title={'All instruments' + (info?.asOf ? ' · as of ' + info.asOf : '')} anchor="all-instruments" klass="span">
 		{#snippet tag()}
 			<span class="cstrip">
 				{#each counts as c (c.k)}

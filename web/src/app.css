@@ -273,13 +273,17 @@ html[data-theme="light"] .gscrim{ background-color:rgba(66,54,34,.42); }
              0 0 12px 1px color-mix(in srgb, var(--hue) 24%, transparent); }
 .gsl{ font-family:var(--flab); font-weight:600; font-size:.9rem; letter-spacing:.01em;
   color:var(--text-1); }
+.gsub{ display:flex; flex-wrap:wrap; align-items:baseline; gap:6px 22px; margin:8px 0 2px 32px; padding:0; }
+.gsub a{ padding:1px 0; text-decoration:none; color:var(--text-2); font-size:.78rem; line-height:1; }
+.gsub a:hover{ color:var(--text-1); text-decoration:underline; text-decoration-thickness:1px;
+  text-decoration-color:color-mix(in srgb, var(--hue) 45%, transparent); text-underline-offset:3px; }
 html[data-theme="light"] .ggh .ggl,
 html[data-theme="light"] .gmk{ color:var(--ink); }
 html[data-theme="light"] .gmk{ background-color:color-mix(in srgb, var(--hue) 16%, var(--groove));
   box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--hue) 38%, transparent); }
 html[data-theme="light"] .gsig:hover .gmk{ background-color:color-mix(in srgb, var(--hue) 24%, var(--groove));
   box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--hue) 48%, transparent); }
-.ggh:focus-visible, .gsig:focus-visible, .dlink:focus-visible{
+.ggh:focus-visible, .gsig:focus-visible, .gsub a:focus-visible, .dlink:focus-visible{
   outline:2px solid var(--accent); outline-offset:2px; }
 
 .colophon{ margin-top:auto; background-color:var(--groove); border-top:1px solid var(--edge); }
@@ -721,6 +725,7 @@ h2 .i{ opacity:.5; margin-right:7px; }
   .ggrp{ margin-bottom:10px; }
   .ggh .gl{ font-size:.82rem; }
   .gsigs{ margin-left:16px; padding-left:8px; }
+  .gsub{ margin-left:24px; }
   .gsig{ min-height:38px; gap:10px; }
   .gmk{ width:26px; height:26px; border-radius:7px; }
   .gmk .i{ width:14px; height:14px; }
