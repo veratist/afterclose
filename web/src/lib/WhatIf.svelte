@@ -11,7 +11,7 @@
 	import { backfill } from '$lib/backfill.svelte.js';
 	import { desk } from '$lib/desk.svelte.js';
 	import { mask } from '$lib/privacy.svelte.js';
-	import { money, pctVal } from '$lib/fmt.js';
+	import { money, pctVal, dur } from '$lib/fmt.js';
 
 	let { period = '', onperiod } = $props();
 
@@ -80,16 +80,7 @@
 	const ratioText = (v) => (v == null ? '—' : ratioFmt(Number(v)));
 	const moneyText = (v) => (v == null ? '—' : money(Number(v)));
 	const qtyText = (v) => Number(v).toLocaleString('en-US', { maximumFractionDigits: 4 });
-
-	function dur(sec) {
-		if (sec == null) return '—';
-		const s = Math.round(Number(sec));
-		const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600);
-		const m = Math.floor((s % 3600) / 60);
-		if (d) return `${d}d ${h}h ${String(m).padStart(2, '0')}m`;
-		if (h) return `${h}h ${String(m).padStart(2, '0')}m`;
-		return `${m}m`;
-	}
+	const durText = (s) => (s == null ? '—' : dur(s));
 	const dt = (s) => (s ? String(s).slice(0, 16).replace('T', ' ') : '—');
 	const statusText = (s) => (s ? String(s).replaceAll('_', ' ') : '—');
 	const statusOpen = (s) => s === 'open' || s === 'left_censored';
@@ -516,7 +507,7 @@
 				d.profit_factor == null ? sgn(null) : sgn(d.profit_factor, ratioFmt)),
 			row('Expectancy', signedPlain(sgn(s.expectancy, dollarFmt)), signedPlain(sgn(cs.expectancy, dollarFmt)),
 				sgn(d.expectancy, dollarFmt)),
-			row('Avg hold', dur(holdB), dur(holdC),
+			row('Avg hold', durText(holdB), durText(holdC),
 				holdDelta == null ? sgn(null) : sgn(holdDelta, dur)),
 			row('Sharpe', ratioText(b.equity?.sharpe), ratioText(c.equity?.sharpe),
 				d.sharpe == null ? sgn(null) : sgn(d.sharpe, ratioFmt)),
@@ -858,7 +849,7 @@
 												<td>{row.side}</td>
 												<td class="r">{qtyText(row.qty)}</td>
 												<td class="r">{moneyText(row.entry_notional)}</td>
-												<td class="r">{dur(row.hold_seconds)}</td>
+												<td class="r">{durText(row.hold_seconds)}</td>
 												<td class="r">{@render deltaMark(sgn(row.realized, plainMoneyFmt))}</td>
 												<td class="r">
 													{#if row.cf_realized != null}{@render deltaMark(sgn(row.cf_realized, plainMoneyFmt))}

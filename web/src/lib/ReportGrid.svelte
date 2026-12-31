@@ -9,7 +9,7 @@
 	import Fig from '$lib/Fig.svelte';
 	import Seal from '$lib/Seal.svelte';
 import Term from '$lib/Term.svelte';
-	import { money, count, cell, label, pct, pctVal, litFmt, openFlag } from '$lib/fmt.js';
+	import { money, cell, label, pct, pctVal, litFmt, openFlag, dur } from '$lib/fmt.js';
 	import { monthsOf, windowOf, per, windowSub, chrono, spanOf } from '$lib/period.js';
 	import { notesOf } from '$lib/notes.js';
 	import { openFlagIf, perfFlat, spRow, tradeFlat } from '$lib/instruments.js';
@@ -998,7 +998,7 @@ import { packLeads } from '$lib/laws.js';
 				<div class="rail-vals">
 					{#each [['p25', 25], ['p50', 50], ['p75', 75], ['p90', 90]] as [q, pos]}
 						{#if hs[q] != null}
-							<span class="rv" style={`left:${pos}%`}><i>{q}</i><b>{count(hs[q])} s</b></span>
+							<span class="rv" style={`left:${pos}%`}><i>{q}</i><b>{dur(hs[q])}</b></span>
 						{/if}
 					{/each}
 				</div>

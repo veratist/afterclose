@@ -42,6 +42,20 @@ export function count(v) {
 	return uminus(ghost(n.toLocaleString('en-US', { maximumFractionDigits: 0 })));
 }
 
+// Seconds as a human duration: 45s, 12m, 4h 42m, 11d 6h 40m.
+export function dur(sec) {
+	if (sec == null || sec === '') return 'n/a';
+	const n = Number(sec);
+	if (Number.isNaN(n)) return 'n/a';
+	const s = Math.round(n);
+	if (s < 60) return `${s}s`;
+	const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600);
+	const m = Math.floor((s % 3600) / 60);
+	if (d) return `${d}d ${h}h ${String(m).padStart(2, '0')}m`;
+	if (h) return `${h}h ${String(m).padStart(2, '0')}m`;
+	return `${m}m`;
+}
+
 // Percent from a stored FRACTION (0.0425 -> 4.25%).
 export function pct(v) {
 	if (v == null) return 'n/a';
