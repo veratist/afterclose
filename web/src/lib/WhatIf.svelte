@@ -456,14 +456,15 @@
 		};
 	});
 
-	// Pinned preset dock: shrink to a selected bar under the caption bar.
+	// Pinned preset dock: shrink to the selected bar once it reaches its sticky top.
 	$effect(() => {
 		const el = dockEl;
 		if (!el) return;
 		let raf = 0;
 		const sync = () => {
 			const r = el.getBoundingClientRect();
-			const on = r.top <= 56.5 && window.scrollY > 0;
+			const top = parseFloat(getComputedStyle(el).top) || 0;
+			const on = window.scrollY > 0 && r.top <= top + 0.5;
 			if (on === stuck) return;
 			if (on) {
 				dockH = r.height;
