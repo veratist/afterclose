@@ -4,8 +4,6 @@
 	// virtualizes the returned pages.
 	import Panel from './Panel.svelte';
 	import Table from './Table.svelte';
-	import Fig from './Fig.svelte';
-	import Seal from './Seal.svelte';
 	import { instrumentsPage, instrumentValues } from './api.js';
 	import { classOf } from './instruments.js';
 	import { dayOnly } from './period.js';
@@ -51,15 +49,7 @@
 </script>
 
 <div class="grid g2">
-	<Panel title="Instruments in this book" lead=true>
-		<div class="figrow hl">
-			<Seal kind="count" size="xl" />
-			<Fig v={day ? 0 : info ? info.total : '…'} k="count" mode="count" />
-		</div>
-		<div class="sub">tickers carrying their own rows in this account’s report</div>
-		<div class="sub">the cash leg is not an instrument — no ticker carries financing</div>
-	</Panel>
-	<Panel title={'All instruments' + (info?.asOf ? ' · as of ' + info.asOf : '')} anchor="all-instruments" klass="span">
+	<Panel title="All instruments" anchor="all-instruments" klass="span">
 		{#snippet tag()}
 			<span class="cstrip">
 				{#each counts as c (c.k)}
@@ -68,6 +58,11 @@
 				{/each}
 			</span>
 		{/snippet}
+		{#if info && !day}
+			<div class="sub">
+				{info.total} {info.total === 1 ? 'instrument' : 'instruments'} carrying rows in this report{info.asOf ? ` · as of ${info.asOf}` : ''}
+			</div>
+		{/if}
 		{#if day}
 			<div class="sub">no dated per-symbol rows in this window</div>
 		{:else if w && info && info.total === 0 && info.allTotal}

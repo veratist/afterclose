@@ -243,26 +243,27 @@ so the menu strip deep-links) from a fragment dict. Rules that shape them:
   `stackArea`) return markup strings injected via `{@html}`; they must
   wear the global `.cx-*` token classes (parent-scoped rules never reach
   injected nodes) and carry no font-size attributes.
-- Card ownership: Summary is the quick-look tab (Net assets, P&L
-  attribution, Trading calendar, NAV/TWR charts, Holdings snapshot — the
-  latest allocation snapshot, top 5 non-zero classes by absolute total;
-  brief repeats of detail tabs are intended). Holdings owns positions and
-  exposure: Allocation, Holdings, Concentration, Position weights, Cash
-  books, Leverage, FX exposure, Symbol P&L; Concentration is one flat
-  table with an explicit Dimension column so columns align, sub = as_of.
-  Performance owns time series, the Bridge and risk: Risk measures,
-  Windows, Attribution vs benchmark, Contribution by symbol, Chain (sole
-  lead), Money-weighted, Dated flows, Period returns, Monthly returns vs
-  benchmarks, Bridge, Risk ratios, Risk series, Tail risk. The Bridge
-  (opening NAV to closing NAV) prefers windowed attribution merged
-  buckets anchored by NAV records across the attribution span, falls back
-  to perf-summary components. Income owns income, costs and tax: Dividends
-  (sole lead), Dividend symbols, Interest, Idle cash, Borrow fees,
-  Financing legs, Cost lines by account-year, Wash sales, Basis
-  reconciliation, Realized short/long term and Economics; Trading owns
-  Fill structure, Holding time, Flow timing, Fills by hour, Trade summary
-  and Futures roll cost. Retired `/view/costs` and `/view/tax` slugs
-  redirect to `/view/income`.
+- Card ownership: Summary is the quick-look tab (Net asset value lead,
+  NAV bridge, Trading calendar, NAV over time — brief repeats of detail
+  tabs are intended). Holdings owns positions and exposure: Allocation
+  (absorbs Position weights), Holdings, Concentration, Cash books,
+  Leverage, FX exposure, Symbol P&L; Concentration is one flat table with
+  an explicit Dimension column so columns align, sub = as_of. Instruments
+  is the single All instruments card. Performance owns time series and
+  risk: Cumulative TWR (sole lead), Money-weighted return (XIRR), Deposit
+  & withdrawal timing, Dated flows, Period returns, Monthly returns vs
+  benchmarks, Risk & return (ratios, series and tail risk merged), Risk
+  measures vs benchmark, Window performance, Attribution vs benchmark and
+  Contribution to return by symbol. The NAV bridge (opening NAV to closing
+  NAV) prefers windowed attribution merged buckets anchored by NAV records
+  across the attribution span, falls back to perf-summary components.
+  Income owns income, costs and tax: Dividends (sole lead), Dividend
+  symbols, Cash sweep yield, Borrow fees, Interest (absorbs Financing
+  legs), Income & cost lines by account-year, Wash sales, Realized
+  short/long term and Account-year ratios; Trading owns Fill structure,
+  Holding period, Fills by hour, Trade summary, Futures roll cost and Cost
+  basis check. Retired `/view/costs` and `/view/tax` slugs redirect to
+  `/view/income`.
   Realized short/long term prints the selected account's year rows as tiles
   (realized_total headline, ST/LT gain/loss buckets, unrealized block when
   the record carries it); the consolidated `all` space keeps the table.

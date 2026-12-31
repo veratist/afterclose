@@ -285,13 +285,12 @@ and 46px bottom. Sections stack full-width (34px apart); each section is
 headed by a Baseline-aligned title plus provenance source line. Card
 grids fit two columns at ≥480px, 14px gaps; rows top-align and cards take
 their own heights. A row of compact stat/short-table cards (Income's
-Dividends through Financing legs) runs three-up on a 340px card floor,
-auto-fit dropping it to two or one as the viewport narrows. Layout
-economy is a standing requirement: tables wider than half-width (or tall,
-capped ledgers) render as full-width `.span` cards — never half-width
-cards that must scroll; when two row-mates differ strongly in content
-height, one goes full-width or the cards are reordered so pairs match,
-and no card shows a dead half. Stat tiles pack the densest column count
+Dividends, Dividend symbols, Cash sweep yield and Borrow fees) runs two-up;
+tables wider than half-width, tall ledgers and Interest render as
+full-width `.span` cards. Layout economy is a standing requirement: never
+half-width cards that must scroll; when two row-mates differ strongly in
+content height, one goes full-width or the cards are reordered so pairs
+match, and no card shows a dead half. Stat tiles pack the densest column count
 that fits every figure on a 112px per-column floor and leaves no
 singleton row: half-width cards usually run four across, a 3-up card
 folds to 2×2. Full-width tables carry a tighter 7px cell gutter. Tables

@@ -6,71 +6,57 @@ export const navViews = views.filter((x) => x.tab !== 'data');
 // Every card a destination can render, in page order. Titles are the cards'
 // canonical titles; their slugs and dynamic-title panel anchors align.
 export const SECTIONS = {
-	home: [
-		'Net assets',
-		'P&L attribution',
-		'Trading calendar',
-		'NAV over time',
-		'TWR by period',
-		'Holdings snapshot'
-	],
+	home: ['Net asset value', 'NAV bridge', 'Trading calendar', 'NAV over time'],
 	lab: ['Reading your fills'],
 	positions: [
 		'Allocation',
 		'Holdings',
 		'Concentration',
-		'Position weights',
 		'Cash books',
 		'Leverage',
 		'FX exposure',
 		'Symbol P&L'
 	],
-	instruments: ['Instruments in this book', 'All instruments'],
+	instruments: ['All instruments'],
 	perf: [
-		'Chain',
-		'Money-weighted',
+		'Cumulative TWR',
+		'Money-weighted return (XIRR)',
+		'Deposit & withdrawal timing',
 		'Dated flows',
 		'Period returns',
 		'Monthly returns vs benchmarks',
-		'Bridge, opening NAV to closing NAV',
-		'Risk ratios',
-		'Risk series',
-		'Tail risk',
-		'Risk measures',
-		'Windows',
+		'Risk & return',
+		'Risk measures vs benchmark',
+		'Window performance',
 		'Attribution vs benchmark',
-		'Contribution by symbol'
+		'Contribution to return by symbol'
 	],
 	income: [
 		'Dividends',
 		'Dividend symbols',
-		'Interest',
-		'Idle cash',
+		'Cash sweep yield',
 		'Borrow fees',
-		'Financing legs',
-		'Cost lines by account-year',
+		'Interest',
+		'Income & cost lines by account-year',
 		'Wash sales',
-		'Basis reconciliation',
 		'Realized short/long term',
-		'Economics'
+		'Account-year ratios'
 	],
 	trades: [
 		'Fill structure',
-		'Holding time',
-		'Flow timing',
+		'Holding period',
 		'Fills by hour',
 		'Trade summary',
-		'Futures roll cost'
+		'Futures roll cost',
+		'Cost basis check'
 	]
 };
 
 // Marked cards: [title, glyph key].
 export const SIGS = {
 	home: [
-		['Net assets', 'coins'],
-		['P&L attribution', 'bars'],
-		['Trading calendar', 'cal'],
-		['Holdings snapshot', 'layers']
+		['Net asset value', 'coins'],
+		['Trading calendar', 'cal']
 	],
 	lab: [['Reading your fills', 'spark']],
 	positions: [
@@ -78,21 +64,21 @@ export const SIGS = {
 		['Cash books', 'cash'],
 		['Symbol P&L', 'tag']
 	],
-	instruments: [['Instruments in this book', 'book']],
+	instruments: [['All instruments', 'book']],
 	perf: [
-		['Chain', 'link'],
+		['Cumulative TWR', 'link'],
 		['Period returns', 'trend'],
-		['Risk ratios', 'gauge']
+		['Risk & return', 'gauge']
 	],
 	income: [
 		['Dividends', 'drop'],
 		['Interest', 'pct'],
-		['Economics', 'scale']
+		['Account-year ratios', 'scale']
 	],
 	trades: [
 		['Fill structure', 'funnel'],
 		['Trade summary', 'receipt'],
-		['Holding time', 'clock']
+		['Holding period', 'clock']
 	]
 };
 
@@ -102,18 +88,17 @@ export const slugTitle = (title) =>
 // Compact labels for long card titles (deck links and Contents menu).
 const SHORT = {
 	'Monthly returns vs benchmarks': 'Returns vs benchmarks',
-	'Bridge, opening NAV to closing NAV': 'NAV bridge',
-	'Attribution vs benchmark': 'Attribution',
-	'Contribution by symbol': 'Symbol contribution',
-	'Cost lines by account-year': 'Cost lines',
-	'Realized short/long term': 'Realized ST/LT',
-	'Net Asset Value': 'NAV over time'
+	'Attribution vs benchmark': 'Benchmark attribution',
+	'Contribution to return by symbol': 'Symbol contribution',
+	'Income & cost lines by account-year': 'Income & cost lines',
+	'Money-weighted return (XIRR)': 'Money-weighted (XIRR)',
+	'Deposit & withdrawal timing': 'Deposit timing'
 };
 export const shortLabel = (title) => {
 	if (SHORT[title]) return SHORT[title];
 	if (title.startsWith('Holdings as of ')) return 'Holdings';
 	if (title.startsWith('All instruments')) return 'All instruments';
-	if (title.startsWith('Attribution vs ')) return 'Attribution';
+	if (title.startsWith('Attribution vs ')) return 'Benchmark attribution';
 	return title;
 };
 

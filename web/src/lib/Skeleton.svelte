@@ -9,50 +9,54 @@
 	// Titles/kinds mirror the tab trees in $lib/ReportGrid.svelte.
 	const SKEL = {
 		summary: [
-			['Net assets', 'big', 'lead'],
-			['P&L attribution', 'rows'],
-			['Period returns', 'rows', 'span']
+			['Net asset value', 'big', 'lead span'],
+			['NAV bridge', 'rows', 'span'],
+			['Trading calendar', 'rows', 'span'],
+			['NAV over time', 'rows', 'span']
 		],
 		holdings: [
 			['Allocation', 'rows', 'span lead'],
-			['Position weights', 'rows'],
+			['Holdings', 'rows'],
+			['Concentration', 'rows', 'span'],
 			['Cash books', 'rows'],
 			['Leverage', 'tiles'],
 			['FX exposure', 'rows'],
 			['Symbol P&L', 'rows', 'span']
 		],
 		instruments: [
-			['Instruments in this book', 'big', 'lead span'],
-			['Instrument ledger', 'rows'],
-			['Period P&L', 'rows', 'span']
+			['All instruments', 'rows', 'lead span']
 		],
 		perf: [
-			['Chain', 'tiles', 'lead'],
-			['Money-weighted', 'tiles'],
-			['Risk ratios', 'tiles', 'span'],
-			['Risk series', 'rows'],
-			['Tail risk', 'rows', 'span'],
-			['Economics', 'rows', 'span']
+			['Cumulative TWR', 'tiles', 'lead'],
+			['Money-weighted return (XIRR)', 'tiles'],
+			['Deposit & withdrawal timing', 'rows', 'span'],
+			['Dated flows', 'rows', 'span'],
+			['Period returns', 'rows', 'span'],
+			['Monthly returns vs benchmarks', 'rows', 'span'],
+			['Risk & return', 'rows', 'span'],
+			['Risk measures vs benchmark', 'rows', 'span'],
+			['Window performance', 'rows', 'span'],
+			['Attribution vs benchmark', 'rows', 'span'],
+			['Contribution to return by symbol', 'rows', 'span']
 		],
 		income: [
-			['Dividends', 'big', 'lead', 'g3'],
-			['Dividend symbols', 'rows', '', 'g3'],
-			['Interest', 'tiles', '', 'g3'],
-			['Idle cash', 'tiles', '', 'g3'],
-			['Borrow fees', 'tiles', '', 'g3'],
-			['Financing legs', 'rows', '', 'g3'],
-			['Cost lines by account-year', 'rows', 'span'],
-			['Wash sales', 'rows'],
-			['Basis reconciliation', 'rows'],
+			['Dividends', 'big', 'lead'],
+			['Dividend symbols', 'rows'],
+			['Cash sweep yield', 'tiles'],
+			['Borrow fees', 'tiles'],
+			['Interest', 'rows', 'span'],
+			['Income & cost lines by account-year', 'rows', 'span'],
+			['Wash sales', 'rows', 'span'],
 			['Realized short/long term', 'rows', 'span'],
-			['Economics', 'rows', 'span']
+			['Account-year ratios', 'rows', 'span']
 		],
 		trading: [
 			['Fill structure', 'tiles'],
-			['Holding time', 'tiles'],
-			['Flow timing', 'rows'],
+			['Holding period', 'tiles'],
 			['Fills by hour', 'rows', 'span'],
-			['Futures roll cost', 'rows', 'span']
+			['Trade summary', 'rows', 'span'],
+			['Futures roll cost', 'rows', 'span'],
+			['Cost basis check', 'rows', 'span']
 		],
 		data: [
 			['Files', 'rows', 'span'],
@@ -70,15 +74,8 @@
 	</Panel>
 {/snippet}
 
-{#if (SKEL[tab] ?? []).some((x) => x[3] === 'g3')}
-	<div class="grid g3">
-		{#each SKEL[tab].filter((x) => x[3] === 'g3') as [title, body, klass] (title)}
-			{@render skelPanel(title, body, klass)}
-		{/each}
-	</div>
-{/if}
 <div class="grid g2">
-	{#each (SKEL[tab] ?? []).filter((x) => x[3] !== 'g3') as [title, body, klass] (title)}
+	{#each SKEL[tab] ?? [] as [title, body, klass] (title)}
 		{@render skelPanel(title, body, klass)}
 	{/each}
 </div>
