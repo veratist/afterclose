@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/heshiming/afterclose/parse"
+	"github.com/veratist/afterclose/parse"
 )
 
 func fixture(t *testing.T, names ...string) []File {

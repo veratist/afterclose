@@ -6,7 +6,7 @@ import (
 	"io"
 	"net/http"
 
-	"github.com/heshiming/afterclose/store"
+	"github.com/veratist/afterclose/store"
 )
 
 // flexRoutes exposes Flex report setups. Token is write-only: every reply

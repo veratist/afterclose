@@ -12,7 +12,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/heshiming/afterclose/store"
+	"github.com/veratist/afterclose/store"
 )
 
 func postAcct(t *testing.T, srv *httptest.Server, account string, files ...string) int {
@@ -142,7 +142,7 @@ func openSrv(t *testing.T) (*store.Store, *httptest.Server) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	srv := httptest.NewServer(New(st))
+	srv := httptest.NewServer(New(st, nil))
 	t.Cleanup(srv.Close)
 	return st, srv
 }

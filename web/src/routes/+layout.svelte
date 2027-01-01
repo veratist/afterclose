@@ -8,6 +8,7 @@
 	import { pageSections } from '$lib/nav.js';
 	import { account, refreshAccount } from '$lib/account.svelte.js';
 	import { backfill, watchBackfill } from '$lib/backfill.svelte.js';
+	import { startUpdateWatch, stopUpdateWatch } from '$lib/update.svelte.js';
 
 	let { children } = $props();
 
@@ -20,6 +21,13 @@
 	// Background re-parse (statementkit re-pin): poll its status; the footer
 	// strip and cached-report refetches follow $lib/backfill.svelte.js.
 	$effect(() => watchBackfill());
+
+	// Daily update state: an automatic install restarts the server; the
+	// watcher reloads the page once the new build answers.
+	$effect(() => {
+		startUpdateWatch();
+		return () => stopUpdateWatch();
+	});
 	const bfPct = $derived(
 		backfill.total ? Math.round((100 * backfill.done) / backfill.total) : 0
 	);
@@ -53,6 +61,7 @@
 	let here = $derived.by(() => {
 		const p = page.url.pathname;
 		if (p === '/data') return 'data';
+		if (p === '/settings') return 'settings';
 		if (p.startsWith('/jobs/')) return resolveTab(page.url.searchParams.get('tab') || 'summary');
 		const m = /^\/view\/([\w-]+)(?:\/|$)/.exec(p);
 		return m ? resolveTab(m[1]) : '';

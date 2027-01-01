@@ -17,7 +17,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/heshiming/afterclose/parse"
+	"github.com/veratist/afterclose/parse"
 )
 
 // lawKey is the settings row storing the overlay rule version.

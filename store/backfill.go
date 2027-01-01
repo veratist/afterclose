@@ -6,7 +6,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/heshiming/afterclose/parse"
+	"github.com/veratist/afterclose/parse"
 )
 
 // BackfillStatus describes the background re-parse that serve starts when

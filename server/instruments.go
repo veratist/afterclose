@@ -7,7 +7,7 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/heshiming/afterclose/store"
+	"github.com/veratist/afterclose/store"
 )
 
 func instrumentsRoutes(m *http.ServeMux, st *store.Store) {

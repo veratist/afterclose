@@ -9,12 +9,13 @@ import (
 	"path/filepath"
 	"strings"
 
+	_ "github.com/veratist/afterclose/native" // keys the link to the native lib stamp
+	"github.com/veratist/afterclose/pull"
+	"github.com/veratist/afterclose/server"
+	"github.com/veratist/afterclose/store"
+	"github.com/veratist/afterclose/update"
+	"github.com/veratist/afterclose/web"
 	sk "github.com/veratist/statementkit/bindings/go"
-	_ "github.com/heshiming/afterclose/native" // keys the link to the native lib stamp
-	"github.com/heshiming/afterclose/pull"
-	"github.com/heshiming/afterclose/server"
-	"github.com/heshiming/afterclose/store"
-	"github.com/heshiming/afterclose/web"
 )
 
 func env(key, def string) string {
@@ -68,7 +69,10 @@ func serve() error {
 	if err := st.StartBackfill(); err != nil {
 		fmt.Fprintln(os.Stderr, "library backfill:", err)
 	}
-	m := server.New(st)
+	up := update.New(st, version)
+	m := server.New(st, up)
+	// Daily release check + auto-install/restart (Loop no-ops for dev builds).
+	go up.Loop(context.Background())
 	if os.Getenv("AFTERCLOSE_FLEX_OFF") != "1" {
 		go pull.New(st, filepath.Join(dir, "flex")).Loop(context.Background())
 	}
@@ -80,6 +84,9 @@ func serve() error {
 	return http.ListenAndServe(bind, root)
 }
 
+// version is stamped by -ldflags "-X main.version=...".
+var version = "dev"
+
 func main() {
 	if len(os.Args) > 1 && os.Args[1] == "serve" {
 		if err := serve(); err != nil {
@@ -89,6 +96,7 @@ func main() {
 		return
 	}
 	if len(os.Args) > 1 && os.Args[1] == "version" {
+		fmt.Println("afterclose", version)
 		fmt.Println("statementkit lib:", sk.Version())
 		return
 	}

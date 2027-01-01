@@ -1,7 +1,8 @@
 // Contents board metadata: destination groups, section lists and card marks.
 import { views } from './views.js';
 
-export const navViews = views.filter((x) => x.tab !== 'data');
+// Report destinations only; Data and Settings are single-page tools.
+export const navViews = views.filter((x) => x.href.startsWith('/view/'));
 
 // Every card a destination can render, in page order. Titles are the cards'
 // canonical titles; their slugs and dynamic-title panel anchors align.

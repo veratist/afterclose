@@ -21,6 +21,7 @@ Related docs: [dev-database.md](dev-database.md) (schema + mock rows),
 | `lab/` | `dec.go` `fill.go` `ledger.go` `calendar.go` `metrics.go` `query.go` `rules.go` `answer.go` `sweeps.go` | exact-decimal trade ledger, NYSE calendar, report metrics, strict query/rule decode, what-if evaluation, sweeps and fragility |
 | `parse/` | `parse.go` | the ONLY statementkit caller: one session → per-target JSON + meta |
 | `pull/` | `flex.go` | IB Flex Web Service engine: fetch-only, spool, dedup, hand-off to `store.Import` |
+| `update/` | `update.go` `install.go` `restart_unix.go` `restart_windows.go` | daily GitHub release check, checksum-verified asset download, in-place executable swap and restart |
 | `web/` | `web.go` | `//go:embed all:frontend_dist` |
 | `native/` | (build output) | statementkit checkout at the pinned tag, `libstatementkit_c.a`, `env.sh` (CGO flags), `libstamp.go` (keys the Go link cache to the lib hash) |
 
@@ -41,7 +42,10 @@ it — any lib rebuild busts the cache and forces a real relink.
    Runs after Open so it only ever parses against the post-migration
    schema. First heals the `fills` snapshot from stored `trades` reports
    when its law or input signature moved (no parsing).
-4. `server.New(st)` — the `/api` mux.
+4. `server.New(st, up)` — the `/api` mux; `update.New(st, version)` also
+   runs `Loop` in a goroutine: on boot (when the last check is ≥24h old) and
+   hourly it checks the GitHub release, and when `update.auto` is on (default)
+   installs and restarts onto a newer build (dev builds never check).
 5. unless `AFTERCLOSE_FLEX_OFF=1`: `go pull.New(st, <data>/flex).Loop(ctx)`
    — Flex engine on a 5-minute tick.
 6. `http.ListenAndServe(AFTERCLOSE_BIND)` (default `127.0.0.1:8172`) over
@@ -50,7 +54,16 @@ it — any lib rebuild busts the cache and forces a real relink.
 
 Env vars: `AFTERCLOSE_DATA_DIR` (default `data`), `AFTERCLOSE_BIND`,
 `AFTERCLOSE_FLEX_OFF=1` (silence the puller for manual tests),
-`AFTERCLOSE_FLEX_URL` (Flex base-URL override, test-only).
+`AFTERCLOSE_FLEX_URL` (Flex base-URL override, test-only),
+`AFTERCLOSE_UPDATE_URL` (releases API base override, tests/drills).
+
+Update routes: `GET /api/update` (Status), `POST /api/update/check` (run a
+check; auto-installs when enabled), `POST /api/update/apply` (install the
+available release), `POST /api/update/auto` (`{"auto": bool}`). Settings keys
+`update.auto` (`1`/`0`, default on) and `update.last_check` (RFC3339) live in
+the `settings` table. Release assets are `afterclose_<ver>_<os>_<arch>.tar.gz`
+(`.zip` on Windows) plus `SHA256SUMS`; on Windows the running exe is renamed
+to `.old` before the swap and `*.old` is removed at next boot.
 
 ## Data flow
 

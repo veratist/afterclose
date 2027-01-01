@@ -13,7 +13,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/heshiming/afterclose/store"
+	"github.com/veratist/afterclose/store"
 )
 
 func newTest(t *testing.T) *httptest.Server {
@@ -23,7 +23,7 @@ func newTest(t *testing.T) *httptest.Server {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { st.Close() })
-	srv := httptest.NewServer(New(st))
+	srv := httptest.NewServer(New(st, nil))
 	t.Cleanup(srv.Close)
 	return srv
 }

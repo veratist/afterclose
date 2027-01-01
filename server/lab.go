@@ -9,8 +9,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/heshiming/afterclose/lab"
-	"github.com/heshiming/afterclose/store"
+	"github.com/veratist/afterclose/lab"
+	"github.com/veratist/afterclose/store"
 )
 
 func labRoutes(m *http.ServeMux, st *store.Store) {

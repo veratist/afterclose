@@ -6,6 +6,7 @@
 
 GO ?= go
 SK_TAG := v0.8.0
+VERSION ?= 0.1.0
 ENV := . native/env.sh &&
 
 native: native/statementkit/target/release/libstatementkit_c.a
@@ -35,6 +36,6 @@ dev2: native
 
 build: native
 	cd web && npm run build
-	$(ENV) $(GO) build -o bin/afterclose ./cmd/afterclose
+	$(ENV) $(GO) build -ldflags "-X main.version=$(VERSION)" -o bin/afterclose ./cmd/afterclose
 
 .PHONY: native test vet dev2 build

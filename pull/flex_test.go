@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/heshiming/afterclose/store"
+	"github.com/veratist/afterclose/store"
 )
 
 // fixed clock: a Monday noon ET — weekday-stable for alreadyPulled.

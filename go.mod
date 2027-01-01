@@ -1,4 +1,4 @@
-module github.com/heshiming/afterclose
+module github.com/veratist/afterclose
 
 go 1.26.0
 

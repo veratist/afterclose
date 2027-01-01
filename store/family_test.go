@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/heshiming/afterclose/parse"
+	"github.com/veratist/afterclose/parse"
 )
 
 func TestFamilyDirectoryAndConsolidation(t *testing.T) {

@@ -8,7 +8,8 @@ export const views = [
 	{ v: 'perf', tab: 'perf', href: '/view/perf', full: 'Performance', short: 'Perf' },
 	{ v: 'income', tab: 'income', href: '/view/income', full: 'Income, costs & tax', short: 'Income' },
 	{ v: 'trades', tab: 'trading', href: '/view/trading', full: 'Trading', short: '' },
-	{ v: 'data', tab: 'data', href: '/data', full: 'Data', short: '' }
+	{ v: 'data', tab: 'data', href: '/data', full: 'Data', short: '' },
+	{ v: 'data', tab: 'settings', href: '/settings', full: 'Settings', short: '' }
 ];
 
 // Retired slugs from the costs/tax merge into income.

@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/heshiming/afterclose/parse"
+	"github.com/veratist/afterclose/parse"
 )
 
 func dec(s string) Dec {

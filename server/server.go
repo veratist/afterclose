@@ -9,14 +9,16 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/heshiming/afterclose/parse"
-	"github.com/heshiming/afterclose/store"
+	"github.com/veratist/afterclose/parse"
+	"github.com/veratist/afterclose/store"
+	"github.com/veratist/afterclose/update"
 )
 
 const maxImport = 64 << 20 // per file
 
-// New routes every /api path; mux patterns require Go 1.22+.
-func New(st *store.Store) http.Handler {
+// New routes every /api path; mux patterns require Go 1.22+. up carries
+// the update/apply routes; nil disables them (tests without an updater).
+func New(st *store.Store, up *update.Updater) http.Handler {
 	m := http.NewServeMux()
 	m.HandleFunc("GET /api/accounts", func(w http.ResponseWriter, r *http.Request) {
 		dir, err := st.AccountDirectory()
@@ -155,7 +157,40 @@ func New(st *store.Store) http.Handler {
 	rowsRoutes(m, st)
 	instrumentsRoutes(m, st)
 	labRoutes(m, st)
+	if up != nil {
+		updateRoutes(m, st, up)
+	}
 	return m
+}
+
+// updateRoutes: the settings page drives checks and installs; a check
+// installs automatically only when the auto setting is on.
+func updateRoutes(m *http.ServeMux, st *store.Store, up *update.Updater) {
+	m.HandleFunc("GET /api/update", func(w http.ResponseWriter, r *http.Request) {
+		writeJSON(w, up.Status(), nil)
+	})
+	m.HandleFunc("POST /api/update/check", func(w http.ResponseWriter, r *http.Request) {
+		up.Run(r.Context())
+		writeJSON(w, up.Status(), nil)
+	})
+	m.HandleFunc("POST /api/update/apply", func(w http.ResponseWriter, r *http.Request) {
+		up.StartApply()
+		writeJSON(w, up.Status(), nil)
+	})
+	m.HandleFunc("POST /api/update/auto", func(w http.ResponseWriter, r *http.Request) {
+		var body struct {
+			Auto *bool `json:"auto"`
+		}
+		if err := json.NewDecoder(io.LimitReader(r.Body, 1<<12)).Decode(&body); err != nil || body.Auto == nil {
+			jsonErr(w, 400, "bad request")
+			return
+		}
+		if err := st.SetUpdateAuto(*body.Auto); err != nil {
+			jsonErr(w, 500, err.Error())
+			return
+		}
+		writeJSON(w, up.Status(), nil)
+	})
 }
 
 // importHandler takes multipart files[] (a .zip part is unpacked into

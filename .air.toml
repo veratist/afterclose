@@ -1,5 +1,7 @@
 # Hot-reload the dev2 backend: rebuild + restart on .go changes.
-# Started by web/package.json's dev2 (dev:go script).
+# Started by web/package.json's dev2 (dev:go script), which sets
+# AFTERCLOSE_DATA_DIR=data-dev and AFTERCLOSE_BIND so the default ./data
+# database is never touched by the dev loop.
 root = "."
 tmp_dir = "tmp"
 
@@ -16,7 +18,3 @@ tmp_dir = "tmp"
   send_interrupt = true
   kill_delay = "2s"
   stop_on_error = false # a broken edit keeps the last working server up
-
-[env]
-  AFTERCLOSE_DATA_DIR = "data-dev"
-  AFTERCLOSE_BIND = "127.0.0.1:8172"

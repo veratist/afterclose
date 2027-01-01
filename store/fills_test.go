@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/heshiming/afterclose/parse"
+	"github.com/veratist/afterclose/parse"
 )
 
 const metaA = `{"accounts":["A"],"files":[{"format":"ibkr-flex-xml"}]}`

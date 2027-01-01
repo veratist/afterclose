@@ -8,6 +8,7 @@
 	import { captionbar } from './captionbar.svelte.js';
 	import { account, selectAccount, accountLabel } from './account.svelte.js';
 	import { mask } from './privacy.svelte.js';
+	import { update } from './update.svelte.js';
 
 	let { tab, here, period } = $props();
 
@@ -62,6 +63,12 @@
 			<span class="dtile"><Icon name="data" /></span>
 			<span class="dname">Data</span>
 		</a>
+		<a class="dlink" data-v="data" href="/settings" title="Settings"
+			aria-current={tab === 'settings' ? 'page' : undefined}>
+			<span class="dtile"><Icon name="settings" /></span>
+			<span class="dname">Settings</span>
+			{#if update.available}<span class="dot" title="Update available" aria-label="Update available"></span>{/if}
+		</a>
 	</div>
 	<span class="vsep" aria-hidden="true"></span>
 	<div class="tools">
@@ -73,5 +80,12 @@
 	.mark a {
 		color: var(--text-1);
 		text-decoration: none;
+	}
+	.dot {
+		width: 7px;
+		height: 7px;
+		border-radius: 50%;
+		background: var(--accent);
+		flex: none;
 	}
 </style>

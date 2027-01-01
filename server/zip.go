@@ -8,7 +8,7 @@ import (
 	"path"
 	"strings"
 
-	"github.com/heshiming/afterclose/store"
+	"github.com/veratist/afterclose/store"
 )
 
 const maxUnzip = 256 << 20 // summed unzipped bytes per archive

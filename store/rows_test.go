@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/heshiming/afterclose/parse"
+	"github.com/veratist/afterclose/parse"
 )
 
 func imported(t *testing.T) (*Store, int64) {

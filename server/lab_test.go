@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/heshiming/afterclose/lab"
+	"github.com/veratist/afterclose/lab"
 )
 
 func postLab(t *testing.T, u, body string) (int, string) {

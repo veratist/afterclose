@@ -17,7 +17,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/heshiming/afterclose/parse"
+	"github.com/veratist/afterclose/parse"
 	_ "modernc.org/sqlite"
 )
 
