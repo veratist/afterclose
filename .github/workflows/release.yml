@@ -126,7 +126,7 @@ jobs:
         with:
           name: frontend_dist
           path: web/frontend_dist
-      - name: build and package
+      - name: Build
         shell: bash
         run: |
           set -euo pipefail
@@ -134,15 +134,40 @@ jobs:
           mkdir -p dist pkg
           BIN=afterclose
           if [ "$GOOS" = windows ]; then BIN=afterclose.exe; fi
-          go build -trimpath -ldflags "-s -w -X main.version=${VERSION}" \
-            -o "dist/$BIN" ./cmd/afterclose
-          test "$(./dist/$BIN version | head -1)" = "afterclose ${VERSION}"
-          cp "dist/$BIN" LICENSE README.md pkg/
-          if [ "$GOOS" != windows ]; then
-            tar -czf "dist/afterclose_${VERSION}_${GOOS}_${GOARCH}.tar.gz" \
-              -C pkg "$BIN" LICENSE README.md
+          echo "GOOS=$GOOS GOARCH=$GOARCH CC=${CC:-unset} CGO_LDFLAGS=${CGO_LDFLAGS:-unset}"
+          if ! go build -trimpath -ldflags "-s -w -X main.version=${VERSION}" \
+              -o "dist/$BIN" ./cmd/afterclose > build.log 2>&1; then
+            msg=$(tail -c 1200 build.log | tr '\n' '|' | tr -d '\r' | sed 's/%/%25/g')
+            echo "::error title=go build failed::$msg"
+            exit 1
           fi
-      - name: Zip archive (Windows)
+          cp "dist/$BIN" LICENSE README.md pkg/
+      - name: Verify version
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="${GITHUB_REF_NAME#v}"
+          BIN=afterclose
+          if [ "$GOOS" = windows ]; then BIN=afterclose.exe; fi
+          if ! out=$(./dist/$BIN version 2>&1); then
+            msg=$(echo "$out" | tr '\n' '|' | tr -d '\r' | sed 's/%/%25/g')
+            echo "::error title=version run failed::$msg"
+            exit 1
+          fi
+          first="${out%%$'\n'*}"
+          if [ "$first" != "afterclose ${VERSION}" ]; then
+            echo "::error title=version mismatch::got '$first', want 'afterclose ${VERSION}'"
+            exit 1
+          fi
+      - name: Package (Unix)
+        if: ${{ matrix.goos != 'windows' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="${GITHUB_REF_NAME#v}"
+          tar -czf "dist/afterclose_${VERSION}_${GOOS}_${GOARCH}.tar.gz" \
+            -C pkg afterclose LICENSE README.md
+      - name: Package (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
