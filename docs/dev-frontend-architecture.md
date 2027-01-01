@@ -255,8 +255,11 @@ so the menu strip deep-links) from a fragment dict. Rules that shape them:
   benchmarks, Risk & return (ratios, series and tail risk merged), Risk
   measures vs benchmark, Window performance, Attribution vs benchmark and
   Contribution to return by symbol. The NAV bridge (opening NAV to closing
-  NAV) prefers windowed attribution merged buckets anchored by NAV records
-  across the attribution span, falls back to perf-summary components.
+  NAV) spans the picked window's NAV lead: attribution blocks inside the
+  window and the perf-summary rollup (only when the pick contains its whole
+  span) feed the buckets, and the residual closes the gap they leave.
+  Consolidated/family windows carrying several accounts' records render no
+  bridge.
   Income owns income, costs and tax: Dividends (sole lead), Dividend
   symbols, Cash sweep yield, Borrow fees, Interest (absorbs Financing
   legs), Income & cost lines by account-year, Wash sales, Realized

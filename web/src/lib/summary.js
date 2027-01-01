@@ -3,16 +3,17 @@
 import { spanOf } from './period.js';
 
 // Window opening NAV: the head record's own opening, else the closing of
-// the record just before the window, else the head's closing. headFlow is
-// the flow a closing-based opening already contains — P&L must not
-// subtract it twice.
+// the record just before the window, else the head's closing net of its
+// own P&L and flow (the state it was booked from).
 function leadOpen(all, rs) {
 	if (!rs.length) return null;
 	const f = rs[0];
-	if (f.opening_nav != null) return { open: f.opening_nav, headFlow: 0 };
+	if (f.opening_nav != null) return f.opening_nav;
 	const i = all.indexOf(f);
-	if (i > 0 && all[i - 1].closing_nav != null) return { open: all[i - 1].closing_nav, headFlow: 0 };
-	return f.closing_nav != null ? { open: f.closing_nav, headFlow: f.flows_net ?? 0 } : null;
+	if (i > 0 && all[i - 1].closing_nav != null) return all[i - 1].closing_nav;
+	if (f.closing_nav == null) return null;
+	const flow = f.flows_net ?? f.components?.['Deposits & Withdrawals'] ?? 0;
+	return f.closing_nav - (f.period_pnl ?? 0) - flow;
 }
 
 // Net flows over the window's nav records. Flex days carry flows_net or
@@ -38,14 +39,10 @@ function windowFlows(rs) {
 // all: every nav record; rs: the windowed ones; tail: the closing anchor,
 // the window's last record or the caller's fallback (perf-summary).
 export function windowLead(all, rs, tail) {
-	const lo =
-		leadOpen(all, rs) ?? (tail?.opening_nav != null ? { open: tail.opening_nav, headFlow: 0 } : null);
-	const open = lo?.open;
+	const open = leadOpen(all, rs) ?? (tail?.opening_nav != null ? tail.opening_nav : null);
 	const close = tail?.closing_nav;
 	const flows = windowFlows(rs);
-	// Change = P&L identity: NAV change net of net flows. A close-based
-	// opening already contains the head record's own flow.
-	const pnl = open != null && close != null ? close - open - ((flows ?? 0) - lo.headFlow) : null;
+	const pnl = open != null && close != null ? close - open - (flows ?? 0) : null;
 	// Change % = window P&L over the window opening NAV — the start pins
 	// to the period pick; the whole-import TWR chain is a different number.
 	const pct = open != null && open > 0 && pnl != null ? pnl / open : null;

@@ -10,7 +10,7 @@
 	import Seal from '$lib/Seal.svelte';
 import Term from '$lib/Term.svelte';
 	import { money, cell, label, pct, pctVal, litFmt, openFlag, dur } from '$lib/fmt.js';
-	import { monthsOf, windowOf, per, windowSub, chrono, spanOf } from '$lib/period.js';
+	import { monthsOf, windowOf, per, windowSub, chrono, spanOf, contained } from '$lib/period.js';
 	import { notesOf } from '$lib/notes.js';
 	import { openFlagIf, perfFlat, spRow, tradeFlat } from '$lib/instruments.js';
 	import { buildAllocBand } from '$lib/alloc.js';
@@ -67,7 +67,17 @@ import { packLeads } from '$lib/laws.js';
 	const wsub = (name, wide = false) => windowSub(sources, name, wide);
 
 	// Attribution buckets print in this order under plain-English names.
-	const ATTR_ORDER = ['mtm', 'income', 'fees', 'tax', 'fx', 'flows'];
+	const ATTR_ORDER = ['mtm', 'income', 'fees', 'tax', 'fx', 'other', 'flows'];
+	// perf-summary is a whole-file PA rollup: its component names fold
+	// onto the bridge's buckets ('Change in NAV' is the total).
+	const PS_BUCKET = {
+		'Mark-to-Market': 'mtm',
+		Dividends: 'income',
+		Interest: 'income',
+		Commissions: 'fees',
+		Other: 'other',
+		'Deposits & Withdrawals': 'flows'
+	};
 	// Bridge x-axis keys stay short enough for a half-width card; the hover
 	// card carries the full bucket name.
 	const WF_SHORT = {
@@ -223,20 +233,8 @@ import { packLeads } from '$lib/laws.js';
 			return v == null || !/^-?[\d.]+$/.test(v) ? p : { ...p, rec: String(p.rec).replace('{"', `{"nav":${v},"`) };
 		});
 	});
-	// The perf-summary components block feeds the fallback NAV waterfall.
+	// The perf-summary components block is a whole-file rollup.
 	const psRec = $derived((t('perf-summary').records ?? [])[0] ?? null);
-	const psWfRows = $derived.by(() => {
-		if (!psRec?.components || psRec.opening_nav == null || psRec.closing_nav == null) return [];
-		const out = [{ k: 'Opening', to: psRec.opening_nav, kind: 'anchor' }];
-		let cum = psRec.opening_nav;
-		for (const [k, v] of Object.entries(psRec.components)) {
-			if (k === 'Change in NAV' || typeof v !== 'number' || !v) continue;
-			out.push({ k: WF_SHORT[k] ?? k, full: k, from: cum, to: cum + v, v, raw: money(v) });
-			cum += v;
-		}
-		out.push({ k: 'Closing', to: psRec.closing_nav, kind: 'anchor' });
-		return out;
-	});
 	// Risk measures are long (one record per measure); pivot measures ×
 	// benchmarks into columns. The measure name is the field key, so cell()
 	// formats each row by it (ratio 3dp, *_pct 2dp, vami 2dp…).
@@ -309,58 +307,73 @@ import { packLeads } from '$lib/laws.js';
 	// (wfRows idiom); no pair prints n/a, never a patched number. The
 	// snapshot gate keeps that pair, so the head reads the kept literal.
 	const allocNav = $derived(allocLast?.nav ?? null);
-	// Waterfall pairs the newest windowed attribution record with the NAV
-	// record of the same period for honest opening/closing anchors.
+	// The bridge spans the picked window: its NAV lead gives the opening and
+	// closing anchors, attribution blocks inside the window and the
+	// perf-summary rollup (only when the pick contains its whole span) give
+	// the buckets, and the residual closes the gap they leave.
 	const bridge = $derived.by(() => {
-		const attrs = recs('attribution');
-		if (attrs.length) {
-			const allNav = t('nav-series').records ?? [];
-			const from = attrs[0].period_from;
-			const to = attrs[attrs.length - 1].period_to;
-			const navRows = allNav.filter((r) => r.period_to >= from && r.period_from <= to);
-			const nav = last(navRows) ?? last(recs('perf-summary'));
-			const lead = windowLead(allNav, navRows, nav);
-			const attr = mergeAttr(attrs);
-			if (attr && lead.open != null && lead.close != null) {
-				const rows = [{ k: 'Opening', to: lead.open, kind: 'anchor' }];
-				let cum = lead.open;
-				for (const k of ATTR_ORDER) {
-					const v = attr.buckets?.[k];
-					if (v == null || v === 0) continue;
-					const full = label(k);
-					rows.push({
-						k: WF_SHORT[k] ?? full,
-						full,
-						from: cum,
-						to: cum + v,
-						v,
-						raw: money(v),
-						kind: k === 'flows' ? 'flow' : v >= 0 ? 'up' : 'down'
-					});
-					cum += v;
-				}
-				if (attr.residual != null && attr.residual !== 0) {
-					rows.push({
-						k: 'Residual',
-						from: cum,
-						to: cum + attr.residual,
-						v: attr.residual,
-						raw: money(attr.residual),
-						kind: attr.residual >= 0 ? 'up' : 'down'
-					});
-					cum += attr.residual;
-				}
-				rows.push({ k: 'Closing', to: lead.close, kind: 'anchor' });
-				const sub = attrs.length > 1 ? spanOf(attrs) : (attrs[0].period ?? attrs[0].period_from);
-				return { rows, sub, notes: notes('attribution') };
+		const rs = recs('nav-series');
+		// A consolidated window carries several accounts' records; one
+		// bridge cannot foot them against a single NAV chain.
+		if (new Set(rs.map((r) => r.account).filter(Boolean)).size > 1)
+			return { rows: [], sub: '', notes: [] };
+		const nav = last(rs) ?? last(recs('perf-summary'));
+		const lead = windowLead(t('nav-series').records ?? [], rs, nav);
+		if (lead.open == null || lead.close == null) return { rows: [], sub: '', notes: [] };
+		const ps = psRec?.components && psRec.opening_nav != null && (!w || contained(psRec, w))
+			? psRec
+			: null;
+		const attrs = recs('attribution').filter((r) => !ps ||
+			r.period_to < ps.period_from || r.period_from > ps.period_to);
+		const attr = mergeAttr(attrs);
+		const buckets = {};
+		if (ps) {
+			for (const [k, v] of Object.entries(ps.components)) {
+				const b = PS_BUCKET[k];
+				if (b && typeof v === 'number') buckets[b] = (buckets[b] ?? 0) + v;
 			}
-			return { rows: [], sub: '', notes: notes('attribution') };
 		}
-		if (psWfRows.length) {
-			const sub = psRec?.period_from && psRec?.period_to ? `${psRec.period_from} → ${psRec.period_to}` : '';
-			return { rows: psWfRows, sub, notes: notes('perf-summary') };
+		if (attr) {
+			for (const [k, v] of Object.entries(attr.buckets))
+				if (v != null) buckets[k] = (buckets[k] ?? 0) + v;
 		}
-		return { rows: [], sub: '', notes: [] };
+		// Decomposition flows, when the blocks carry them, else the window's
+		// NAV flows.
+		const flows = buckets.flows != null ? buckets.flows : (lead.flows ?? 0);
+		if (flows) buckets.flows = flows; else delete buckets.flows;
+		const rows = [{ k: 'Opening', to: lead.open, kind: 'anchor' }];
+		let cum = lead.open;
+		for (const k of ATTR_ORDER) {
+			const v = buckets[k];
+			if (v == null || v === 0) continue;
+			const full = label(k);
+			rows.push({
+				k: WF_SHORT[k] ?? full,
+				full,
+				from: cum,
+				to: cum + v,
+				v,
+				raw: money(v),
+				kind: k === 'flows' ? 'flow' : v >= 0 ? 'up' : 'down'
+			});
+			cum += v;
+		}
+		const resid = lead.close - lead.open - ATTR_ORDER.reduce((s, k) => s + (buckets[k] ?? 0), 0);
+		rows.push({
+			k: 'Residual',
+			from: cum,
+			to: cum + resid,
+			v: resid,
+			raw: money(resid),
+			kind: resid >= 0 ? 'up' : 'down'
+		});
+		rows.push({ k: 'Closing', to: lead.close, kind: 'anchor' });
+		const sub = lead.span ?? nav?.period ?? (nav ? spanOf([nav]) : '');
+		const nts = [...new Set([
+			...(ps ? notes('perf-summary') : []),
+			...(attrs.length ? notes('attribution') : [])
+		])];
+		return { rows, sub, notes: nts };
 	});
 
 	// as-of charts read the report fragments like every other card.
@@ -458,9 +471,9 @@ import { packLeads } from '$lib/laws.js';
 			<div class="sub">
 				{leadSpan ?? nav?.period ?? (nav ? spanOf([nav]) : 'no NAV record in this set')}
 			</div>
-			{#if open || pnl != null}
+			{#if open != null || pnl != null}
 				<div class="grid tiles" style="margin:26px 0 0">
-					{#if open}
+					{#if open != null}
 						<div><span class="sub"><Seal kind="money" />Opening NAV</span><Fig v={open} k="opening_nav" /></div>
 						<div>
 							<span class="sub"><Seal kind="money" />Deposits &amp; withdrawals</span>
