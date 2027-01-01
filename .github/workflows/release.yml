@@ -1,0 +1,95 @@
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  web:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+        working-directory: web
+      - run: npm run build
+        working-directory: web
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frontend_dist
+          path: web/frontend_dist
+
+  build:
+    needs: web
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            goos: linux
+            goarch: amd64
+          - os: ubuntu-24.04-arm
+            goos: linux
+            goarch: arm64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: dtolnay/rust-toolchain@stable
+      - run: make native
+      - uses: actions/download-artifact@v4
+        with:
+          name: frontend_dist
+          path: web/frontend_dist
+      - name: build and package
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          . native/env.sh
+          mkdir -p dist pkg
+          go build -trimpath -ldflags "-s -w -X main.version=${VERSION}" \
+            -o dist/afterclose ./cmd/afterclose
+          test "$(./dist/afterclose version | head -1)" = "afterclose ${VERSION}"
+          cp dist/afterclose LICENSE README.md pkg/
+          tar -czf "dist/afterclose_${VERSION}_${GOOS}_${GOARCH}.tar.gz" \
+            -C pkg afterclose LICENSE README.md
+        env:
+          GOOS: ${{ matrix.goos }}
+          GOARCH: ${{ matrix.goarch }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: archive-${{ matrix.goos }}-${{ matrix.goarch }}
+          path: dist/afterclose_*.tar.gz
+
+  release:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: archive-*
+          merge-multiple: true
+          path: dist
+      - name: publish release
+        run: |
+          cd dist
+          sha256sum afterclose_*.tar.gz > SHA256SUMS
+          gh release create "${GITHUB_REF_NAME}" afterclose_*.tar.gz SHA256SUMS \
+            --repo "${GITHUB_REPOSITORY}" \
+            --title "Afterclose ${GITHUB_REF_NAME#v}" --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
