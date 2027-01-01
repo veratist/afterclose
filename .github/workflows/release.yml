@@ -112,8 +112,16 @@ jobs:
             cargo build --release -p statementkit-c
             lib="$(pwd)/target/release"
           fi
-          if [ "$RUNNER_OS" = Windows ]; then lib="$(cygpath -m "$lib")"; fi
-          echo "CGO_LDFLAGS=-L$lib" >> "$GITHUB_ENV"
+          cd ../..
+          # Same files `make native` writes: env.sh for local runs, libstamp.go
+          # because the native package is generated (native/ is gitignored).
+          mkdir -p native
+          printf 'export CGO_LDFLAGS="-L%s"\n' "$lib" > native/env.sh
+          printf 'package native\n\n// LibStamp keys the Go link cache to the libstatementkit_c.a hash.\nconst LibStamp = "%s"\n' \
+            "$(sha256sum "$lib/libstatementkit_c.a" | cut -c1-16)" > native/libstamp.go
+          cgo_lib="$lib"
+          if [ "$RUNNER_OS" = Windows ]; then cgo_lib="$(cygpath -m "$lib")"; fi
+          echo "CGO_LDFLAGS=-L$cgo_lib" >> "$GITHUB_ENV"
       - uses: actions/download-artifact@v4
         with:
           name: frontend_dist

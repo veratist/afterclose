@@ -32,7 +32,7 @@ cd web && npm install
 npm run dev2     # dev UI+API: Vite :8171, API :8172, data in data-dev/
 ```
 
-`make build` stamps the app version (default `0.1.1`; override with
+`make build` stamps the app version (default `0.1.2`; override with
 `make build VERSION=x.y.z`).
 
 ## Usage

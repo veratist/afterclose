@@ -6,7 +6,7 @@
 
 GO ?= go
 SK_TAG := v0.8.1
-VERSION ?= 0.1.1
+VERSION ?= 0.1.2
 # Windows links the static lib built by the mingw C toolchain, not the host:
 # x86_64-pc-windows-gnu (amd64) or aarch64-pc-windows-gnullvm (arm64).
 SK_TARGET ?=
