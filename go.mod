@@ -3,9 +3,13 @@ module github.com/veratist/afterclose
 go 1.26.0
 
 require (
-	github.com/veratist/statementkit/bindings/go v0.8.0
+	github.com/veratist/statementkit/bindings/go v0.8.1
 	modernc.org/sqlite v1.64.0
 )
+
+// The darwin cgo directive names the static archive by path: resolve the
+// binding from the native checkout beside libstatementkit_c.a.
+replace github.com/veratist/statementkit/bindings/go => ./native/statementkit/bindings/go
 
 require (
 	github.com/dustin/go-humanize v1.1.0 // indirect

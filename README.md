@@ -16,6 +16,11 @@ Not affiliated with or endorsed by Interactive Brokers LLC.
 - Node 20+ (frontend build and dev server)
 - `air` for the dev loop (`go install github.com/air-verse/air@latest`)
 
+Windows builds need a mingw C toolchain and the matching Rust target:
+`x86_64-pc-windows-gnu` (amd64) or `aarch64-pc-windows-gnullvm` (arm64,
+llvm-mingw); run `make native SK_TARGET=<rust-target>` before `make build`,
+with `CC` set to the mingw compiler.
+
 ## Quickstart
 
 ```sh
@@ -27,7 +32,7 @@ cd web && npm install
 npm run dev2     # dev UI+API: Vite :8171, API :8172, data in data-dev/
 ```
 
-`make build` stamps the app version (default `0.1.0`; override with
+`make build` stamps the app version (default `0.1.1`; override with
 `make build VERSION=x.y.z`).
 
 ## Usage
