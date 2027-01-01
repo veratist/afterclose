@@ -18,7 +18,7 @@ import Term from '$lib/Term.svelte';
 	import { fetchFor } from '$lib/rows.js';
 	import { readSeries, lit, num, flowLit } from '$lib/series.js';
 import { packLeads } from '$lib/laws.js';
-	import { waterfall, hbars, hourHist, stackArea, stackLegend } from '$lib/charts.js';
+	import { sankeyBridge, waterfall, hbars, hourHist, stackArea, stackLegend } from '$lib/charts.js';
 
 	// The seven report tabs' panel grid, shared by the account overlay
 	// (/view) and the job audit page. frag is the fragment dict
@@ -370,7 +370,7 @@ import { packLeads } from '$lib/laws.js';
 		rows.push({ k: 'Closing', to: lead.close, kind: 'anchor' });
 		const sub = lead.span ?? nav?.period ?? (nav ? spanOf([nav]) : '');
 		const nts = [...new Set([
-			...(ps ? notes('perf-summary') : []),
+			...(ps ? notes('perf-summary', [], ['non-numeric money cells']) : []),
 			...(attrs.length ? notes('attribution') : [])
 		])];
 		return { rows, sub, notes: nts };
@@ -413,7 +413,7 @@ import { packLeads } from '$lib/laws.js';
 	// Chart text stays body-size: build each viewBox at the container's
 	// measured px width so SVG user units land 1:1 on screen (fallbacks
 	// cover the first paint before measurement).
-	let cwWf = $state(0);
+	let cwBridge = $state(0);
 	let cwHour = $state(0), cwWash = $state(0), cwHold = $state(0), cwCcy = $state(0), cwAlloc = $state(0);
 	const svgAlloc = $derived(stackArea(allocPts, cwAlloc || 1000, 260, allocLabel));
 	const allocLegend = $derived(stackLegend(allocPts));
@@ -444,7 +444,9 @@ import { packLeads } from '$lib/laws.js';
 	const allocReady = $derived(
 		!seriesAccount || !!(serReady['allocation-series'] && serReady['nav-series'])
 	);
-	const svgWf = $derived(waterfall(bridge.rows, cwWf || 1000));
+	const svgBridge = $derived(
+		sankeyBridge(bridge.rows, cwBridge || 1000) || waterfall(bridge.rows, cwBridge || 1000)
+	);
 	const svgHour = $derived(hourHist(hourRows, cwHour || 1000));
 	const svgWash = $derived(hbars(washRows, cwWash || 460));
 	const svgHold = $derived(hbars(holdRows, cwHold || 460));
@@ -462,7 +464,9 @@ import { packLeads } from '$lib/laws.js';
 	{@const flows = lead.flows}
 	{@const pnl = lead.pnl}
 	{@const pctR = lead.pct}
-	<div class="grid g2">
+	<!-- lead + bridge share the row 1:2 (.split) so the Sankey gets the wider
+	     track; below 960px the split collapses and the two cards stack. -->
+	<div class="grid g2 split">
 		<Panel title="Net asset value" lead klass={bridge.rows.length ? '' : 'span'} notes={notes('nav-series')}>
 			<div class="figrow hl">
 				{#if close != null}<Seal kind="money" size="xl" />{/if}
@@ -495,7 +499,7 @@ import { packLeads } from '$lib/laws.js';
 		</Panel>
 		{#if bridge.rows.length}
 		<Panel title="NAV bridge" notes={bridge.notes} sub={bridge.sub}>
-			{#if svgWf}<div class="wfgrid" bind:clientWidth={cwWf}>{@html svgWf}</div>{:else}<p class="sub">Needs an attribution period paired with its NAV record.</p>{/if}
+			{#if svgBridge}<div class="brgrid" bind:clientWidth={cwBridge}>{@html svgBridge}</div>{:else}<p class="sub">Needs an attribution period paired with its NAV record.</p>{/if}
 		</Panel>
 		{/if}
 		{#if (ser['nav-series'] ?? []).length || (ser['return-series'] ?? []).length || (ser.twr ?? []).length}

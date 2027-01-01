@@ -239,9 +239,9 @@ so the menu strip deep-links) from a fragment dict. Rules that shape them:
   records dropped, never `?? 0`; colors/fonts read from the app's CSS
   tokens and re-applied when `data-theme`/`data-scale` flip; tooltips
   print stored literals.
-- SVG builders in `charts.js` (`waterfall`, `hbars`, `hourHist`,
-  `stackArea`) return markup strings injected via `{@html}`; they must
-  wear the global `.cx-*` token classes (parent-scoped rules never reach
+- SVG builders in `charts.js` (`waterfall`, `sankeyBridge`, `hbars`,
+  `hourHist`, `stackArea`) return markup strings injected via `{@html}`; they
+  must wear the global `.cx-*` token classes (parent-scoped rules never reach
   injected nodes) and carry no font-size attributes.
 - Card ownership: Summary is the quick-look tab (Net asset value lead,
   NAV bridge, Trading calendar, NAV over time — brief repeats of detail
@@ -258,6 +258,15 @@ so the menu strip deep-links) from a fragment dict. Rules that shape them:
   NAV) spans the picked window's NAV lead: attribution blocks inside the
   window and the perf-summary rollup (only when the pick contains its whole
   span) feed the buckets, and the residual closes the gap they leave.
+  It draws as a one-pool Sankey: Opening and positive buckets flow into
+  the pool bar (`Bridge total` = either column's sum, not a statement NAV),
+  Closing and negative buckets flow out, ribbon width = |v|.
+  Side nodes sit with padding gaps so ribbons bow into the flush pool bar;
+  negative anchors or an empty pool fall back to the waterfall. The residual
+  always prints (a zero residual labels 0.00 with no band).
+  The Summary lead + bridge row carries `.split` (tracks 1fr 2fr, so the
+  Sankey gets 2/3 of the row above 960px and stacks below the bridge at
+  ≤960px).
   Consolidated/family windows carrying several accounts' records render no
   bridge.
   Income owns income, costs and tax: Dividends (sole lead), Dividend

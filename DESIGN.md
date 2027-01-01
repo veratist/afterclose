@@ -291,7 +291,9 @@ Main content is centred at 1180px with 30px side padding, a 22px top inset
 and 46px bottom. Sections stack full-width (34px apart); each section is
 headed by a Baseline-aligned title plus provenance source line. Card
 grids fit two columns at ≥480px, 14px gaps; rows top-align and cards take
-their own heights. A row of compact stat/short-table cards (Income's
+their own heights. A two-card row may opt into `.split` (tracks 1fr 2fr,
+leading card 1/3, trailing 2/3) where one card needs the width — Summary's
+lead + NAV bridge; it collapses to one column at ≤960px with the shell flip. A row of compact stat/short-table cards (Income's
 Dividends, Dividend symbols, Cash sweep yield and Borrow fees) runs two-up;
 tables wider than half-width, tall ledgers and Interest render as
 full-width `.span` cards. Layout economy is a standing requirement: never

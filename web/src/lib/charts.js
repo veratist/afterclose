@@ -1,5 +1,5 @@
-// Chart builders: the categorical survivors (waterfall, hbars, hourHist,
-// stackArea). Time-axis series ride lightweight-charts via
+// Chart builders: the categorical survivors (waterfall, sankeyBridge, hbars,
+// hourHist, stackArea). Time-axis series ride lightweight-charts via
 // lib/AnalysisCharts.svelte. Geometry may be float; hover LABELS take the
 // page-formatted value per point.
 import { money, litFmt, esc } from '$lib/fmt.js';
@@ -64,6 +64,120 @@ export function waterfall(rows, W = 1000, h = 250) {
 	return svg(W, h, b);
 }
 
+
+// Bridge Sankey (one pool): Opening and positive buckets enter from the
+// left, Closing and negative buckets leave to the right. Ribbon width is
+// |v| — a Sankey has no negative band — so negative anchors or an empty
+// pool return '' (the card falls back to the waterfall). Side nodes sit
+// with padding gaps so ribbons bow into the flush pool bar; labels outside.
+export function sankeyBridge(rows, W = 1000, h = 260) {
+	if (!rows || rows.length < 3) return '';
+	const open = rows[0].to, close = rows[rows.length - 1].to;
+	if (!(open >= 0) || !(close >= 0)) return '';
+	const EPS = 0.005; // sub-cent terms print 0.00 and carry no band
+	const mk = (k, full, v, raw, kind) => ({ k, full, v, raw, kind, zero: v < EPS });
+	const left = [mk('Opening', 'Opening NAV', open, money(open), 'anchor')];
+	const right = [mk('Closing', 'Closing NAV', close, money(close), 'anchor')];
+	for (const r of rows) {
+		if (r.kind === 'anchor') continue;
+		(r.v >= 0 ? left : right).push(mk(r.k, r.full ?? r.k, Math.abs(r.v), r.raw, r.kind));
+	}
+	const sum = (a) => a.reduce((s, r) => s + r.v, 0);
+	const total = Math.max(sum(left), sum(right));
+	if (!(total > 0)) return '';
+	const PT = 22, PB = 14, H = h - PT - PB;
+	// Node padding (real Sankeys keep gaps in a column): the gap shifts each
+	// ribbon's ends apart, so links bow between the side column and the flush
+	// pool bar instead of running as flat rectangles.
+	const NPAD = 16;
+	const nmax = Math.max(left.length, right.length);
+	const room = H - (nmax - 1) * NPAD;
+	if (!(room > 8)) return '';
+	const k = room / total;
+	const lay = (a) => {
+		const ext = a.reduce((s, r) => s + (r.zero ? 0 : r.v * k), 0) + (a.length - 1) * NPAD;
+		let y = PT + (H - ext) / 2;
+		for (const r of a) {
+			r.h = r.zero ? 0 : r.v * k;
+			r.y = y;
+			y += r.h + NPAD;
+		}
+	};
+	lay(left);
+	lay(right);
+	// pool-edge ranges stack flush in list order (incoming left, outgoing right)
+	const hubTop = PT + (H - room) / 2;
+	for (const a of [left, right]) {
+		let t = hubTop;
+		for (const r of a) {
+			r.t = t;
+			t += r.h;
+		}
+	}
+	const narrow = W < 480;
+	const lz = narrow ? Math.min(100, Math.max(72, W * 0.28)) : Math.min(138, Math.max(122, W * 0.28));
+	const nw = narrow ? 6 : 8, pw = narrow ? 10 : 14;
+	const xl = lz, xr = W - lz - nw, xp = Math.round((xl + nw + xr - pw) / 2);
+	// sub-pixel bands keep a 1px centred stroke so tiny terms stay visible
+	const span = (y, hh) => (hh <= 1 ? [y + hh / 2 - 0.5, 1] : [y, hh]);
+	// curved Sankey band: cubic top and bottom edges join the two y ranges
+	const band = (x0, a, b, x1, c, d, cls) => {
+		const mx = (x0 + x1) / 2;
+		const p = `M${n(x0)} ${n(a)}C${n(mx)} ${n(a)} ${n(mx)} ${n(c)} ${n(x1)} ${n(c)}L${n(x1)} ${n(d)}C${n(mx)} ${n(d)} ${n(mx)} ${n(b)} ${n(x0)} ${n(b)}Z`;
+		return `<path class="${cls}" d="${p}"/>`;
+	};
+	const tip = (r) => `${r.full}  ${r.raw}`;
+	const vcls = (r) => (r.kind === 'anchor' || r.zero ? 'cx-tx' : `cx-${r.kind}`);
+	let bands = '';
+	for (const r of left) {
+		if (r.zero) continue;
+		const [sy, sh] = span(r.y, r.h), [ty, th] = span(r.t, r.h);
+		bands += hov(band(xl + nw, sy, sy + sh, xp, ty, ty + th, `cx-rib-${r.kind}`), tip(r));
+	}
+	for (const r of right) {
+		if (r.zero) continue;
+		const [sy, sh] = span(r.y, r.h), [ty, th] = span(r.t, r.h);
+		bands += hov(band(xp + pw, ty, ty + th, xr, sy, sy + sh, `cx-rib-${r.kind}`), tip(r));
+	}
+	let b = bands;
+	for (const r of left) {
+		if (r.zero) continue;
+		const [y0, hh] = span(r.y, r.h);
+		b += hov(rct(xl, y0, nw, hh, `cx-${r.kind}`), tip(r));
+	}
+	for (const r of right) {
+		if (r.zero) continue;
+		const [y0, hh] = span(r.y, r.h);
+		b += hov(rct(xr, y0, nw, hh, `cx-${r.kind}`), tip(r));
+	}
+	b += hov(rct(xp, hubTop, pw, room, 'cx-anchor'), `Bridge total  ${money(total)}`);
+	// label baselines: band centre, then spread so thin bands never smear
+	const gap = narrow ? 29 : 17, bottom = h - (narrow ? 18 : 6);
+	const layout = (a) => {
+		const ys = a.map((r) => r.y + r.h / 2 + (narrow ? 0 : 4));
+		for (let i = 1; i < ys.length; i++) ys[i] = Math.max(ys[i], ys[i - 1] + gap);
+		const over = ys[ys.length - 1] - bottom;
+		if (over > 0) {
+			ys[ys.length - 1] -= over;
+			for (let i = ys.length - 2; i >= 0; i--) ys[i] = Math.min(ys[i], ys[i + 1] - gap);
+		}
+		return ys;
+	};
+	// two-part line: name in muted ink, value in its bucket ink (dx gives the gap)
+	const two = (x, y, r, anchor) =>
+		`<text class="cx-tx" x="${n(x)}" y="${n(y)}" text-anchor="${anchor}">${esc(r.k)}<tspan class="${vcls(r)}" dx="7">${esc(r.raw)}</tspan></text>`;
+	const lab = (r, x, y, anchor) =>
+		narrow
+			? txt(x, y, r.k, 'cx-tx', anchor) + txt(x, y + 12, r.raw, vcls(r), anchor)
+			: two(x, y, r, anchor);
+	b += narrow
+		? txt(xp + pw / 2, 13, 'Bridge total', 'cx-tx', 'middle')
+		: `<text class="cx-tx" x="${n(xp + pw / 2)}" y="13" text-anchor="middle">Bridge total<tspan dx="7">${esc(money(total))}</tspan></text>`;
+	const lY = layout(left), rY = layout(right);
+	left.forEach((r, i) => { b += lab(r, xl - 6, lY[i], 'end'); });
+	right.forEach((r, i) => { b += lab(r, xr + nw + 6, rY[i], 'start'); });
+	return svg(W, h, b);
+}
 
 // rows: [{k, num, raw, lab?}] horizontal bars (weights %, wash loss,
 // currencies). lab (page-formatted per the fmt.js rules) labels the bar and
